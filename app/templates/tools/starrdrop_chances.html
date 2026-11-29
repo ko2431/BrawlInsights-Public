@@ -35,18 +35,16 @@
 
     {{ drop_box_menu() }}
 
-    <div class="winstreak-nav-container" x-show="availableRarities.length > 0" x-cloak>
-        <div class="winstreak-nav drop-box-rarity-nav">
-            <div class="winstreak-item-container drop-box-rarity-nav__items">
-                <template x-for="rarityKey in availableRarities" :key="rarityKey">
-                    <div class="winstreak-item drop-box-rarity-item"
-                        :class="`drop-box-rarity-item--${rarityKey} ${selectedRarityKey === rarityKey ? 'winstreak-item--active' : ''}`"
-                         @click="if (selectedRarityKey !== rarityKey) selectRarity(rarityKey)">
-                        <p class="winstreak-item-text" x-text="getRarityName(rarityKey)"></p>
-                    </div>
-                </template>
-            </div>
-        </div>
+    {# レア度（セグメント。各レア度の色の丸を付け、選んだものに白い札が滑る。入らない幅では折り返す） #}
+    <div class="gseg drop-box-rarities" x-show="availableRarities.length > 0" x-cloak role="group" aria-label="{% if lang == 'ja' %}レア度{% else %}Rarity{% endif %}">
+        <template x-for="rarityKey in availableRarities" :key="rarityKey">
+            <button type="button" class="gseg__item drop-box-rarity"
+                    :class="`drop-box-rarity--${rarityKey}` + (selectedRarityKey === rarityKey ? ' is-active' : '')"
+                    :aria-pressed="selectedRarityKey === rarityKey"
+                    @click="if (selectedRarityKey !== rarityKey) selectRarity(rarityKey)">
+                <span class="drop-box-rarity__dot" aria-hidden="true"></span><span x-text="getRarityName(rarityKey)"></span>
+            </button>
+        </template>
     </div>
 
     <div class="drop-box-meta__container" x-show="selectedBox" x-cloak>

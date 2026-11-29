@@ -215,13 +215,13 @@
         seg.__gsegPill = pill;
         seg.classList.add('has-pill');
         segs.push(seg);
-        // is-active の付け替え（Alpine の :class など）を見て札を動かす。札自身のクラスの変化は見ない
+        // is-active の付け替え（Alpine の :class など）と項目の作り直しを見て札を動かす。札自身のクラスの変化は見ない
         let queued = false;
         new MutationObserver((records) => {
             if (queued || records.every((r) => r.target === pill)) return;
             queued = true;
             requestAnimationFrame(() => { queued = false; moveSegPill(seg); });
-        }).observe(seg, { subtree: true, attributes: true, attributeFilter: ['class'] });
+        }).observe(seg, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
         // 隠れていたものが表示されたとき・幅が変わって折り返したときにも合わせ直す
         if ('ResizeObserver' in window) new ResizeObserver(() => moveSegPill(seg)).observe(seg);
         if (seg.hasAttribute('data-gseg-links')) {

@@ -7,6 +7,7 @@
 {% block head_extra %}
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/tools.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/ranked_stats.css') }}?v={{ app_version }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/components/glass_tabs.css') }}?v={{ app_version }}">
 {% endblock %}
 
 {% block content %}
@@ -35,12 +36,10 @@
         </p>
     </div>
 
-    <div class="skin-list-sort-buttons" style="grid-template-columns: 1fr 1fr; margin-bottom: 12px;">
-        <div class="sorting-button" :class="{ 'sorting-button--active': sortMode === 'rate_desc' }" @click="sortMode = 'rate_desc'; fetchFragment()">
-            <span>{% if lang == "ja" %}使用率が高い順{% else %}Usage (High→Low){% endif %}</span>
-        </div>
-        <div class="sorting-button" :class="{ 'sorting-button--active': sortMode === 'rate_asc' }" @click="sortMode = 'rate_asc'; fetchFragment()">
-            <span>{% if lang == "ja" %}使用率が低い順{% else %}Usage (Low→High){% endif %}</span>
+    <div class="gseg-row">
+        <div class="gseg gseg--grid gseg--grid-2" role="group" aria-label="{{ '並び替え' if lang == 'ja' else 'Sort' }}">
+            <button type="button" class="gseg__item" :class="{ 'is-active': sortMode === 'rate_desc' }" :aria-pressed="sortMode === 'rate_desc'" @click="sortMode = 'rate_desc'; fetchFragment()">{% if lang == "ja" %}使用率が高い順{% else %}Usage (High→Low){% endif %}</button>
+            <button type="button" class="gseg__item" :class="{ 'is-active': sortMode === 'rate_asc' }" :aria-pressed="sortMode === 'rate_asc'" @click="sortMode = 'rate_asc'; fetchFragment()">{% if lang == "ja" %}使用率が低い順{% else %}Usage (Low→High){% endif %}</button>
         </div>
     </div>
 
@@ -70,6 +69,7 @@
 
 {% block scripts %}
     {{ super() }}
+    <script src="{{ url_for('static', path='/js/glass_tabs.js') }}?v={{ app_version }}"></script>
     <script>
     function pinsRankingShell() {
         const FRAGMENT_BASE = '{{ url_for("pins_ranking_fragment", lang=lang) }}';
