@@ -210,6 +210,7 @@
    <div class="gseg" role="group"><button type="button" class="gseg__item is-active">…</button>…</div>
    .gseg-row に並べると横に並び、狭い幅では折り返す。.gseg-row--sticky は上に貼り付く（タブと同じく gtabs-anchor・gtabs-edge を前に置いて data-glass-tabs を付ける） */
 .gseg {
+    position: relative;
     display: flex;
     gap: 2px;
     min-width: 0;
@@ -220,6 +221,8 @@
 }
 .dark .gseg { background: #161616; }
 .gseg__item {
+    position: relative;
+    z-index: 1;
     flex: 1 1 0;
     min-width: 0;
     padding: 5px 2px;
@@ -248,6 +251,23 @@
 .dark .gseg__item.is-active { color: #fff; }
 .dark .gseg__item.is-active { background: #2c2c2c; box-shadow: none; }
 .gseg__item:focus-visible { outline: 2px solid #3b82f6; outline-offset: -2px; }
+a.gseg__item { display: flex; align-items: center; justify-content: center; text-decoration: none; }
+/* 白い札（js/glass_tabs.js が .gseg に足す）。選んだボタンへ滑らせるので、札があるときはボタン自体の白い面を消す */
+.gseg__pill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 0;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .08), 0 2px 6px rgba(0, 0, 0, .04);
+    opacity: 0;
+    pointer-events: none;
+}
+.gseg__pill.is-on { opacity: 1; }
+.gseg__pill.is-ready { transition: transform .25s ease, width .25s ease, height .25s ease; }
+.dark .gseg__pill { background: #2c2c2c; box-shadow: none; }
+.gseg.has-pill .gseg__item.is-active { background: transparent; box-shadow: none; }
 /* ボタンが多いセグメント（並び替えなど）は格子に並べる。スマホは2列、640px 以上は4列（.gseg--grid-2 は常に2列） */
 .gseg--grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (min-width: 640px) {
@@ -291,6 +311,6 @@
 @media (prefers-reduced-motion: reduce) {
     .gtabs__pill.is-ready { transition: none; }
     .filters__container.gfilters { transition: none; }
-    .gseg, .gseg__item { transition: none; }
+    .gseg, .gseg__item, .gseg__pill.is-ready { transition: none; }
     .gtabs-edge > i { transition: none; }
 }

@@ -216,36 +216,9 @@
     background: #1c1c1c;
     border-color: #444;
 }
-.ranked-maps-periods {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 3px;
-    padding: 3px;
-    border-radius: 10px;
-    background: var(--bg-f8f8f8);
-    border: 1px solid var(--color-ddd);
-}
-.ranked-maps-periods__item {
-    padding: 4px 12px;
-    border-radius: 7px;
-    color: var(--color-777);
-    font-size: 14px;
-    font-weight: bold;
-    text-decoration: none;
-    white-space: nowrap;
-}
-.ranked-maps-periods__item:hover {
-    color: inherit;
-}
-.ranked-maps-periods__item--active {
-    background: #fff;
-    color: #333;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
-}
-.dark .ranked-maps-periods__item--active {
-    background: #333;
-    color: #fff;
-}
+/* 期間（glass_tabs.css の .gseg。別ページへのリンク） */
+.ranked-maps-periods { flex-wrap: wrap; }
+.ranked-maps-periods .gseg__item { flex: none; padding: 5px 12px; }
 
 /* 最大レベルキャラ */
 .ranked-maps-max-power {
@@ -2721,53 +2694,27 @@
     color: var(--color-777);
     white-space: nowrap;
 }
-.map-rotation-view-toggle {
-    display: flex;
-    align-self: stretch;
-    padding: 2px;
-    gap: 2px;
-    border-radius: 9px;
-    border: 1px solid var(--color-ddd);
-    background-color: var(--bg-f8f8f8);
-}
-.map-rotation-view-toggle__button {
+/* 表示の切り替え（glass_tabs.css の .gseg。アイコンのボタン2つ） */
+.map-rotation-view-toggle { align-self: stretch; padding: 2px; }
+.map-rotation-view-toggle .map-rotation-view-toggle__button {
     display: flex;
     align-items: center;
     justify-content: center;
+    flex: none;
     width: 36px;
     padding: 0;
-    border: none;
-    border-radius: 7px;
-    background: transparent;
     color: #999;
-    cursor: pointer;
-    transition: background-color 0.15s ease, color 0.15s ease;
 }
 .map-rotation-view-toggle__button svg {
     width: 18px;
     height: 18px;
     fill: currentColor;
 }
-.map-rotation-view-toggle__button:hover {
-    color: #555;
-}
-.map-rotation-view-toggle__button--active,
-.map-rotation-view-toggle__button--active:hover {
-    background-color: var(--color-444);
-    color: #fff;
-    cursor: default;
-}
-.dark .map-rotation-view-toggle__button {
-    color: #777;
-}
-.dark .map-rotation-view-toggle__button:hover {
-    color: #bbb;
-}
-.dark .map-rotation-view-toggle__button--active,
-.dark .map-rotation-view-toggle__button--active:hover {
-    background-color: #555;
-    color: #fff;
-}
+.dark .map-rotation-view-toggle .map-rotation-view-toggle__button { color: #777; }
+.map-rotation-view-toggle .map-rotation-view-toggle__button:hover { color: #555; }
+.dark .map-rotation-view-toggle .map-rotation-view-toggle__button:hover { color: #bbb; }
+.map-rotation-view-toggle .map-rotation-view-toggle__button.is-active { color: #111; }
+.dark .map-rotation-view-toggle .map-rotation-view-toggle__button.is-active { color: #fff; }
 
 .map-rotation-grid {
     --map-rotation-arrow-gap: 18px;

@@ -9,6 +9,8 @@
 // 戻るボタンでそのページが復元された（bfcache）ときは、元の選択に戻す
 // タブの直後の data-glass-follow（絞り込みのバー .gfilters）は、タブのすぐ下に続けて貼り付け、ぼかす範囲もその下までにする。
 // 絞り込みのバーの各ボタンは、重ねたラベルの幅だけ値を右にずらす（fitFilters）
+// セグメント（.gseg）にも白い札を足し、選んだボタン（.gseg__item.is-active）へ滑らせる。
+// ボタンが別のページへのリンクのとき（.gseg に data-gseg-links）は、タブと同じく押した時点で札を先に動かす
 (function () {
     'use strict';
     if (window.biGlassTabs) return;
@@ -149,8 +151,66 @@
         });
     }
 
+    // ---- セグメント（.gseg） ----
+    const segs = [];
+
+    function moveSegPill(seg) {
+        const pill = seg.__gsegPill;
+        const active = seg.querySelector('.gseg__item.is-active');
+        if (!active || !active.offsetWidth) { pill.classList.remove('is-on'); return; }
+        pill.style.transform = `translate(${active.offsetLeft}px, ${active.offsetTop}px)`;
+        pill.style.width = `${active.offsetWidth}px`;
+        pill.style.height = `${active.offsetHeight}px`;
+        pill.classList.add('is-on');
+        // 最初の位置は動かさずに置き、その後の切り替えから滑らせる
+        if (!pill.classList.contains('is-ready')) requestAnimationFrame(() => pill.classList.add('is-ready'));
+    }
+
+    function setActiveSeg(seg, item) {
+        seg.querySelectorAll('.gseg__item').forEach((el) => {
+            el.classList.toggle('is-active', el === item);
+            if (el === item) el.setAttribute('aria-current', 'page');
+            else el.removeAttribute('aria-current');
+        });
+    }
+
+    function setupSeg(seg) {
+        if (seg.__gsegPill) return;
+        const pill = document.createElement('span');
+        pill.className = 'gseg__pill';
+        pill.setAttribute('aria-hidden', 'true');
+        seg.prepend(pill);
+        seg.__gsegPill = pill;
+        seg.classList.add('has-pill');
+        segs.push(seg);
+        // is-active の付け替え（Alpine の :class など）を見て札を動かす。札自身のクラスの変化は見ない
+        let queued = false;
+        new MutationObserver((records) => {
+            if (queued || records.every((r) => r.target === pill)) return;
+            queued = true;
+            requestAnimationFrame(() => { queued = false; moveSegPill(seg); });
+        }).observe(seg, { subtree: true, attributes: true, attributeFilter: ['class'] });
+        // 隠れていたものが表示されたとき・幅が変わって折り返したときにも合わせ直す
+        if ('ResizeObserver' in window) new ResizeObserver(() => moveSegPill(seg)).observe(seg);
+        if (seg.hasAttribute('data-gseg-links')) {
+            const initial = seg.querySelector('.gseg__item.is-active');
+            seg.addEventListener('click', (e) => {
+                const item = e.target.closest('a.gseg__item[href]');
+                if (!item) return;
+                if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                if (item.classList.contains('is-active')) { e.preventDefault(); return; }
+                setActiveSeg(seg, item);
+            });
+            window.addEventListener('pageshow', (e) => {
+                if (e.persisted && initial) setActiveSeg(seg, initial);
+            });
+        }
+        moveSegPill(seg);
+    }
+
     function scan() {
         document.querySelectorAll('[data-glass-tabs]').forEach(setup);
+        document.querySelectorAll('.gseg').forEach(setupSeg);
         fitFilters();
     }
 
@@ -160,12 +220,12 @@
         scrollQueued = true;
         requestAnimationFrame(() => { scrollQueued = false; items.forEach(updateStuck); });
     }, { passive: true });
-    window.addEventListener('resize', () => { fitFilters(); items.forEach(measure); });
+    window.addEventListener('resize', () => { fitFilters(); items.forEach(measure); segs.forEach(moveSegPill); });
 
     // Alpine が is-active を付けたあとにも合わせ直す（隠れていたサブタブが表示されたときなど）
     document.addEventListener('DOMContentLoaded', scan);
-    document.addEventListener('alpine:initialized', () => { scan(); items.forEach(measure); });
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fitFilters(); items.forEach(measure); });
+    document.addEventListener('alpine:initialized', () => { scan(); items.forEach(measure); segs.forEach(moveSegPill); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fitFilters(); items.forEach(measure); segs.forEach(moveSegPill); });
 
     function itemOf(nav) {
         const el = nav || document.querySelector('[data-glass-tabs]');
