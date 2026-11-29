@@ -55,12 +55,10 @@
     </div>
 
     {# ソート #}
-    <div class="skin-list-sort-buttons" style="grid-template-columns: 1fr 1fr; margin-bottom: 12px;">
-        <div class="sorting-button" :class="{ 'sorting-button--active': sortMode === 'rate_desc' }" @click="sortMode = 'rate_desc'; fetchFragment()">
-            <span>{% if lang == "ja" %}使用率が高い順{% else %}Usage (High→Low){% endif %}</span>
-        </div>
-        <div class="sorting-button" :class="{ 'sorting-button--active': sortMode === 'rate_asc' }" @click="sortMode = 'rate_asc'; fetchFragment()">
-            <span>{% if lang == "ja" %}使用率が低い順{% else %}Usage (Low→High){% endif %}</span>
+    <div class="gseg-row">
+        <div class="gseg gseg--grid gseg--grid-2" role="group" aria-label="{{ '並び替え' if lang == 'ja' else 'Sort' }}">
+            <button type="button" class="gseg__item" :class="{ 'is-active': sortMode === 'rate_desc' }" :aria-pressed="sortMode === 'rate_desc'" @click="sortMode = 'rate_desc'; fetchFragment()">{% if lang == "ja" %}使用率が高い順{% else %}Usage (High→Low){% endif %}</button>
+            <button type="button" class="gseg__item" :class="{ 'is-active': sortMode === 'rate_asc' }" :aria-pressed="sortMode === 'rate_asc'" @click="sortMode = 'rate_asc'; fetchFragment()">{% if lang == "ja" %}使用率が低い順{% else %}Usage (Low→High){% endif %}</button>
         </div>
     </div>
 

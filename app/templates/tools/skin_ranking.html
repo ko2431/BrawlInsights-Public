@@ -79,30 +79,16 @@
     </div>
 
     {# 並び替えボタン #}
-    <div class="skin-list-sort-buttons" style="margin-bottom: 12px;">
-        <div class="sorting-button" :class="{ 'sorting-button--active': sortMode === 'rate_desc' }" @click="sortMode = 'rate_desc'; fetchFragment()">
-            <span>{% if lang == "ja" %}使用率が高い順{% else %}Usage (High→Low){% endif %}</span>
-        </div>
-        <div class="sorting-button" :class="{ 'sorting-button--active': sortMode === 'rate_asc' }" @click="sortMode = 'rate_asc'; fetchFragment()">
-            <span>{% if lang == "ja" %}使用率が低い順{% else %}Usage (Low→High){% endif %}</span>
-        </div>
-        <div class="sorting-button" :class="{ 'sorting-button--active': sortMode === 'own_desc' }" @click="sortMode = 'own_desc'; fetchFragment()">
-            <span>{% if lang == "ja" %}所持率が高い順{% else %}Ownership (High→Low){% endif %}</span>
-        </div>
-        <div class="sorting-button" :class="{ 'sorting-button--active': sortMode === 'own_asc' }" @click="sortMode = 'own_asc'; fetchFragment()">
-            <span>{% if lang == "ja" %}所持率が低い順{% else %}Ownership (Low→High){% endif %}</span>
-        </div>
-        <div class="sorting-button" style="padding: 1px;" :class="{ 'sorting-button--active': sortMode === 'owner_rate_desc' }" @click="sortMode = 'owner_rate_desc'; fetchFragment()">
-            <span>{% if lang == "ja" %}所持者の使用率が高い順{% else %}Owner Usage (High→Low){% endif %}</span>
-        </div>
-        <div class="sorting-button" style="padding: 1px;" :class="{ 'sorting-button--active': sortMode === 'owner_rate_asc' }" @click="sortMode = 'owner_rate_asc'; fetchFragment()">
-            <span>{% if lang == "ja" %}所持者の使用率が低い順{% else %}Owner Usage (Low→High){% endif %}</span>
-        </div>
-        <div class="sorting-button" :class="{ 'sorting-button--active': sortMode === 'rarity_desc' }" @click="sortMode = 'rarity_desc'; fetchFragment()">
-            <span>{% if lang == "ja" %}レア度が高い順{% else %}Rarity (High→Low){% endif %}</span>
-        </div>
-        <div class="sorting-button" :class="{ 'sorting-button--active': sortMode === 'rarity_asc' }" @click="sortMode = 'rarity_asc'; fetchFragment()">
-            <span>{% if lang == "ja" %}レア度が低い順{% else %}Rarity (Low→High){% endif %}</span>
+    <div class="gseg-row">
+        <div class="gseg gseg--grid" role="group" aria-label="{{ '並び替え' if lang == 'ja' else 'Sort' }}">
+            <button type="button" class="gseg__item" :class="{ 'is-active': sortMode === 'rate_desc' }" :aria-pressed="sortMode === 'rate_desc'" @click="sortMode = 'rate_desc'; fetchFragment()">{% if lang == "ja" %}使用率が高い順{% else %}Usage (High→Low){% endif %}</button>
+            <button type="button" class="gseg__item" :class="{ 'is-active': sortMode === 'rate_asc' }" :aria-pressed="sortMode === 'rate_asc'" @click="sortMode = 'rate_asc'; fetchFragment()">{% if lang == "ja" %}使用率が低い順{% else %}Usage (Low→High){% endif %}</button>
+            <button type="button" class="gseg__item" :class="{ 'is-active': sortMode === 'own_desc' }" :aria-pressed="sortMode === 'own_desc'" @click="sortMode = 'own_desc'; fetchFragment()">{% if lang == "ja" %}所持率が高い順{% else %}Ownership (High→Low){% endif %}</button>
+            <button type="button" class="gseg__item" :class="{ 'is-active': sortMode === 'own_asc' }" :aria-pressed="sortMode === 'own_asc'" @click="sortMode = 'own_asc'; fetchFragment()">{% if lang == "ja" %}所持率が低い順{% else %}Ownership (Low→High){% endif %}</button>
+            <button type="button" class="gseg__item" :class="{ 'is-active': sortMode === 'owner_rate_desc' }" :aria-pressed="sortMode === 'owner_rate_desc'" @click="sortMode = 'owner_rate_desc'; fetchFragment()">{% if lang == "ja" %}所持者の使用率が高い順{% else %}Owner Usage (High→Low){% endif %}</button>
+            <button type="button" class="gseg__item" :class="{ 'is-active': sortMode === 'owner_rate_asc' }" :aria-pressed="sortMode === 'owner_rate_asc'" @click="sortMode = 'owner_rate_asc'; fetchFragment()">{% if lang == "ja" %}所持者の使用率が低い順{% else %}Owner Usage (Low→High){% endif %}</button>
+            <button type="button" class="gseg__item" :class="{ 'is-active': sortMode === 'rarity_desc' }" :aria-pressed="sortMode === 'rarity_desc'" @click="sortMode = 'rarity_desc'; fetchFragment()">{% if lang == "ja" %}レア度が高い順{% else %}Rarity (High→Low){% endif %}</button>
+            <button type="button" class="gseg__item" :class="{ 'is-active': sortMode === 'rarity_asc' }" :aria-pressed="sortMode === 'rarity_asc'" @click="sortMode = 'rarity_asc'; fetchFragment()">{% if lang == "ja" %}レア度が低い順{% else %}Rarity (Low→High){% endif %}</button>
         </div>
     </div>
 

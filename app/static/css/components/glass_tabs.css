@@ -248,6 +248,12 @@
 .dark .gseg__item.is-active { color: #fff; }
 .dark .gseg__item.is-active { background: #2c2c2c; box-shadow: none; }
 .gseg__item:focus-visible { outline: 2px solid #3b82f6; outline-offset: -2px; }
+/* ボタンが多いセグメント（並び替えなど）は格子に並べる。スマホは2列、640px 以上は4列（.gseg--grid-2 は常に2列） */
+.gseg--grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 640px) {
+    .gseg--grid:not(.gseg--grid-2) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.gseg--grid .gseg__item { white-space: normal; overflow-wrap: anywhere; } /* 狭い幅で収まらない並び替え（英語など）は2行に折り返す */
 .gseg-row {
     display: flex;
     flex-wrap: wrap;
