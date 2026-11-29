@@ -8,6 +8,7 @@
 {% block head_extra %}
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/stats.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/ranked_stats.css') }}?v={{ app_version }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/components/glass_tabs.css') }}?v={{ app_version }}">
 {% endblock %}
 
 {% block content %}
@@ -23,7 +24,7 @@
     {% endif %}
 
     {# ^ 1. タイトル #}
-    <h1 class="page-title--main tier-list-page-title--main">{% if lang == "ja" %}ガチバトルTier表{% else %}Ranked Tier List{% endif %}</h1>
+    <h1 class="page-title--main">{% if lang == "ja" %}ガチバトルTier表{% else %}Ranked Tier List{% endif %}</h1>
 
     {# ガチバトル / マルチプレイ 切り替えタブ #}
     {% set tier_list_nav_active = 'ranked' %}
@@ -271,6 +272,7 @@
 
 {% block scripts %}
     {{ super() }}
+    <script src="{{ url_for('static', path='/js/glass_tabs.js') }}?v={{ app_version }}"></script>
     <script>
         (function () {
             const form = document.getElementById('mapFilterForm');

@@ -7,6 +7,7 @@
 {% block head_extra %}
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/stats.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/ranked_stats.css') }}?v={{ app_version }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/components/glass_tabs.css') }}?v={{ app_version }}">
 {% endblock %}
 
 {% block content %}
@@ -20,7 +21,7 @@
     </div>
     {% endif %}
 
-    <h1 class="page-title--main tier-list-page-title--main">{% if lang == "ja" %}マルチプレイTier表{% else %}Multiplayer Tier List{% endif %}</h1>
+    <h1 class="page-title--main">{% if lang == "ja" %}マルチプレイTier表{% else %}Multiplayer Tier List{% endif %}</h1>
 
     {# ガチバトル / マルチプレイ 切り替えタブ #}
     {% set tier_list_nav_active = 'multiplayer' %}
@@ -123,6 +124,7 @@
 
 {% block scripts %}
     {{ super() }}
+    <script src="{{ url_for('static', path='/js/glass_tabs.js') }}?v={{ app_version }}"></script>
     <script src="{{ url_for('static', path='/js/select_optgroup_filter.js') }}?v={{ app_version }}"></script>
     <script>
         (function () {

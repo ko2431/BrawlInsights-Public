@@ -5,6 +5,8 @@
 // - 上に貼り付いたか（直前の .gtabs-anchor が貼り付く位置より上に出たか）を見て、.gtabs と .gtabs-edge に印を付ける
 // - ぼかす範囲（.gtabs-edge の高さ）を、貼り付いたサブタブの下端より少し下までにする
 // 画面からは window.biGlassTabs.scrollToTop(nav)（そのサブタブの先頭へ戻す）・stickyBottom(nav)（貼り付いたサブタブの下端）を使う
+// タブが別のページへのリンクのとき（nav に data-glass-tabs-links）は、押した時点で札を先に動かしてから移動する。
+// 戻るボタンでそのページが復元された（bfcache）ときは、元の選択に戻す
 (function () {
     'use strict';
     if (window.biGlassTabs) return;
@@ -68,7 +70,32 @@
             requestAnimationFrame(() => { queued = false; movePill(item); });
         }).observe(nav, { subtree: true, attributes: true, attributeFilter: ['class'] });
         if ('ResizeObserver' in window) new ResizeObserver(() => measure(item)).observe(nav);
+        if (nav.hasAttribute('data-glass-tabs-links')) setupLinks(item);
         measure(item);
+    }
+
+    function setActive(nav, tab) {
+        nav.querySelectorAll('.gtab').forEach((el) => {
+            el.classList.toggle('is-active', el === tab);
+            if (el === tab) el.setAttribute('aria-current', 'page');
+            else el.removeAttribute('aria-current');
+        });
+    }
+
+    function setupLinks(item) {
+        const initial = item.nav.querySelector('.gtab.is-active');
+        item.nav.addEventListener('click', (e) => {
+            const tab = e.target.closest('a.gtab[href]');
+            if (!tab) return;
+            // 新しいタブで開くなど、このページから離れない押し方では動かさない
+            if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            // 今のページのタブは読み直さない
+            if (tab.classList.contains('is-active')) { e.preventDefault(); return; }
+            setActive(item.nav, tab);
+        });
+        window.addEventListener('pageshow', (e) => {
+            if (e.persisted && initial) setActive(item.nav, initial);
+        });
     }
 
     function scan() {

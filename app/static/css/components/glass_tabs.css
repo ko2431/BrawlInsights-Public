@@ -61,7 +61,7 @@
     transition: color .15s ease;
 }
 .gtab:hover { color: #222; }
-.gtab.is-active { color: #111; font-weight: 700; }
+.gtab.is-active { color: #111; font-weight: 700; cursor: default; } /* 選択中のタブは押しても何も起きないので、指の形にしない */
 .dark .gtab { color: #9a9a9a; }
 .dark .gtab:hover,
 .dark .gtab.is-active { color: #fff; }

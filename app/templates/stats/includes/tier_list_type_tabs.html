@@ -1,17 +1,19 @@
-{# Tier表ページの種類選択タブ。呼び出し元で tier_list_nav_active を ranked/multiplayer のいずれかに設定する。 #}
-<nav class="tab-nav tier-list-tab-nav">
-    <ul class="tab-nav__list">
-        <li class="tab-nav__item">
-            <a href="{% if tier_list_nav_active == 'ranked' %}#{% else %}{{ url_for('ranked_tier_list', lang=lang) }}{% endif %}" class="tab-nav__link{% if tier_list_nav_active == 'ranked' %} tab-nav__link--active{% endif %}">
-                <img src="{{ url_for('static', path='/images/ui/ranked.png') }}" alt="{% if lang == 'ja' %}ガチバトル{% else %}Ranked{% endif %}" class="tier-list-tab-nav__icon tier-list-tab-nav__icon--ranked">
-                <span class="tier-list-tab-nav__text">{% if lang == "ja" %}ガチバトル{% else %}Ranked{% endif %}</span>
-            </a>
-        </li>
-        <li class="tab-nav__item">
-            <a href="{% if tier_list_nav_active == 'multiplayer' %}#{% else %}{{ url_for('multiplayer_tier_list', lang=lang) }}{% endif %}" class="tab-nav__link{% if tier_list_nav_active == 'multiplayer' %} tab-nav__link--active{% endif %}">
-                <img src="{{ url_for('static', path='/images/ui/trophy.png') }}" alt="{% if lang == 'ja' %}マルチプレイ{% else %}Multiplayer{% endif %}" class="tier-list-tab-nav__icon tier-list-tab-nav__icon--multiplayer">
-                <span class="tier-list-tab-nav__text">{% if lang == "ja" %}マルチプレイ{% else %}Multiplayer{% endif %}</span>
-            </a>
-        </li>
-    </ul>
+{# Tier表ページの種類選択タブ（リキッドグラスのサブタブ。スクロールすると上に貼り付く）。
+   呼び出し元で tier_list_nav_active を ranked/multiplayer のいずれかに設定する。
+   head に css/components/glass_tabs.css、scripts に js/glass_tabs.js を読み込むこと #}
+{% set tier_tabs = [
+    {'id': 'ranked', 'href': url_for('ranked_tier_list', lang=lang), 'icon': '/images/ui/ranked.png', 'ja': 'ガチバトル', 'en': 'Ranked'},
+    {'id': 'multiplayer', 'href': url_for('multiplayer_tier_list', lang=lang), 'icon': '/images/ui/trophy.png', 'ja': 'マルチプレイ', 'en': 'Multiplayer'},
+] %}
+<div class="gtabs-anchor" aria-hidden="true"></div>
+<div class="gtabs-edge" aria-hidden="true"><i></i><i></i><i></i><i class="gtabs-edge__tint"></i></div>
+<nav class="gtabs tier-tabs" data-glass-tabs data-glass-tabs-links aria-label="{% if lang == 'ja' %}Tier表の種類{% else %}Tier list type{% endif %}">
+    <span class="gtabs__pill" aria-hidden="true"></span>
+    {% for t in tier_tabs %}
+    {% set active = t.id == tier_list_nav_active %}
+    <a href="{{ t.href }}" class="gtab{% if active %} is-active{% endif %}"{% if active %} aria-current="page"{% endif %}>
+        <img src="{{ url_for('static', path=t.icon) }}" alt="" class="gtab__icon tier-tabs__icon--{{ t.id }}">
+        <span class="gtab__label">{{ t.ja if lang == "ja" else t.en }}</span>
+    </a>
+    {% endfor %}
 </nav>
