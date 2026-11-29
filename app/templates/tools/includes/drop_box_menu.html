@@ -26,23 +26,25 @@
 {% endmacro %}
 
 {% macro drop_box_menu() %}
-<div class="map-rotation-slot-tab__container drop-box-slot-tab__container" x-show="Object.keys(boxes).length > 0" x-cloak>
-    <div class="map-rotation-slot-tab drop-box-slot-tab">
+{# ボックスの種類（アイコンの並び）。数が多いので貼り付けない #}
+<div class="gslots drop-box-slots" x-show="Object.keys(boxes).length > 0" x-cloak>
+    <div class="gslots__list" role="group" aria-label="{% if lang == 'ja' %}ボックス{% else %}Box{% endif %}">
         <template x-for="boxKey in activeBoxOrder" :key="boxKey">
-            <div class="map-rotation-slot drop-box-slot"
-                 x-show="boxes[boxKey]"
-                 :class="{ 'map-rotation-slot--active': selectedBoxKey === boxKey }"
-                 @click="selectBox(boxKey)">
+            <button type="button" class="gslots__item drop-box-slot"
+                    x-show="boxes[boxKey]"
+                    :class="{ 'is-active': selectedBoxKey === boxKey }"
+                    :aria-pressed="selectedBoxKey === boxKey"
+                    @click="selectBox(boxKey)">
                 <img :src="boxes[boxKey]?.icon"
-                     :alt="getBoxName(boxKey)"
+                     alt=""
                      class="map-rotation-slot__icon drop-box-slot__icon"
                      :class="`drop-box-slot__icon--${boxKey}`">
-                <p class="map-rotation-slot__text drop-box-slot__text" x-text="getBoxName(boxKey)"></p>
-            </div>
+                <span class="gslots__label" x-text="getBoxName(boxKey)"></span>
+            </button>
         </template>
     </div>
     <button type="button"
-            class="drop-box-slot-tab__expand"
+            class="gslots__more"
             x-show="hasHiddenBoxes"
             @click="toggleBoxListExpanded()"
             x-text="showExpandedBoxList ? (isJa ? '表示を減らす' : 'Show less') : (isJa ? '表示を増やす' : 'Show more')">

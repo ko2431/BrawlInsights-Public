@@ -30,35 +30,37 @@
         <span class="map-rotation-adjusting" x-show="payload.adjusting" x-text="adjustingText()"></span>
     </p>
 
-    {#^ スロット選択タブ #}
-    <div class="map-rotation-slot-tab__container">
-        <div class="map-rotation-slot-tab">
+    {#^ モードの並び（アイコンの並び。PC ではスクロールすると上に貼り付く。スマホは3段になるので貼り付けない） #}
+    <div class="gtabs-anchor" aria-hidden="true"></div>
+    <div class="gtabs-edge" aria-hidden="true"><i></i><i></i><i></i><i class="gtabs-edge__tint"></i></div>
+    <div class="gslots gslots--sticky gslots--pc-only map-rotation-slots" data-glass-tabs data-glass-scroll-on-change>
+        <div class="gslots__list" role="group" aria-label="{% if lang == 'ja' %}モード{% else %}Mode{% endif %}">
             <template x-for="(slot, index) in slots" :key="index">
-                <div class="map-rotation-slot"
-                     :class="{ 'map-rotation-slot--active': activeSlot === index }"
-                     @click="activeSlot = index">
-                    
+                <button type="button" class="gslots__item map-rotation-slot"
+                        :class="{ 'is-active': activeSlot === index }"
+                        :aria-pressed="activeSlot === index"
+                        @click="activeSlot = index">
                     <template x-if="slot.icons.length === 1">
                         <img :src="slot.iconFullUrl || slotIconSrc(slot.icons[0])"
                              :data-icon-fallbacks="JSON.stringify(slotIconFallbacks(slot.icons[0], !!slot.iconFullUrl))"
                              @error="window.handleModeIconError($event.target)"
-                             :alt="slot.name_ja"
+                             alt=""
                              class="map-rotation-slot__icon">
                     </template>
                     <template x-if="slot.icons.length > 1">
-                        <div class="map-rotation-slot__icon--multi">
+                        <span class="map-rotation-slot__icon--multi">
                             <template x-for="icon in slot.icons">
                                 <img :src="slotIconSrc(icon)"
                                      :data-icon-fallbacks="JSON.stringify(slotIconFallbacks(icon))"
                                      @error="window.handleModeIconError($event.target)"
+                                     alt=""
                                      class="map-rotation-slot__icon--small">
                             </template>
-                        </div>
+                        </span>
                     </template>
-
-                    <p class="map-rotation-slot__text" x-text="isJa ? slot.name_ja : slot.name_en"></p>
+                    <span class="gslots__label" x-text="isJa ? slot.name_ja : slot.name_en"></span>
                     <span class="map-rotation-slot__badge" x-show="slot.adjusting" x-text="isJa ? '調整中' : 'Adjusting'"></span>
-                </div>
+                </button>
             </template>
         </div>
     </div>

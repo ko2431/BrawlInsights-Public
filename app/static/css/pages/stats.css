@@ -254,90 +254,14 @@ th {
    プレイヤー各種データ分布
    ========================================= */
 .ranked-dist-page [x-cloak] { display: none !important; }
-.player-dist-slot-tab__container {
-    width: 100%;
-    margin: -5px 0 14px;
-    padding: 10px;
-    background-color: var(--bg-f8f8f8);
-    border-radius: 14px;
-    border: 1px solid #eee;
-}
-.dark .player-dist-slot-tab__container {
-    border-color: #111;
-}
-.player-dist-slot-tab {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-}
-.player-dist-slot {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    min-width: 76px;
-    padding: 5px 5px 3px;
-    border-radius: 8px;
-    border: 1px solid var(--color-ddd);
-    background-color: #f0f0f0;
-    color: #555;
-    cursor: pointer;
-    transition: background-color 0.2s ease;
-}
-.dark .player-dist-slot {
-    background-color: #262626;
-    color: #ccc;
-}
-.player-dist-slot:not(.player-dist-slot--active):hover {
-    background-color: #e8e8e8;
-}
-.dark .player-dist-slot:not(.player-dist-slot--active):hover {
-    background-color: #333;
-}
-.player-dist-slot--active {
-    background-color: #fff;
-    color: #333;
-    cursor: default;
-}
-.dark .player-dist-slot--active {
-    background-color: #1c1c1c;
-    color: #fff;
-}
+/* 指標の並びの見た目は glass_tabs.css の .gslots。ここはアイコンの大きさだけ */
+.player-dist-slots { margin-top: 0; }
 .player-dist-slot__icon {
     margin: 2px 0;
     height: 36px;
     width: auto;
     object-fit: contain;
 }
-.player-dist-slot__text {
-    max-width: 83px;
-    margin-top: 1px;
-    font-size: 12px;
-    text-align: center;
-    line-height: 1.2;
-    white-space: normal;
-}
-.player-dist-slot-tab__expand {
-    display: block;
-    width: 100%;
-    margin-top: 8px;
-    padding: 1px 12px;
-    border: 1px dashed var(--color-ccc);
-    border-radius: 10px;
-    background-color: var(--bg-fefefe);
-    color: var(--color-555);
-    font-size: 14px;
-    text-align: center;
-    cursor: pointer;
-}
-.player-dist-slot-tab__expand:hover {
-    opacity: 0.8;
-}
-.dark .player-dist-slot-tab__expand {
-    border-color: #444;
-    background-color: var(--bg-f8f8f8);
-}
-
 .player-dist-row__value {
     font-weight: 800;
     font-variant-numeric: tabular-nums;
@@ -408,27 +332,13 @@ th {
 .player-dist-row--fame-earth { background-color: rgba(40, 170, 150, 0.36); }
 
 @media (max-width: 639px) {
-    .player-dist-slot-tab {
-        gap: 6px;
-    }
-    .player-dist-slot {
-        min-width: 57px;
-        padding: 4px 4px 2px;
-    }
     .player-dist-slot__icon {
         margin: 1px 0;
         height: 26px;
     }
-    .player-dist-slot__text {
-        font-size: 10px;
-        max-width: 70px;
-    }
 }
 
 @media (max-width: 539px) {
-    .player-dist-slot-tab__container {
-        margin-top: -10px;
-    }
     .player-dist-row__value--emphasis {
         font-size: 13.5px;
     }

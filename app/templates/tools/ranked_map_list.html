@@ -39,29 +39,26 @@
     <p class="ranked-maps__empty">{% if lang == "ja" %}マップ情報を準備中です。しばらくお待ちください。{% else %}Map data is being prepared. Please check back later.{% endif %}</p>
     {% else %}
 
-    {#^ シーズン・期間の選択 #}
-    <div class="ranked-maps-picker">
-        <div class="ranked-maps-picker__row">
-            <label class="ranked-maps-picker__label" for="ranked-maps-season">{% if lang == "ja" %}シーズン{% else %}Season{% endif %}</label>
-            <div class="ranked-maps-picker__select-wrap">
-                <select id="ranked-maps-season" class="ranked-maps-picker__select"
-                        onchange="location.href = '?season=' + this.value">
-                    {% for item in view.seasons %}
-                    <option value="{{ item.season }}" {% if item.selected %}selected{% endif %}>{{ item.label }}</option>
-                    {% endfor %}
-                </select>
-            </div>
+    {#^ シーズン・期間の選択（絞り込みのバー。スクロールすると上に貼り付き、下のモードの並びもその下に続けて貼り付く） #}
+    <div class="gtabs-anchor" aria-hidden="true"></div>
+    <div class="gtabs-edge" aria-hidden="true"><i></i><i></i><i></i><i class="gtabs-edge__tint"></i></div>
+    <div class="filters__container gfilters gfilters--sticky gfilters--compact ranked-maps-picker" data-glass-tabs>
+        <div class="filter-form">
+            <label class="filter-form__label" for="ranked-maps-season">{% if lang == "ja" %}シーズン:{% else %}Season:{% endif %}</label>
+            <select id="ranked-maps-season" class="filter-form__select"
+                    onchange="location.href = '?season=' + this.value">
+                {% for item in view.seasons %}
+                <option value="{{ item.season }}" {% if item.selected %}selected{% endif %}>{{ item.label }}</option>
+                {% endfor %}
+            </select>
         </div>
         {% if selected.periods | length > 1 %}
-        <div class="ranked-maps-picker__row">
-            <span class="ranked-maps-picker__label">{% if lang == "ja" %}期間{% else %}Period{% endif %}</span>
-            <div class="gseg ranked-maps-periods" data-gseg-links>
-                {% for item in selected.periods %}
-                <a href="?season={{ selected.season }}&period={{ item.seq }}"
-                   class="gseg__item{% if item.selected %} is-active{% endif %}"
-                   {% if item.selected %}aria-current="page"{% endif %}>{{ item.label }}</a>
-                {% endfor %}
-            </div>
+        <div class="gseg ranked-maps-periods" data-gseg-links role="group" aria-label="{% if lang == 'ja' %}期間{% else %}Period{% endif %}">
+            {% for item in selected.periods %}
+            <a href="?season={{ selected.season }}&period={{ item.seq }}"
+               class="gseg__item{% if item.selected %} is-active{% endif %}"
+               {% if item.selected %}aria-current="page"{% endif %}>{{ item.label }}</a>
+            {% endfor %}
         </div>
         {% endif %}
     </div>
@@ -85,7 +82,7 @@
         <div class="ranked-maps-max-power__list">
             {% for brawler in selected.max_power %}
             <div class="ranked-maps-max-power__item">
-                <img src="{{ url_for('static', path='/images/brawler_border_portraits/' ~ brawler.id ~ '.png') }}"
+                <img src="{{ url_for('static', path='/images/brawler_borderless_portraits/' ~ brawler.id ~ '.png') }}"
                      alt="{{ brawler.name }}" class="ranked-maps-max-power__icon" loading="lazy"
                      onerror="this.onerror=null; this.src='{{ url_for('static', path='/images/player_icon/0.png') }}'">
                 <span class="ranked-maps-max-power__name">{{ brawler.name }}</span>
@@ -99,15 +96,16 @@
     {% endif %}
 
     {#^ モード選択スロット #}
-    <div class="map-rotation-slot-tab__container ranked-maps-slots{% if selected.modes | length <= 6 %} ranked-maps-slots--fit{% endif %}">
-        <div class="map-rotation-slot-tab">
+    <div class="gslots gslots--sticky{% if selected.modes | length <= 6 %} gslots--fit{% endif %} ranked-maps-slots" data-glass-follow data-glass-scroll-on-change>
+        <div class="gslots__list" role="group" aria-label="{% if lang == 'ja' %}モード{% else %}Mode{% endif %}">
             {% for mode in selected.modes %}
-            <div class="map-rotation-slot"
-                 :class="{ 'map-rotation-slot--active': activeMode === {{ loop.index0 }} }"
-                 @click="activeMode = {{ loop.index0 }}">
-                {{ mode_icon_from_paths(mode.icons, class='map-rotation-slot__icon', alt=(mode.name_ja if lang == 'ja' else mode.name_en)) }}
-                <p class="map-rotation-slot__text">{{ mode.short_ja if lang == "ja" else mode.short_en }}</p>
-            </div>
+            <button type="button" class="gslots__item map-rotation-slot"
+                    :class="{ 'is-active': activeMode === {{ loop.index0 }} }"
+                    :aria-pressed="activeMode === {{ loop.index0 }}"
+                    @click="activeMode = {{ loop.index0 }}">
+                {{ mode_icon_from_paths(mode.icons, class='map-rotation-slot__icon', alt='') }}
+                <span class="gslots__label">{{ mode.short_ja if lang == "ja" else mode.short_en }}</span>
+            </button>
             {% endfor %}
         </div>
     </div>

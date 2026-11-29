@@ -136,7 +136,12 @@
     transition: box-shadow .2s ease;
 }
 .dark .filters__container.gfilters { background: #161616; background: color-mix(in srgb, #161616 86%, transparent); }
-.gtabs + .gfilters { margin-top: -4px; } /* タブとの間を 6px にする */
+.gtabs + .gfilters,
+.gtabs + .gtabs-anchor--follow + .gfilters { margin-top: -4px; } /* タブとの間を 6px にする（間には js が貼り付きの印を足す） */
+/* バーの中のセグメント（ガチバトルマップ一覧の期間など）。溝は重ねず、白い札だけで選択を示す */
+.filters__container.gfilters .gseg { flex: none; padding: 0; background: transparent; }
+.gfilters .gseg .gseg__item { flex: none; height: 32px; padding: 0 12px; border-radius: 10px; }
+.gfilters .gseg .gseg__pill { border-radius: 10px; }
 .gfilters--sticky { position: sticky; top: calc(env(safe-area-inset-top) + 6px); z-index: 30; }
 @media (min-width: 840px) {
     .gfilters--sticky { top: calc(40px + env(safe-area-inset-top) + 8px); }
@@ -253,7 +258,120 @@
     .gfilters--compact .filter-form__label { display: none; }
     .gfilters--compact.filters__container .filter-form__select { padding-left: 11px; }
     .gfilters .filter-form.filter-form--search { flex: 1.5 1 0; } /* 選択と並べるときは検索欄を広めに */
+    /* バーの中のセグメント（期間など）は2段目に回して、横いっぱいに等分する */
+    .filters__container.gfilters .gseg { flex: 1 1 100%; }
+    .gfilters .gseg .gseg__item { flex: 1 1 0; padding: 0 4px; }
     .filters__container.gfilters--stack-m .filter-form { flex: none; }
+}
+
+/* アイコンの並び（灰色の溝に、アイコンとラベルのボタン。選んだものに白い札が滑る）。マップ周期のモード・ボックスの種類・データ分布の指標など。
+   <div class="gslots"><div class="gslots__list"><button type="button" class="gslots__item is-active"><img …><span class="gslots__label">…</span></button>…</div>
+     <button type="button" class="gslots__more">表示を増やす</button></div>
+   - .gslots--sticky: 上に貼り付く（タブと同じく gtabs-anchor・gtabs-edge を前に置いて data-glass-tabs、またはバーの後ろに置いて data-glass-follow）
+   - .gslots--pc-only: 貼り付くのは PC（840px 以上）だけ（スマホで何段にもなるもの）
+   - .gslots--fit: スマホでも1行に等分して並べる（6つ以下のとき） */
+.gslots {
+    margin: 10px 0;
+    padding: 4px;
+    border-radius: 16px;
+    background: #efefef;
+    transition: box-shadow .2s ease;
+}
+.dark .gslots { background: #161616; }
+.gslots--sticky { position: sticky; top: calc(env(safe-area-inset-top) + 6px); z-index: 30; }
+@media (min-width: 840px) {
+    .gslots--sticky { top: calc(40px + env(safe-area-inset-top) + 8px); }
+}
+.gslots--sticky {
+    background: color-mix(in srgb, #efefef 86%, transparent);
+    -webkit-backdrop-filter: saturate(1.5) blur(12px);
+    backdrop-filter: saturate(1.5) blur(12px);
+}
+.dark .gslots--sticky { background: color-mix(in srgb, #161616 86%, transparent); }
+.gslots.is-stuck { box-shadow: 0 6px 18px -8px rgba(0, 0, 0, .18), inset 0 0 0 1px rgba(255, 255, 255, .55); }
+.dark .gslots.is-stuck { box-shadow: 0 6px 18px -8px rgba(0, 0, 0, .7), inset 0 0 0 1px rgba(255, 255, 255, .07); }
+.gslots__list {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+}
+.gslots__item {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 66px;
+    margin: 0;
+    padding: 6px 5px 5px;
+    border: none;
+    border-radius: 12px;
+    background: transparent;
+    color: #666;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: color .15s ease;
+}
+.gslots__item:hover { color: #222; }
+.gslots__item.is-active { color: #111; font-weight: 700; cursor: default; }
+.dark .gslots__item { color: #9a9a9a; }
+.dark .gslots__item:hover,
+.dark .gslots__item.is-active { color: #fff; }
+.gslots__item:focus-visible { outline: 2px solid #3b82f6; outline-offset: -2px; }
+.gslots__label {
+    max-width: 90px;
+    margin-top: 3px;
+    font-size: 12px;
+    line-height: 1.2;
+    text-align: center;
+}
+.gslots__pill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 0;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .08), 0 2px 6px rgba(0, 0, 0, .04);
+    opacity: 0;
+    pointer-events: none;
+}
+.gslots__pill.is-on { opacity: 1; }
+.gslots__pill.is-ready { transition: transform .25s ease, width .25s ease, height .25s ease; }
+.dark .gslots__pill { background: #2c2c2c; box-shadow: none; }
+.gslots__more {
+    display: block;
+    width: 100%;
+    margin-top: 4px;
+    padding: 4px 12px;
+    border: none;
+    border-radius: 11px;
+    background: rgba(255, 255, 255, .55);
+    color: #666;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.gslots__more:hover { color: #222; }
+.dark .gslots__more { background: rgba(255, 255, 255, .06); color: #aaa; }
+.dark .gslots__more:hover { color: #fff; }
+@media (max-width: 839px) {
+    .gslots--pc-only { position: static; }
+}
+@media (max-width: 539px) {
+    .gslots { margin-left: -1.5%; margin-right: -1.5%; padding: 3px; }
+    /* 格子にして、最後の段も同じ幅にする */
+    .gslots:not(.gslots--fit) .gslots__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); }
+    .gslots--fit .gslots__item { flex: 1 1 0; }
+    .gslots__item { min-width: 0; padding: 5px 2px 4px; }
+    .gslots__label { font-size: 10.5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .gslots, .gslots__item, .gslots__pill.is-ready { transition: none; }
 }
 
 /* セグメント（灰色の溝に白い札。ページの中の表示の切り替えに使う）。

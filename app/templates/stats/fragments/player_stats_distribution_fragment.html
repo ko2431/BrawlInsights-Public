@@ -3,31 +3,35 @@
      x-data='playerDistPage({{ distribution | tojson }}, {{ initial_metric | tojson }}, {{ (player_snapshot.metrics if player_snapshot and player_snapshot.available else {}) | tojson }}, {{ (player_snapshot.available if player_snapshot else False) | tojson }}, {{ has_user | tojson }}, {{ url_for("distribution_main_account", lang=lang) | string | tojson }}, {{ (player_account_options or []) | tojson }})'
      x-init="init()">
 
-    <div class="player-dist-slot-tab__container" x-cloak>
-        <div class="player-dist-slot-tab">
+    {# 指標の並び（アイコンの並び。PC ではスクロールすると上に貼り付く。スマホは何段にもなるので貼り付けない） #}
+    <div class="gtabs-anchor" aria-hidden="true"></div>
+    <div class="gtabs-edge" aria-hidden="true"><i></i><i></i><i></i><i class="gtabs-edge__tint"></i></div>
+    <div class="gslots gslots--sticky gslots--pc-only player-dist-slots" data-glass-tabs data-glass-scroll-on-change x-cloak>
+        <div class="gslots__list" role="group" aria-label="{% if lang == 'ja' %}指標{% else %}Metric{% endif %}">
             <template x-for="metricKey in activeMetricOrder" :key="metricKey">
-                <div class="player-dist-slot"
-                     :class="{ 'player-dist-slot--active': metric === metricKey }"
-                     @click="selectMetric(metricKey)">
+                <button type="button" class="gslots__item player-dist-slot"
+                        :class="{ 'is-active': metric === metricKey }"
+                        :aria-pressed="metric === metricKey"
+                        @click="selectMetric(metricKey)">
                     <img :src="metricMeta[metricKey].icon"
-                         :alt="metricName(metricKey)"
+                         alt=""
                          :data-icon-fallbacks="JSON.stringify(metricMeta[metricKey].iconFallbacks || [])"
                          @error="window.handleModeIconError($event.target)"
                          class="player-dist-slot__icon">
-                    <p class="player-dist-slot__text" x-text="metricName(metricKey)"></p>
-                </div>
+                    <span class="gslots__label" x-text="metricName(metricKey)"></span>
+                </button>
             </template>
         </div>
         <button type="button"
-                class="player-dist-slot-tab__expand"
+                class="gslots__more"
                 x-show="hasHiddenMetrics"
                 @click="toggleMetricListExpanded()"
                 x-text="showExpandedMetricList ? (isJa ? '表示を減らす' : 'Show less') : (isJa ? '表示を増やす' : 'Show more')">
         </button>
     </div>
 
-    {# 上位% / ランク の切り替え（セグメント） #}
-    <div class="gseg-row">
+    {# 上位% / ランク の切り替え（セグメント。PC は指標の並びの下に続けて、スマホは一番上に貼り付く） #}
+    <div class="gseg-row gseg-row--sticky" data-glass-follow>
         <div class="gseg" role="group" aria-label="{% if lang == 'ja' %}表示モード{% else %}View mode{% endif %}">
             <button type="button" class="gseg__item" x-show="percentModeAvailable" x-cloak :class="{ 'is-active': mode === 'percent' }" :aria-pressed="mode === 'percent'" @click="mode = 'percent'">{% if lang == "ja" %}上位%ベース{% else %}By Top %{% endif %}</button>
             <button type="button" class="gseg__item" :class="{ 'is-active': mode === 'rank' }" :aria-pressed="mode === 'rank'" @click="mode = 'rank'">{% if lang == "ja" %}ランクベース{% else %}By Rank{% endif %}</button>

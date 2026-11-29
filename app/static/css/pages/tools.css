@@ -160,65 +160,7 @@
     color: #ffd98a;
 }
 
-/* シーズン・期間の選択 */
-.ranked-maps-picker {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    margin: 12px 0 10px;
-}
-.ranked-maps-picker__row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-width: 0;
-}
-.ranked-maps-picker__label {
-    flex-shrink: 0;
-    width: 4.2em;
-    font-size: 13px;
-    font-weight: bold;
-    color: var(--color-777);
-}
-.ranked-maps-picker__select-wrap {
-    position: relative;
-    min-width: 0;
-    max-width: 100%;
-}
-.ranked-maps-picker__select-wrap::after {
-    content: "";
-    position: absolute;
-    top: 50%;
-    right: 12px;
-    width: 7px;
-    height: 7px;
-    border-right: 2px solid var(--color-777);
-    border-bottom: 2px solid var(--color-777);
-    transform: translateY(-70%) rotate(45deg);
-    pointer-events: none;
-}
-.ranked-maps-picker__select {
-    max-width: 100%;
-    padding: 7px 34px 7px 12px;
-    border: 1px solid var(--color-ddd);
-    border-radius: 10px;
-    background: #fff;
-    color: inherit;
-    font: inherit;
-    font-size: 15px;
-    font-weight: bold;
-    text-overflow: ellipsis;
-    appearance: none;
-    -webkit-appearance: none;
-    cursor: pointer;
-}
-.dark .ranked-maps-picker__select {
-    background: #1c1c1c;
-    border-color: #444;
-}
-/* 期間（glass_tabs.css の .gseg。別ページへのリンク） */
-.ranked-maps-periods { flex-wrap: wrap; }
-.ranked-maps-periods .gseg__item { flex: none; padding: 5px 12px; }
+/* シーズン・期間の選択は glass_tabs.css の .gfilters（期間は中の .gseg） */
 
 /* 最大レベルキャラ */
 .ranked-maps-max-power {
@@ -275,13 +217,6 @@
 }
 
 @media (max-width: 539px) {
-    .ranked-maps-picker__label {
-        width: auto;
-        min-width: 3.2em;
-    }
-    .ranked-maps-picker__select {
-        font-size: 14px;
-    }
     .ranked-maps-max-power {
         flex-direction: column;
         align-items: flex-start;
@@ -289,24 +224,6 @@
     .ranked-maps-max-power__title {
         padding-right: 0;
         border-right: none;
-    }
-    /* 定番6モードが1行に収まるよう、親の左右余白まで広げる */
-    .map-rotation-slot-tab__container.ranked-maps-slots {
-        width: calc(100% + 20px);
-        margin-left: -10px;
-        margin-right: -10px;
-        padding: 8px;
-    }
-    .ranked-maps-slots .map-rotation-slot-tab {
-        gap: 5px;
-    }
-    .ranked-maps-slots .map-rotation-slot {
-        min-width: 50px;
-        padding-left: 2px;
-        padding-right: 2px;
-    }
-    .ranked-maps-slots--fit .map-rotation-slot {
-        flex: 1 1 0;
     }
 }
 
@@ -2527,65 +2444,10 @@
     }
 }
 
-.map-rotation-slot-tab__container {
-    width: 100%;
-    margin: 10px 0; /* 上下マージン */
-    padding: 10px;
-    background-color: var(--bg-f8f8f8);
-    border-radius: 14px;
-    border: 1px solid #eee;
-}
-.dark .map-rotation-slot-tab__container {
-    border-color: #111;
-}
-
-.map-rotation-slot-tab {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 7px;
-}
-.map-rotation-slot {
-    display: flex;
-    border-radius: 8px;
-    border: 1px solid var(--color-ddd);
-    background-color: #f0f0f0;
-    color: #555;
-    cursor: pointer;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 5px 5px 0;
-    min-width: 65px;
-    transition: background-color 0.2s ease;
-}
-.dark .map-rotation-slot {
-    background-color: #262626;
-    color: #ccc;
-}
-.map-rotation-slot:not(.map-rotation-slot--active):hover {
-    background-color: #e8e8e8;
-}
-.dark .map-rotation-slot:not(.map-rotation-slot--active):hover {
-    background-color: #333;
-}
-.map-rotation-slot--active {
-    background-color: #fff;
-    color: #333;
-    cursor: default;
-}
-.dark .map-rotation-slot--active {
-    background-color: #1c1c1c;
-    color: #fff;
-}
-
+/* アイコンの並びの見た目は glass_tabs.css の .gslots。ここはアイコンの大きさだけ */
 .map-rotation-slot__icon {
     height: 36px;
     width: auto;
-}
-.map-rotation-slot__text {
-    font-size: 12px;
-    margin-top: 1px;
-    white-space: nowrap;
 }
 .map-rotation-slot__badge {
     margin: 1px 0 4px;
@@ -3017,21 +2879,12 @@
     .trophy-table {
         font-size: 12px;
     }
-    .map-rotation-slot__icon {
-        height: 24px;
- 
-    }
-    .map-rotation-slot__text {
-        font-size: 9px;
-    }
+    .map-rotation-slot__icon,
     .map-rotation-slot__icon--multi {
-        height: 24px;
+        height: 28px;
     }
     .map-rotation-slot__icon--small {
-        height: 20px;
-    }
-    .map-rotation-slot {
-        min-width: 52px;
+        height: 23px;
     }
 }
 
@@ -3089,33 +2942,6 @@
     .box-simulator-page-title--main { font-size: 25px; }
 }
 
-.drop-box-slot-tab__expand {
-    display: block;
-    width: 100%;
-    margin-top: 8px;
-    padding: 1px 12px;
-    border: 1px dashed var(--color-ccc);
-    border-radius: 10px;
-    background-color: var(--bg-fefefe);
-    color: var(--color-555);
-    font-size: 14px;
-    text-align: center;
-    cursor: pointer;
-}
-.drop-box-slot-tab__expand:hover {
-    opacity: 0.8;
-}
-.dark .drop-box-slot-tab__expand {
-    border-color: #444;
-    background-color: var(--bg-f8f8f8);
-}
-.drop-box-slot-tab {
-    gap: 8px;
-}
-.drop-box-slot {
-    min-width: 76px;
-    padding: 5px 5px 3px;
-}
 .drop-box-slot__icon {
     height: 40px;
 }
@@ -3152,12 +2978,6 @@
 .drop-box-slot__icon--megatrophybox { height: 35px; margin: 2.5px 0; }
 .drop-box-slot__icon--omegatrophybox { height: 35px; margin: 2.5px 0; }
 .drop-box-slot__icon--ultratrophybox { height: 35px; margin: 2.5px 0; }
-.drop-box-slot__text {
-    max-width: 83px;
-    text-align: center;
-    line-height: 1.2;
-    white-space: normal;
-}
 .drop-box-rarity-nav {
     width: 100%;
 }
@@ -3507,13 +3327,6 @@
 }
 
 @media (max-width: 639px){
-    .drop-box-slot-tab {
-        gap: 6px;
-    }
-    .drop-box-slot {
-        min-width: 57px;
-        padding: 4px 4px 2px;
-    }
     .drop-box-slot__icon {
         height: 28px;
     }

@@ -7,13 +7,15 @@
 // 画面からは window.biGlassTabs.scrollToTop(nav)（そのサブタブの先頭へ戻す）・stickyBottom(nav)（貼り付いたサブタブの下端）を使う
 // タブが別のページへのリンクのとき（nav に data-glass-tabs-links）は、押した時点で札を先に動かしてから移動する。
 // 戻るボタンでそのページが復元された（bfcache）ときは、元の選択に戻す
-// タブの直後の data-glass-follow（絞り込みのバー .gfilters）は、タブのすぐ下に続けて貼り付け、ぼかす範囲もその下までにする。
+// タブより後ろの兄弟の data-glass-follow（絞り込みのバー .gfilters・アイコンの並び .gslots など）は、タブのすぐ下に続けて貼り付け、
+// 貼り付いている間はぼかす範囲もその下までにする。間に別の中身があってもよい（その中身はタブの裏へ流れる）。
+// 貼り付いたかは、続くものの直前に足す印（.gtabs-anchor--follow）で見る。タブが幅で貼り付かない（--pc-only）ときは、続くものだけが上に貼り付く
 // 絞り込みのバーの各ボタンは、重ねたラベルの幅だけ値を右にずらす（fitFilters）
-// セグメント（.gseg）にも白い札を足し、選んだボタン（.gseg__item.is-active）へ滑らせる。
+// セグメント（.gseg）・アイコンの並び（.gslots__list）にも白い札を足し、選んだボタン（.is-active）へ滑らせる。
 // ボタンが別のページへのリンクのとき（.gseg に data-gseg-links）は、タブと同じく押した時点で札を先に動かす
 // 貼り付いたときの下端は、親の要素の CSS 変数 --gtabs-stuck-bottom に書き出す（見出しなどをその下に続けて貼り付けるときに使う）
 // 絞り込みのバーの検索欄の ✕（.gfilters__clear）は、文字を消して input を知らせる（各画面の絞り込みがそのまま動く）。
-// バーに data-glass-scroll-on-change があると、貼り付いている間（一覧の途中）に入力・選択を変えたら一覧の先頭へ戻す
+// バーに data-glass-scroll-on-change があると、貼り付いている間（一覧の途中）に入力・選択を変えたら（アイコンの並びは押したら）一覧の先頭へ戻す
 // （戻った後は貼り付いていないので、続けて入力しても位置は動かない）
 (function () {
     'use strict';
@@ -30,8 +32,9 @@
     }
 
     function nextFollow(nav) {
-        const next = nav.nextElementSibling;
-        return next && next.hasAttribute('data-glass-follow') ? next : null;
+        let node = nav.nextElementSibling;
+        while (node && !node.hasAttribute('data-glass-follow')) node = node.nextElementSibling;
+        return node;
     }
 
     function fitFilterBar(bar) {
@@ -69,39 +72,47 @@
     }
 
     function updateStuck(item) {
-        if (!item.anchor || !item.nav.offsetParent) return;
+        if (!item.anchor) return;
         // 幅によって貼り付かない（.gfilters--pc-only など）ときは、貼り付いた扱いにしない（上のぼかしも出さない）
-        const stuck = item.sticky && item.anchor.getBoundingClientRect().top < item.top - 0.5;
-        if (item.follow) item.follow.classList.toggle('is-stuck', stuck && item.followSticky);
-        if (stuck === item.stuck) return;
-        item.stuck = stuck;
-        item.nav.classList.toggle('is-stuck', stuck);
-        if (item.edge) item.edge.classList.toggle('is-on', stuck);
+        const navStuck = !!(item.sticky && item.nav.offsetParent && item.anchor.getBoundingClientRect().top < item.top - 0.5);
+        const followStuck = !!(item.follow && item.followSticky && item.follow.offsetParent
+            && item.followAnchor.getBoundingClientRect().top < item.followTop - 0.5);
+        if (navStuck === item.stuck && followStuck === item.followStuck) return;
+        item.stuck = navStuck;
+        item.followStuck = followStuck;
+        item.nav.classList.toggle('is-stuck', navStuck);
+        if (item.follow) item.follow.classList.toggle('is-stuck', followStuck);
+        if (item.edge) {
+            item.edge.classList.toggle('is-on', navStuck || followStuck);
+            const bottom = followStuck ? item.followTop + item.follow.offsetHeight : item.top + item.nav.offsetHeight;
+            item.edge.style.setProperty('--gtabs-edge-h', `${Math.round(bottom + EDGE_BELOW)}px`);
+        }
     }
 
-    // 貼り付いたときの下端（画面の上端から）。続けて貼り付く絞り込みのバーがあれば、その下端
+    // 貼り付いたときの下端（画面の上端から）。続けて貼り付くものがあれば、その下端
     function bottomOf(item) {
-        let bottom = item.top + item.nav.offsetHeight;
-        if (item.follow && item.followSticky) bottom += FOLLOW_GAP + item.follow.offsetHeight;
-        return bottom;
+        if (item.follow && item.followSticky) return item.followTop + item.follow.offsetHeight;
+        return item.sticky ? item.top + item.nav.offsetHeight : 0;
     }
 
     function measure(item) {
         item.top = stickyTop(item);
         item.sticky = getComputedStyle(item.nav).position === 'sticky';
         if (item.follow) {
-            // 貼り付くかは CSS が幅で決める（.gfilters--pc-only など）ので、いったん top を外して見る
+            // 貼り付くかは CSS が幅で決める（.gfilters--pc-only など）ので、いったん top を外して見る。
+            // タブが貼り付かない幅では、続くものがタブの代わりに一番上に貼り付く
             item.follow.style.top = '';
             item.followSticky = getComputedStyle(item.follow).position === 'sticky';
-            if (item.followSticky) item.follow.style.top = `${item.top + item.nav.offsetHeight + FOLLOW_GAP}px`;
+            item.followTop = item.sticky ? item.top + item.nav.offsetHeight + FOLLOW_GAP : item.top;
+            if (item.followSticky) item.follow.style.top = `${item.followTop}px`;
         }
-        if (item.edge) item.edge.style.setProperty('--gtabs-edge-h', `${Math.round(bottomOf(item) + EDGE_BELOW)}px`);
         const parent = item.nav.parentElement;
         if (parent) {
-            if (item.sticky) parent.style.setProperty('--gtabs-stuck-bottom', `${Math.round(bottomOf(item))}px`);
+            if (item.sticky || item.followSticky) parent.style.setProperty('--gtabs-stuck-bottom', `${Math.round(bottomOf(item))}px`);
             else parent.style.removeProperty('--gtabs-stuck-bottom');
         }
         movePill(item);
+        item.stuck = null; // 大きさが変わったので、ぼかす範囲も測り直す
         updateStuck(item);
     }
 
@@ -113,13 +124,24 @@
             edge: prevWithClass(nav, 'gtabs-edge'),
             anchor: prevWithClass(nav, 'gtabs-anchor'),
             follow: nextFollow(nav),
+            followAnchor: null,
             followSticky: false,
+            followStuck: false,
+            followTop: 0,
             sticky: true,
             stuck: false,
             top: 0,
         };
         nav.__glassTabs = item;
         items.push(item);
+        if (item.follow) {
+            // 続くものが貼り付いたかを見るための印（高さ 0）
+            item.followAnchor = document.createElement('div');
+            item.followAnchor.className = 'gtabs-anchor gtabs-anchor--follow';
+            item.followAnchor.setAttribute('aria-hidden', 'true');
+            item.follow.before(item.followAnchor);
+            item.follow.__glassFollowOf = item;
+        }
         // is-active の付け替え（Alpine の :class）を見て札を動かす。札の style の変化は class ではないので拾わない
         let queued = false;
         new MutationObserver(() => {
@@ -160,12 +182,12 @@
         });
     }
 
-    // ---- セグメント（.gseg） ----
+    // ---- セグメント（.gseg）・アイコンの並び（.gslots__list） ----
     const segs = [];
 
     function moveSegPill(seg) {
         const pill = seg.__gsegPill;
-        const active = seg.querySelector('.gseg__item.is-active');
+        const active = seg.querySelector(seg.__gsegItem + '.is-active');
         if (!active || !active.offsetWidth) { pill.classList.remove('is-on'); return; }
         pill.style.transform = `translate(${active.offsetLeft}px, ${active.offsetTop}px)`;
         pill.style.width = `${active.offsetWidth}px`;
@@ -183,10 +205,11 @@
         });
     }
 
-    function setupSeg(seg) {
+    function setupSeg(seg, itemSelector = '.gseg__item', pillClass = 'gseg__pill') {
         if (seg.__gsegPill) return;
+        seg.__gsegItem = itemSelector;
         const pill = document.createElement('span');
-        pill.className = 'gseg__pill';
+        pill.className = pillClass;
         pill.setAttribute('aria-hidden', 'true');
         seg.prepend(pill);
         seg.__gsegPill = pill;
@@ -228,16 +251,26 @@
     });
 
     function scrollIfStuck(e) {
-        const bar = e.target.closest('[data-glass-scroll-on-change]');
-        if (!bar || !bar.__glassTabs || !bar.__glassTabs.stuck) return;
-        window.biGlassTabs.scrollToTop(bar);
+        const el = e.target.closest('[data-glass-scroll-on-change]');
+        if (!el) return;
+        const own = el.__glassTabs;
+        const of = el.__glassFollowOf;
+        if (own && own.stuck) {
+            window.biGlassTabs.scrollToTop(el);
+        } else if (of && of.followStuck) {
+            // 続けて貼り付いたものは、その位置（直前の印）へ戻す
+            const target = of.followAnchor.getBoundingClientRect().top + window.scrollY - of.followTop;
+            if (window.scrollY > target + 1) window.scrollTo({ top: target, behavior: 'auto' });
+        }
     }
     document.addEventListener('input', scrollIfStuck);
     document.addEventListener('change', scrollIfStuck);
+    document.addEventListener('click', (e) => { if (e.target.closest('.gslots__item')) scrollIfStuck(e); });
 
     function scan() {
         document.querySelectorAll('[data-glass-tabs]').forEach(setup);
-        document.querySelectorAll('.gseg').forEach(setupSeg);
+        document.querySelectorAll('.gseg').forEach((seg) => setupSeg(seg));
+        document.querySelectorAll('.gslots__list').forEach((list) => setupSeg(list, '.gslots__item', 'gslots__pill'));
         fitFilters();
     }
 
