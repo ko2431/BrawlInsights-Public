@@ -13,6 +13,7 @@
 {% block head_extra %}
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/stats.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/ranking.css') }}?v={{ app_version }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/components/glass_tabs.css') }}?v={{ app_version }}">
 {% endblock %}
 
 {% block content %}
@@ -26,7 +27,7 @@
     </div>
     {% endif %}
 
-    <h1 class="page-title--main ranking-page-title--main">
+    <h1 class="page-title--main{% if type not in ['team_victories', 'solo_victories', 'duo_victories'] %} ranking-page-title--main{% endif %}">
     {% if lang == "ja" %}
     {% if type == 'team_victories' %}3対3勝利数ランキング{% elif type == 'solo_victories' %}ソロ勝利数ランキング{% elif type == 'duo_victories' %}デュオ勝利数ランキング{% elif type == 'play_time' %}推定プレイ時間ランキング{% elif type == 'prestige' %}旧トップランカー所持数ランキング{% elif type == 'fame_points' %}名声ポイントランキング{% elif type == 'record_points' %}記録ポイントランキング{% elif type == 'total_mastery' %}合計旧マスタリーポイントランキング{% else %}連勝数ランキング{% endif %}
     {% else %}
@@ -54,6 +55,7 @@
 
 {% block scripts %}
     {{ super() }}
+    <script src="{{ url_for('static', path='/js/glass_tabs.js') }}?v={{ app_version }}"></script>
     <script>
     function rankingFragmentLoader(url) {
         return { isLoading: true, hasError: false, async load() {
@@ -71,7 +73,7 @@
                 });
                 if (!res.ok && !container.querySelector('.club-error-msg')) throw new Error('HTTP ' + res.status);
             } catch (e) { console.error('Ranking fragment load error:', e); this.hasError = true; }
-            finally { this.isLoading = false; }
+            finally { this.isLoading = false; this.$nextTick(() => { if (window.biGlassTabs) window.biGlassTabs.refresh(); }); /* 差し込んだタブを表示後に測る */ }
         }};
     }
 </script>

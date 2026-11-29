@@ -1,15 +1,11 @@
 {# /app/templates/stats/ranking/fragments/ranked_fragment.html #}
+{% from "stats/includes/ranking_tabs.html" import ranking_tabs with context %}
 <div class="ranking-fragment__content">
-    <nav class="tab-nav ranking-tab-nav">
-        <ul class="tab-nav__list">
-            <li class="tab-nav__item ranking-tab-nav__item">
-                <a {% if season == -1 %}href="?season=0&region={{ region }}"{% else %}href=""{% endif %} class="tab-nav__link {% if season != -1 %}tab-nav__link--active{% endif %}">{% if lang == "ja" %}シーズンごと{% else %}Season{% endif %}</a>
-            </li>
-            <li class="tab-nav__item ranking-tab-nav__item">
-                <a {% if season != -1 %}href="?season=-1&region={{ region }}"{% else %}href=""{% endif %} class="tab-nav__link {% if season == -1 %}tab-nav__link--active{% endif %}">{% if lang == "ja" %}歴代{% else %}All Time{% endif %}</a>
-            </li>
-        </ul>
-    </nav>
+    {# ランキングの種類の切り替えタブ #}
+    {{ ranking_tabs([
+        {'label': 'シーズン' if lang == 'ja' else 'Season', 'href': '?season=0&region=' ~ region, 'active': season != -1, 'icon': '/images/ui/ranked.png'},
+        {'label': '歴代' if lang == 'ja' else 'All Time', 'href': '?season=-1&region=' ~ region, 'active': season == -1, 'icon': '/images/ui/leaderboard_bottom.png'},
+    ], 'ランキングの種類' if lang == 'ja' else 'Leaderboard type') }}
 
     <div class="filters__container ranking-filters--ranked">
         <form method="get" id="regionFilterForm" class="filter-form">

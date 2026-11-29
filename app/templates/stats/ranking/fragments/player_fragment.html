@@ -1,16 +1,11 @@
 {# /app/templates/stats/ranking/fragments/player_fragment.html #}
+{% from "stats/includes/ranking_tabs.html" import ranking_tabs with context %}
 <div class="ranking-fragment__content">
-    {# 現在/歴代選択タブ #}
-    <nav class="tab-nav ranking-tab-nav">
-        <ul class="tab-nav__list">
-            <li class="tab-nav__item ranking-tab-nav__item">
-                <a {% if type == 'alltime' %}href="?type=current&region={{ region }}"{% else %}href=""{% endif %} class="tab-nav__link {% if type == 'current' %}tab-nav__link--active{% endif %}">{% if lang == "ja" %}現在{% else %}Current{% endif %}</a>
-            </li>
-            <li class="tab-nav__item ranking-tab-nav__item">
-                <a {% if type == 'current' %}href="?type=alltime&region={{ region }}"{% else %}href=""{% endif %} class="tab-nav__link {% if type == 'alltime' %}tab-nav__link--active{% endif %}">{% if lang == "ja" %}歴代{% else %}All Time{% endif %}</a>
-            </li>
-        </ul>
-    </nav>
+    {# ランキングの種類の切り替えタブ #}
+    {{ ranking_tabs([
+        {'label': '現在' if lang == 'ja' else 'Current', 'href': '?type=current&region=' ~ region, 'active': type == 'current', 'icon': '/images/ui/trophy.png'},
+        {'label': '歴代' if lang == 'ja' else 'All Time', 'href': '?type=alltime&region=' ~ region, 'active': type == 'alltime', 'icon': '/images/ui/leaderboard_bottom.png'},
+    ], 'ランキングの種類' if lang == 'ja' else 'Leaderboard type') }}
 
     {# 地域選択UI #}
     <div class="filters__container">

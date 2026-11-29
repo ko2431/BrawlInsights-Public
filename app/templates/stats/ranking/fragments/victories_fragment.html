@@ -1,18 +1,12 @@
 {# /app/templates/stats/ranking/fragments/victories_fragment.html #}
+{% from "stats/includes/ranking_tabs.html" import ranking_tabs with context %}
 <div class="ranking-fragment__content">
-    <nav class="tab-nav ranking-tab-nav">
-        <ul class="tab-nav__list">
-            <li class="tab-nav__item ranking-tab-nav__item">
-                <a {% if type != 'team_victories' %}href="?type=team_victories&region={{ region }}&limit={{ limit }}"{% else %}href=""{% endif %} class="tab-nav__link {% if type == 'team_victories' %}tab-nav__link--active{% endif %}">{% if lang == "ja" %}3対3{% else %}3v3{% endif %}</a>
-            </li>
-            <li class="tab-nav__item ranking-tab-nav__item">
-                <a {% if type != 'solo_victories' %}href="?type=solo_victories&region={{ region }}&limit={{ limit }}"{% else %}href=""{% endif %} class="tab-nav__link {% if type == 'solo_victories' %}tab-nav__link--active{% endif %}">{% if lang == "ja" %}ソロ{% else %}Solo{% endif %}</a>
-            </li>
-            <li class="tab-nav__item ranking-tab-nav__item">
-                <a {% if type != 'duo_victories' %}href="?type=duo_victories&region={{ region }}&limit={{ limit }}"{% else %}href=""{% endif %} class="tab-nav__link {% if type == 'duo_victories' %}tab-nav__link--active{% endif %}">{% if lang == "ja" %}デュオ{% else %}Duo{% endif %}</a>
-            </li>
-        </ul>
-    </nav>
+    {# ランキングの種類の切り替えタブ #}
+    {{ ranking_tabs([
+        {'label': '3対3' if lang == 'ja' else '3v3', 'href': '?type=team_victories&region=' ~ region ~ '&limit=' ~ limit, 'active': type == 'team_victories', 'icon': '/images/mode_icons/3v3.png'},
+        {'label': 'ソロ' if lang == 'ja' else 'Solo', 'href': '?type=solo_victories&region=' ~ region ~ '&limit=' ~ limit, 'active': type == 'solo_victories', 'mode_slug': 'soloShowdown'},
+        {'label': 'デュオ' if lang == 'ja' else 'Duo', 'href': '?type=duo_victories&region=' ~ region ~ '&limit=' ~ limit, 'active': type == 'duo_victories', 'mode_slug': 'duoShowdown'},
+    ], 'ランキングの種類' if lang == 'ja' else 'Leaderboard type') }}
 
     <div class="filters__container">
         <form method="get" id="regionFilterForm" class="filter-form">

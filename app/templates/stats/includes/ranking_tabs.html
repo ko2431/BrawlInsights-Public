@@ -1,0 +1,19 @@
+{# ランキングの種類（現在／歴代など）の切り替えタブ（リキッドグラスのサブタブ。スクロールすると上に貼り付く）。
+   各タブは別の URL へのリンクなので data-glass-tabs-links を付ける（js/glass_tabs.js）。
+   ランキングのページは本文（fragment）を後から差し込むため、シェル側で差し込んだ後に biGlassTabs.refresh() を呼ぶ。
+   tabs: [{'label': 表示名, 'href': リンク先, 'active': 選択中か, 'icon': アイコンの static のパス, 'mode_slug': モードのアイコンの slug}, ...]
+   アイコンは icon か mode_slug のどちらか（mode_slug はランキングの単位のアイコンと同じく、見つからなければ予備の画像に替わる） #}
+{% from "macros/mode_icon.html" import mode_icon_img with context %}
+{% macro ranking_tabs(tabs, aria_label) %}
+<div class="gtabs-anchor" aria-hidden="true"></div>
+<div class="gtabs-edge" aria-hidden="true"><i></i><i></i><i></i><i class="gtabs-edge__tint"></i></div>
+<nav class="gtabs ranking-tabs" data-glass-tabs data-glass-tabs-links aria-label="{{ aria_label }}">
+    <span class="gtabs__pill" aria-hidden="true"></span>
+    {% for t in tabs %}
+    <a href="{{ t.href }}" class="gtab{% if t.active %} is-active{% endif %}"{% if t.active %} aria-current="page"{% endif %}>
+        {% if t.mode_slug %}{{ mode_icon_img(slug=t.mode_slug, class='gtab__icon', alt='') }}{% elif t.icon %}<img src="{{ url_for('static', path=t.icon) }}" alt="" class="gtab__icon">{% endif %}
+        <span class="gtab__label">{{ t.label }}</span>
+    </a>
+    {% endfor %}
+</nav>
+{% endmacro %}
