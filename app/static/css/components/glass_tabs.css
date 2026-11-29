@@ -206,6 +206,73 @@
     .filters__container.gfilters--stack-m .filter-form { flex: none; }
 }
 
+/* セグメント（灰色の溝に白い札。ページの中の表示の切り替えに使う）。
+   <div class="gseg" role="group"><button type="button" class="gseg__item is-active">…</button>…</div>
+   .gseg-row に並べると横に並び、狭い幅では折り返す。.gseg-row--sticky は上に貼り付く（タブと同じく gtabs-anchor・gtabs-edge を前に置いて data-glass-tabs を付ける） */
+.gseg {
+    display: flex;
+    gap: 2px;
+    min-width: 0;
+    padding: 3px;
+    border-radius: 11px;
+    background: #efefef;
+    transition: box-shadow .2s ease;
+}
+.dark .gseg { background: #161616; }
+.gseg__item {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 5px 2px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: #666;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color .15s ease, color .15s ease, box-shadow .15s ease;
+}
+.gseg__item:hover { color: #222; }
+.gseg__item.is-active {
+    background: #fff;
+    color: #111;
+    font-weight: 700;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .08), 0 2px 6px rgba(0, 0, 0, .04);
+    cursor: default;
+}
+.dark .gseg__item { color: #9a9a9a; }
+.dark .gseg__item:hover,
+.dark .gseg__item.is-active { color: #fff; }
+.dark .gseg__item.is-active { background: #2c2c2c; box-shadow: none; }
+.gseg__item:focus-visible { outline: 2px solid #3b82f6; outline-offset: -2px; }
+.gseg-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0 0 10px;
+}
+.gseg-row > .gseg { flex: 1 1 150px; }
+.gseg-row--sticky { position: sticky; top: calc(env(safe-area-inset-top) + 6px); z-index: 30; }
+@media (min-width: 840px) {
+    .gseg-row--sticky { top: calc(40px + env(safe-area-inset-top) + 8px); }
+}
+.gseg-row--sticky > .gseg {
+    background: color-mix(in srgb, #efefef 86%, transparent);
+    -webkit-backdrop-filter: saturate(1.5) blur(12px);
+    backdrop-filter: saturate(1.5) blur(12px);
+}
+.dark .gseg-row--sticky > .gseg { background: color-mix(in srgb, #161616 86%, transparent); }
+.gseg-row.is-stuck > .gseg { box-shadow: 0 6px 18px -8px rgba(0, 0, 0, .18), inset 0 0 0 1px rgba(255, 255, 255, .55); }
+.dark .gseg-row.is-stuck > .gseg { box-shadow: 0 6px 18px -8px rgba(0, 0, 0, .7), inset 0 0 0 1px rgba(255, 255, 255, .07); }
+@media (max-width: 539px) {
+    .gseg { padding: 2px; }
+    .gseg__item { font-size: 13px; padding: 6px 0; }
+    .gseg-row { margin-left: -1.5%; margin-right: -1.5%; gap: 4px; }
+}
+
 @media (max-width: 839px) {
     .gtab { flex-direction: column; gap: 4px; padding: 7px 3px 6px; font-size: 12px; }
     .gtab__icon { height: 24px; }
@@ -218,5 +285,6 @@
 @media (prefers-reduced-motion: reduce) {
     .gtabs__pill.is-ready { transition: none; }
     .filters__container.gfilters { transition: none; }
+    .gseg, .gseg__item { transition: none; }
     .gtabs-edge > i { transition: none; }
 }

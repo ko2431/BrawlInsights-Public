@@ -61,17 +61,17 @@
                 <img src="{{ url_for('static', path='/images/ui/win_streak.png') }}" alt="" class="tt-option__icon">
                 <span class="tt-option__text tt-option__text--streak">{% if lang == "ja" %}連勝{% else %}Streak{% endif %}</span>
             </span>
-            <div class="tt-seg tt-seg--streak">
+            <div class="gseg tt-seg--streak">
                 {% for value, label in streak_options %}
-                <button type="button" class="tt-seg__item" :class="{ 'is-active': winStreakBonus === {{ value }} }" :aria-pressed="winStreakBonus === {{ value }}" @click="winStreakBonus = {{ value }}">{{ label }}</button>
+                <button type="button" class="gseg__item" :class="{ 'is-active': winStreakBonus === {{ value }} }" :aria-pressed="winStreakBonus === {{ value }}" @click="winStreakBonus = {{ value }}">{{ label }}</button>
                 {% endfor %}
             </div>
         </div>
         <div class="tt-option" role="group" aria-label="{% if lang == 'ja' %}トロフィーラッシュ{% else %}Trophy Rush{% endif %}">
             <span class="tt-option__label"><span class="tt-option__text">{% if lang == "ja" %}トロフィーラッシュ{% else %}Trophy Rush{% endif %}</span></span>
-            <div class="tt-seg tt-seg--rush">
-                <button type="button" class="tt-seg__item" :class="{ 'is-active': !isTrophyRushEnabled }" :aria-pressed="!isTrophyRushEnabled" @click="isTrophyRushEnabled = false">{% if lang == "ja" %}無効{% else %}Off{% endif %}</button>
-                <button type="button" class="tt-seg__item" :class="{ 'is-active': isTrophyRushEnabled }" :aria-pressed="isTrophyRushEnabled" @click="isTrophyRushEnabled = true">{% if lang == "ja" %}有効{% else %}On{% endif %}</button>
+            <div class="gseg tt-seg--rush">
+                <button type="button" class="gseg__item" :class="{ 'is-active': !isTrophyRushEnabled }" :aria-pressed="!isTrophyRushEnabled" @click="isTrophyRushEnabled = false">{% if lang == "ja" %}無効{% else %}Off{% endif %}</button>
+                <button type="button" class="gseg__item" :class="{ 'is-active': isTrophyRushEnabled }" :aria-pressed="isTrophyRushEnabled" @click="isTrophyRushEnabled = true">{% if lang == "ja" %}有効{% else %}On{% endif %}</button>
             </div>
         </div>
     </div>

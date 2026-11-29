@@ -7,6 +7,7 @@
 {% block head_extra %}
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/stats.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/ranking.css') }}?v={{ app_version }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/components/glass_tabs.css') }}?v={{ app_version }}">
 {% endblock %}
 
 {% block content %}
@@ -57,6 +58,7 @@
 
 {% block scripts %}
     {{ super() }}
+    <script src="{{ url_for('static', path='/js/glass_tabs.js') }}?v={{ app_version }}"></script>
     <script>
     function distFragmentLoader(url) {
         return {
@@ -103,6 +105,7 @@
                     this.hasError = true;
                 } finally {
                     this.isLoading = false;
+                    this.$nextTick(() => { if (window.biGlassTabs) window.biGlassTabs.refresh(); }); /* 差し込んだ切り替えを表示後に測る */
                 }
             }
         };

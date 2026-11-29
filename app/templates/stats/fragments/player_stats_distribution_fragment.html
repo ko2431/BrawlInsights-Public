@@ -26,23 +26,12 @@
         </button>
     </div>
 
-    <div class="ranked-dist-tabs ranked-dist-tabs--secondary" role="tablist" aria-label="{% if lang == 'ja' %}表示モード{% else %}View mode{% endif %}">
-        <button type="button" class="ranked-dist-tabs__btn"
-                x-show="percentModeAvailable"
-                x-cloak
-                :class="{ 'ranked-dist-tabs__btn--active': mode === 'percent' }"
-                @click="mode = 'percent'"
-                role="tab"
-                :aria-selected="mode === 'percent'">
-            {% if lang == "ja" %}上位%ベース{% else %}By Top %{% endif %}
-        </button>
-        <button type="button" class="ranked-dist-tabs__btn"
-                :class="{ 'ranked-dist-tabs__btn--active': mode === 'rank' }"
-                @click="mode = 'rank'"
-                role="tab"
-                :aria-selected="mode === 'rank'">
-            {% if lang == "ja" %}ランクベース{% else %}By Rank{% endif %}
-        </button>
+    {# 上位% / ランク の切り替え（セグメント） #}
+    <div class="gseg-row">
+        <div class="gseg" role="group" aria-label="{% if lang == 'ja' %}表示モード{% else %}View mode{% endif %}">
+            <button type="button" class="gseg__item" x-show="percentModeAvailable" x-cloak :class="{ 'is-active': mode === 'percent' }" :aria-pressed="mode === 'percent'" @click="mode = 'percent'">{% if lang == "ja" %}上位%ベース{% else %}By Top %{% endif %}</button>
+            <button type="button" class="gseg__item" :class="{ 'is-active': mode === 'rank' }" :aria-pressed="mode === 'rank'" @click="mode = 'rank'">{% if lang == "ja" %}ランクベース{% else %}By Rank{% endif %}</button>
+        </div>
     </div>
 
     {% include "stats/fragments/dist_mine_checkbox.html" %}

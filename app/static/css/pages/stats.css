@@ -33,54 +33,6 @@ th {
     color: var(--color-555);
 }
 
-.ranked-dist-tabs {
-    display: flex;
-    gap: 8px;
-    margin-bottom: 8px;
-}
-.ranked-dist-tabs--secondary {
-    margin-bottom: 12px;
-}
-.ranked-dist-tabs__btn {
-    flex: 1;
-    border: 1px solid var(--color-ccc);
-    background: var(--color-fff);
-    color: var(--color-333);
-    border-radius: 10px;
-    padding: 4px 10px;
-    font-size: 16px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-}
-.dark .ranked-dist-tabs__btn {
-    background: #2a2a2a;
-    border-color: #555;
-    color: #eee;
-}
-.ranked-dist-tabs__btn:hover {
-    background: var(--color-eee);
-}
-.dark .ranked-dist-tabs__btn:hover {
-    background: #333;
-}
-.ranked-dist-tabs__btn--active {
-    background: #222;
-    border-color: #222;
-    color: #fff;
-    cursor: default;
-}
-.ranked-dist-tabs__btn--active:hover {
-    background: #222;
-    color: #fff;
-}
-.dark .ranked-dist-tabs__btn--active,
-.dark .ranked-dist-tabs__btn--active:hover {
-    background: #fff;
-    border-color: #ccc;
-    color: #333;
-}
-
 .ranked-dist-list {
     display: flex;
     flex-direction: column;
@@ -280,10 +232,6 @@ th {
 }
 
 @media (max-width: 539px) {
-    .ranked-dist-tabs__btn {
-        font-size: 15px;
-        padding: 3px 6px;
-    }
     .ranked-dist-list {
         gap: 6px;
     }

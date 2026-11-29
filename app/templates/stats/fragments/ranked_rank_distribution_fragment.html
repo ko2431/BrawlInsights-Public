@@ -2,40 +2,18 @@
 <div class="ranked-dist-fragment"
      x-data='rankedDistPage({{ distribution | tojson }}, {{ (player_snapshot.metrics if player_snapshot and player_snapshot.available else {}) | tojson }}, {{ (player_snapshot.available if player_snapshot else False) | tojson }}, {{ has_user | tojson }}, {{ url_for("distribution_main_account", lang=lang) | string | tojson }}, {{ (player_account_options or []) | tojson }})'>
 
-    {# 指標タブ: 最高 / 現在 #}
-    <div class="ranked-dist-tabs" role="tablist" aria-label="{% if lang == 'ja' %}ポイント種別{% else %}Points type{% endif %}">
-        <button type="button" class="ranked-dist-tabs__btn"
-                :class="{ 'ranked-dist-tabs__btn--active': metric === 'highest' }"
-                @click="metric = 'highest'"
-                role="tab"
-                :aria-selected="metric === 'highest'">
-            {% if lang == "ja" %}最高ポイント{% else %}Highest Points{% endif %}
-        </button>
-        <button type="button" class="ranked-dist-tabs__btn"
-                :class="{ 'ranked-dist-tabs__btn--active': metric === 'current' }"
-                @click="metric = 'current'"
-                role="tab"
-                :aria-selected="metric === 'current'">
-            {% if lang == "ja" %}現在ポイント{% else %}Current Points{% endif %}
-        </button>
-    </div>
-
-    {# 表示モードタブ: 上位% / ランク #}
-    <div class="ranked-dist-tabs ranked-dist-tabs--secondary" role="tablist" aria-label="{% if lang == 'ja' %}表示モード{% else %}View mode{% endif %}">
-        <button type="button" class="ranked-dist-tabs__btn"
-                :class="{ 'ranked-dist-tabs__btn--active': mode === 'percent' }"
-                @click="mode = 'percent'"
-                role="tab"
-                :aria-selected="mode === 'percent'">
-            {% if lang == "ja" %}上位%ベース{% else %}By Top %{% endif %}
-        </button>
-        <button type="button" class="ranked-dist-tabs__btn"
-                :class="{ 'ranked-dist-tabs__btn--active': mode === 'rank' }"
-                @click="mode = 'rank'"
-                role="tab"
-                :aria-selected="mode === 'rank'">
-            {% if lang == "ja" %}ランクベース{% else %}By Rank{% endif %}
-        </button>
+    {# 最高 / 現在 と 上位% / ランク の切り替え（セグメント。スクロールすると上に貼り付き、表の途中でも切り替えられる） #}
+    <div class="gtabs-anchor" aria-hidden="true"></div>
+    <div class="gtabs-edge" aria-hidden="true"><i></i><i></i><i></i><i class="gtabs-edge__tint"></i></div>
+    <div class="gseg-row gseg-row--sticky" data-glass-tabs>
+        <div class="gseg" role="group" aria-label="{% if lang == 'ja' %}ポイント種別{% else %}Points type{% endif %}">
+            <button type="button" class="gseg__item" :class="{ 'is-active': metric === 'highest' }" :aria-pressed="metric === 'highest'" @click="metric = 'highest'">{% if lang == "ja" %}最高ポイント{% else %}Highest{% endif %}</button>
+            <button type="button" class="gseg__item" :class="{ 'is-active': metric === 'current' }" :aria-pressed="metric === 'current'" @click="metric = 'current'">{% if lang == "ja" %}現在ポイント{% else %}Current{% endif %}</button>
+        </div>
+        <div class="gseg" role="group" aria-label="{% if lang == 'ja' %}表示モード{% else %}View mode{% endif %}">
+            <button type="button" class="gseg__item" :class="{ 'is-active': mode === 'percent' }" :aria-pressed="mode === 'percent'" @click="mode = 'percent'">{% if lang == "ja" %}上位%ベース{% else %}By Top %{% endif %}</button>
+            <button type="button" class="gseg__item" :class="{ 'is-active': mode === 'rank' }" :aria-pressed="mode === 'rank'" @click="mode = 'rank'">{% if lang == "ja" %}ランクベース{% else %}By Rank{% endif %}</button>
+        </div>
     </div>
 
     {% include "stats/fragments/dist_mine_checkbox.html" %}
