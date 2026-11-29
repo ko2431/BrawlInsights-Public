@@ -11,6 +11,7 @@
 // 絞り込みのバーの各ボタンは、重ねたラベルの幅だけ値を右にずらす（fitFilters）
 // セグメント（.gseg）にも白い札を足し、選んだボタン（.gseg__item.is-active）へ滑らせる。
 // ボタンが別のページへのリンクのとき（.gseg に data-gseg-links）は、タブと同じく押した時点で札を先に動かす
+// 貼り付いたときの下端は、親の要素の CSS 変数 --gtabs-stuck-bottom に書き出す（見出しなどをその下に続けて貼り付けるときに使う）
 // 絞り込みのバーの検索欄の ✕（.gfilters__clear）は、文字を消して input を知らせる（各画面の絞り込みがそのまま動く）。
 // バーに data-glass-scroll-on-change があると、貼り付いている間（一覧の途中）に入力・選択を変えたら一覧の先頭へ戻す
 // （戻った後は貼り付いていないので、続けて入力しても位置は動かない）
@@ -95,6 +96,11 @@
             if (item.followSticky) item.follow.style.top = `${item.top + item.nav.offsetHeight + FOLLOW_GAP}px`;
         }
         if (item.edge) item.edge.style.setProperty('--gtabs-edge-h', `${Math.round(bottomOf(item) + EDGE_BELOW)}px`);
+        const parent = item.nav.parentElement;
+        if (parent) {
+            if (item.sticky) parent.style.setProperty('--gtabs-stuck-bottom', `${Math.round(bottomOf(item))}px`);
+            else parent.style.removeProperty('--gtabs-stuck-bottom');
+        }
         movePill(item);
         updateStuck(item);
     }

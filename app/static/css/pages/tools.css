@@ -483,9 +483,18 @@
 .all-maps-section {
     margin-top: 12px;
 }
+/* 見出しはスクロール中、絞り込みのバーのすぐ下に貼り付く（そのセクションの間だけ。位置は glass_tabs.js が書き出す --gtabs-stuck-bottom）。
+   裏のマップが透けて読みにくくならないよう、上のぼかし（.gtabs-edge）と同じ半透明の背景とぼかしを敷く */
 .all-maps-section__heading {
+    position: sticky;
+    top: calc(var(--gtabs-stuck-bottom, 0px) + 4px);
+    z-index: 28;
     margin: 0 0 8px;
+    background: rgba(255, 255, 255, .82);
+    -webkit-backdrop-filter: saturate(1.5) blur(12px);
+    backdrop-filter: saturate(1.5) blur(12px);
 }
+.dark .all-maps-section__heading { background: rgba(34, 34, 34, .84); }
 /* セクション見出し。色付きの点と下線で区別し、クリックで折りたたむ */
 .all-maps-section__title {
     --section-accent: #9a9a9a;
