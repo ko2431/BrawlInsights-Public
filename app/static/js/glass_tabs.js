@@ -7,17 +7,45 @@
 // 画面からは window.biGlassTabs.scrollToTop(nav)（そのサブタブの先頭へ戻す）・stickyBottom(nav)（貼り付いたサブタブの下端）を使う
 // タブが別のページへのリンクのとき（nav に data-glass-tabs-links）は、押した時点で札を先に動かしてから移動する。
 // 戻るボタンでそのページが復元された（bfcache）ときは、元の選択に戻す
+// タブの直後の data-glass-follow（絞り込みのバー .gfilters）は、タブのすぐ下に続けて貼り付け、ぼかす範囲もその下までにする。
+// 絞り込みのバーの各ボタンは、重ねたラベルの幅だけ値を右にずらす（fitFilters）
 (function () {
     'use strict';
     if (window.biGlassTabs) return;
 
     const EDGE_BELOW = 18; // 貼り付いたサブタブの下端から、ぼかしを薄めていく長さ (px)
+    const FOLLOW_GAP = 6; // タブと、その下に続けて貼り付く絞り込みのバーの間 (px)
     const items = [];
 
     function prevWithClass(el, className) {
         let node = el.previousElementSibling;
         while (node && !node.classList.contains(className)) node = node.previousElementSibling;
         return node;
+    }
+
+    function nextFollow(nav) {
+        const next = nav.nextElementSibling;
+        return next && next.hasAttribute('data-glass-follow') ? next : null;
+    }
+
+    function fitFilterBar(bar) {
+        bar.querySelectorAll('.filter-form').forEach((form) => {
+            const label = form.querySelector('.filter-form__label');
+            const select = form.querySelector('.filter-form__select');
+            if (!label || !select) return;
+            if (label.offsetWidth) select.style.setProperty('--gf-pad', `${label.offsetLeft + label.offsetWidth + 7}px`);
+            else select.style.removeProperty('--gf-pad');
+        });
+    }
+
+    // 隠れている間（後から差し込む本文の読み込み中など）はラベルの幅が測れないので、バーの大きさが変わるたび（表示されたときを含む）に測り直す
+    function fitFilters() {
+        document.querySelectorAll('.gfilters').forEach((bar) => {
+            fitFilterBar(bar);
+            if (bar.__gfObserved || !('ResizeObserver' in window)) return;
+            bar.__gfObserved = true;
+            new ResizeObserver(() => fitFilterBar(bar)).observe(bar);
+        });
     }
 
     function stickyTop(item) {
@@ -37,15 +65,29 @@
     function updateStuck(item) {
         if (!item.anchor || !item.nav.offsetParent) return;
         const stuck = item.anchor.getBoundingClientRect().top < item.top - 0.5;
+        if (item.follow) item.follow.classList.toggle('is-stuck', stuck && item.followSticky);
         if (stuck === item.stuck) return;
         item.stuck = stuck;
         item.nav.classList.toggle('is-stuck', stuck);
         if (item.edge) item.edge.classList.toggle('is-on', stuck);
     }
 
+    // 貼り付いたときの下端（画面の上端から）。続けて貼り付く絞り込みのバーがあれば、その下端
+    function bottomOf(item) {
+        let bottom = item.top + item.nav.offsetHeight;
+        if (item.follow && item.followSticky) bottom += FOLLOW_GAP + item.follow.offsetHeight;
+        return bottom;
+    }
+
     function measure(item) {
         item.top = stickyTop(item);
-        if (item.edge) item.edge.style.setProperty('--gtabs-edge-h', `${Math.round(item.top + item.nav.offsetHeight + EDGE_BELOW)}px`);
+        if (item.follow) {
+            // 貼り付くかは CSS が幅で決める（.gfilters--pc-only など）ので、いったん top を外して見る
+            item.follow.style.top = '';
+            item.followSticky = getComputedStyle(item.follow).position === 'sticky';
+            if (item.followSticky) item.follow.style.top = `${item.top + item.nav.offsetHeight + FOLLOW_GAP}px`;
+        }
+        if (item.edge) item.edge.style.setProperty('--gtabs-edge-h', `${Math.round(bottomOf(item) + EDGE_BELOW)}px`);
         movePill(item);
         updateStuck(item);
     }
@@ -57,6 +99,8 @@
             pill: nav.querySelector('.gtabs__pill'),
             edge: prevWithClass(nav, 'gtabs-edge'),
             anchor: prevWithClass(nav, 'gtabs-anchor'),
+            follow: nextFollow(nav),
+            followSticky: false,
             stuck: false,
             top: 0,
         };
@@ -69,7 +113,11 @@
             queued = true;
             requestAnimationFrame(() => { queued = false; movePill(item); });
         }).observe(nav, { subtree: true, attributes: true, attributeFilter: ['class'] });
-        if ('ResizeObserver' in window) new ResizeObserver(() => measure(item)).observe(nav);
+        if ('ResizeObserver' in window) {
+            const ro = new ResizeObserver(() => measure(item));
+            ro.observe(nav);
+            if (item.follow) ro.observe(item.follow);
+        }
         if (nav.hasAttribute('data-glass-tabs-links')) setupLinks(item);
         measure(item);
     }
@@ -100,6 +148,7 @@
 
     function scan() {
         document.querySelectorAll('[data-glass-tabs]').forEach(setup);
+        fitFilters();
     }
 
     let scrollQueued = false;
@@ -108,12 +157,12 @@
         scrollQueued = true;
         requestAnimationFrame(() => { scrollQueued = false; items.forEach(updateStuck); });
     }, { passive: true });
-    window.addEventListener('resize', () => items.forEach(measure));
+    window.addEventListener('resize', () => { fitFilters(); items.forEach(measure); });
 
     // Alpine が is-active を付けたあとにも合わせ直す（隠れていたサブタブが表示されたときなど）
     document.addEventListener('DOMContentLoaded', scan);
     document.addEventListener('alpine:initialized', () => { scan(); items.forEach(measure); });
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => items.forEach(measure));
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fitFilters(); items.forEach(measure); });
 
     function itemOf(nav) {
         const el = nav || document.querySelector('[data-glass-tabs]');
@@ -133,7 +182,9 @@
         // 貼り付いたサブタブの下端（画面の上端から）。ページ内の見出しへ飛ぶときに、サブタブの裏に隠れないよう使う
         stickyBottom(nav) {
             const item = itemOf(nav);
-            return item ? stickyTop(item) + item.nav.offsetHeight : 0;
+            if (!item) return 0;
+            item.top = stickyTop(item);
+            return bottomOf(item);
         },
         refresh() {
             scan();

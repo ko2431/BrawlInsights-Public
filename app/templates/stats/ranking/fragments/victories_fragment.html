@@ -8,7 +8,7 @@
         {'label': 'デュオ' if lang == 'ja' else 'Duo', 'href': '?type=duo_victories&region=' ~ region ~ '&limit=' ~ limit, 'active': type == 'duo_victories', 'mode_slug': 'duoShowdown'},
     ], 'ランキングの種類' if lang == 'ja' else 'Leaderboard type') }}
 
-    <div class="filters__container">
+    <div class="filters__container gfilters gfilters--sticky" data-glass-follow>
         <form method="get" id="regionFilterForm" class="filter-form">
             <input type="hidden" name="type" value="{{ type }}">
             <input type="hidden" name="limit" value="{{ limit }}">

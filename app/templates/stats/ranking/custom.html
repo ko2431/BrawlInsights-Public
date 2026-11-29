@@ -27,7 +27,7 @@
     </div>
     {% endif %}
 
-    <h1 class="page-title--main{% if type not in ['team_victories', 'solo_victories', 'duo_victories'] %} ranking-page-title--main{% endif %}">
+    <h1 class="page-title--main">
     {% if lang == "ja" %}
     {% if type == 'team_victories' %}3対3勝利数ランキング{% elif type == 'solo_victories' %}ソロ勝利数ランキング{% elif type == 'duo_victories' %}デュオ勝利数ランキング{% elif type == 'play_time' %}推定プレイ時間ランキング{% elif type == 'prestige' %}旧トップランカー所持数ランキング{% elif type == 'fame_points' %}名声ポイントランキング{% elif type == 'record_points' %}記録ポイントランキング{% elif type == 'total_mastery' %}合計旧マスタリーポイントランキング{% else %}連勝数ランキング{% endif %}
     {% else %}

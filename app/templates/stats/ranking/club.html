@@ -7,6 +7,7 @@
 {% block head_extra %}
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/stats.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/ranking.css') }}?v={{ app_version }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/components/glass_tabs.css') }}?v={{ app_version }}">
 {% endblock %}
 
 {% block content %}
@@ -42,6 +43,7 @@
 
 {% block scripts %}
     {{ super() }}
+    <script src="{{ url_for('static', path='/js/glass_tabs.js') }}?v={{ app_version }}"></script>
     <script>
     function rankingFragmentLoader(url) {
         return { isLoading: true, hasError: false, async load() {
@@ -59,7 +61,7 @@
                 });
                 if (!res.ok && !container.querySelector('.club-error-msg')) throw new Error('HTTP ' + res.status);
             } catch (e) { console.error('Ranking fragment load error:', e); this.hasError = true; }
-            finally { this.isLoading = false; }
+            finally { this.isLoading = false; this.$nextTick(() => { if (window.biGlassTabs) window.biGlassTabs.refresh(); }); /* 差し込んだ絞り込みのバーを表示後に測る */ }
         }};
     }
 </script>

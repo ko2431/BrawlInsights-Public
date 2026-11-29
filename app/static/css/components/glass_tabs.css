@@ -113,6 +113,99 @@
     background: linear-gradient(to bottom, rgba(34, 34, 34, .74), rgba(34, 34, 34, .5) calc(100% - 30px), rgba(34, 34, 34, 0));
 }
 
+/* 絞り込みのバー（.filters__container に .gfilters を足す。中の .filter-form > label + select はそのまま）。
+   各条件は白いメニューのボタンにし、ラベルはボタンの中に重ねて表示する（押せる範囲はボタン全体）。
+   - .gfilters--sticky: 上に貼り付く。タブ（.gtabs）の直後に置いて data-glass-follow を付けると、タブのすぐ下に続けて貼り付く。
+     タブのないページでは、gtabs-anchor・gtabs-edge を前に置いて data-glass-tabs を付ける
+   - .gfilters--pc-only: 貼り付くのは PC（840px 以上）だけ
+   - .gfilters--compact: スマホ（539px 以下）ではラベルを隠して値だけのボタンを横に並べる（2つまで）
+   - .gfilters--stack-m: スマホ・タブレット（839px 以下）では縦に並べる（3つ以上） */
+.filters__container.gfilters {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 4px;
+    width: auto;
+    margin: 0 0 10px;
+    padding: 4px;
+    border: none;
+    border-radius: 14px;
+    background: #efefef;
+    background: color-mix(in srgb, #efefef 86%, transparent);
+    -webkit-backdrop-filter: saturate(1.5) blur(12px);
+    backdrop-filter: saturate(1.5) blur(12px);
+    transition: box-shadow .2s ease;
+}
+.dark .filters__container.gfilters { background: #161616; background: color-mix(in srgb, #161616 86%, transparent); }
+.gtabs + .gfilters { margin-top: -4px; } /* タブとの間を 6px にする */
+.gfilters--sticky { position: sticky; top: calc(env(safe-area-inset-top) + 6px); z-index: 30; }
+@media (min-width: 840px) {
+    .gfilters--sticky { top: calc(40px + env(safe-area-inset-top) + 8px); }
+}
+.gfilters.is-stuck { box-shadow: 0 6px 18px -8px rgba(0, 0, 0, .18), inset 0 0 0 1px rgba(255, 255, 255, .55); }
+.dark .gfilters.is-stuck { box-shadow: 0 6px 18px -8px rgba(0, 0, 0, .7), inset 0 0 0 1px rgba(255, 255, 255, .07); }
+.gfilters .filter-form {
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex: 0 1 auto;
+    gap: 0;
+    min-width: 0;
+    max-width: 100%;
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .08), 0 2px 6px rgba(0, 0, 0, .04);
+}
+.dark .gfilters .filter-form { background: #2c2c2c; box-shadow: none; }
+.gfilters .filter-form__label {
+    position: absolute;
+    left: 11px;
+    top: 50%;
+    z-index: 1;
+    transform: translateY(-50%);
+    color: #888;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    pointer-events: none;
+}
+.dark .gfilters .filter-form__label { color: #8a8a8a; }
+.filters__container.gfilters .filter-form__select {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    height: 32px;
+    margin: 0;
+    padding: 0 28px 0 var(--gf-pad, 4.5em);
+    border: none;
+    border-radius: 10px;
+    background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23777' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 11px center / 10px 7px;
+    color: #111;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    cursor: pointer;
+}
+.dark .filters__container.gfilters .filter-form__select {
+    background-color: transparent;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23aaa' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    color: #fff;
+}
+.filters__container.gfilters .filter-form__select:focus-visible { outline: 2px solid #3b82f6; outline-offset: -2px; }
+@media (max-width: 839px) {
+    .gfilters--pc-only { position: static; }
+    .filters__container.gfilters--stack-m { flex-direction: column; }
+}
+@media (max-width: 539px) {
+    .filters__container.gfilters { margin-left: -1.5%; margin-right: -1.5%; padding: 3px; gap: 3px; }
+    .gfilters .filter-form { flex: 1 1 0; }
+    .gfilters--compact .filter-form__label { display: none; }
+    .gfilters--compact.filters__container .filter-form__select { padding-left: 11px; }
+    .filters__container.gfilters--stack-m .filter-form { flex: none; }
+}
+
 @media (max-width: 839px) {
     .gtab { flex-direction: column; gap: 4px; padding: 7px 3px 6px; font-size: 12px; }
     .gtab__icon { height: 24px; }
@@ -124,5 +217,6 @@
 }
 @media (prefers-reduced-motion: reduce) {
     .gtabs__pill.is-ready { transition: none; }
+    .filters__container.gfilters { transition: none; }
     .gtabs-edge > i { transition: none; }
 }

@@ -31,7 +31,7 @@
     {% include "stats/includes/tier_list_type_tabs.html" %}
 
     {# ^ 2. モード/マップ/ランク帯選択と並び替え #}
-    <div class="filters__container">
+    <div class="filters__container gfilters gfilters--sticky gfilters--pc-only gfilters--stack-m" data-glass-follow>
         <form method="get" id="modeFilterForm" class="filter-form">
             {% if start_date %}<input type="hidden" name="start_date" value="{{ start_date }}">{% endif %} {# 現在の値を維持 #}
             {% if end_date %}<input type="hidden" name="end_date" value="{{ end_date }}">{% endif %}

@@ -8,7 +8,7 @@
         {'label': '歴代' if lang == 'ja' else 'All Time', 'href': '?type=alltime&brawler_id=' ~ brawler.id ~ '&region=' ~ region, 'active': type == 'alltime', 'icon': '/images/ui/leaderboard_bottom.png'},
     ], 'ランキングの種類' if lang == 'ja' else 'Leaderboard type') }}
 
-    <div class="filters__container ranking-filters--brawler">
+    <div class="filters__container ranking-filters--brawler gfilters gfilters--sticky gfilters--compact" data-glass-follow>
         <form method="get" id="regionFilterForm" class="filter-form">
             <input type="hidden" name="type" value="{{ type }}">
             <input type="hidden" name="brawler_id" value="{{ brawler.id }}">

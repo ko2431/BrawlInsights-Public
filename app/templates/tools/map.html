@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/tools.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/stats.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/ranked_stats.css') }}?v={{ app_version }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/components/glass_tabs.css') }}?v={{ app_version }}">
 {% endblock %}
 
 {% block content %}
@@ -56,7 +57,9 @@
 
     <h2 class="page-title--sub map-page__section-title">{% if lang == "ja" %}このマップのTier表{% else %}Tier List for This Map{% endif %}</h2>
 
-    <form method="get" id="mapTierSortForm" class="filters__container">
+    <div class="gtabs-anchor" aria-hidden="true"></div>
+    <div class="gtabs-edge" aria-hidden="true"><i></i><i></i><i></i><i class="gtabs-edge__tint"></i></div>
+    <form method="get" id="mapTierSortForm" class="filters__container gfilters gfilters--sticky" data-glass-tabs>
         {% for field_name, field_value in (nav_hidden_fields or {}).items() %}
         <input type="hidden" name="{{ field_name }}" value="{{ field_value }}">
         {% endfor %}
@@ -92,4 +95,5 @@
 
 {% block scripts %}
     {{ super() }}
+    <script src="{{ url_for('static', path='/js/glass_tabs.js') }}?v={{ app_version }}"></script>
 {% endblock %}

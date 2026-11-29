@@ -27,7 +27,7 @@
     {% set tier_list_nav_active = 'multiplayer' %}
     {% include "stats/includes/tier_list_type_tabs.html" %}
 
-    <form method="get" id="multiplayerTierFilterForm" class="filters__container">
+    <form method="get" id="multiplayerTierFilterForm" class="filters__container gfilters gfilters--sticky gfilters--pc-only gfilters--stack-m" data-glass-follow>
         {% if start_date %}<input type="hidden" name="start_date" value="{{ start_date }}">{% endif %}
         {% if end_date %}<input type="hidden" name="end_date" value="{{ end_date }}">{% endif %}
         {% if use_table %}<input type="hidden" name="use_table" value="True">{% endif %}

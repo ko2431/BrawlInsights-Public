@@ -1,6 +1,8 @@
 {# /app/templates/stats/ranking/fragments/club_fragment.html #}
 <div class="ranking-fragment__content">
-    <div class="filters__container">
+    <div class="gtabs-anchor" aria-hidden="true"></div>
+    <div class="gtabs-edge" aria-hidden="true"><i></i><i></i><i></i><i class="gtabs-edge__tint"></i></div>
+    <div class="filters__container gfilters gfilters--sticky" data-glass-tabs>
         <form method="get" id="regionFilterForm" class="filter-form">
             <label for="regionSelect" class="filter-form__label">{% if lang == "ja" %}地域:{% else %}Region:{% endif %}</label>
             <select name="region" id="regionSelect" class="filter-form__select" onchange="document.getElementById('regionFilterForm').submit();">

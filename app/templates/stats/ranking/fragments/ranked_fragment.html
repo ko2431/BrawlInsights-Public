@@ -7,7 +7,7 @@
         {'label': '歴代' if lang == 'ja' else 'All Time', 'href': '?season=-1&region=' ~ region, 'active': season == -1, 'icon': '/images/ui/leaderboard_bottom.png'},
     ], 'ランキングの種類' if lang == 'ja' else 'Leaderboard type') }}
 
-    <div class="filters__container ranking-filters--ranked">
+    <div class="filters__container ranking-filters--ranked gfilters gfilters--sticky gfilters--compact" data-glass-follow>
         <form method="get" id="regionFilterForm" class="filter-form">
             <input type="hidden" name="season" value="{{ season }}">
             <label for="regionSelect" class="filter-form__label">{% if lang == "ja" %}地域:{% else %}Region:{% endif %}</label>

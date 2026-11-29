@@ -7,6 +7,7 @@
 {% block head_extra %}
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/stats.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/ranking.css') }}?v={{ app_version }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/components/glass_tabs.css') }}?v={{ app_version }}">
 {% endblock %}
 
 {% block content %}
@@ -24,7 +25,9 @@
     <h1 class="page-title--main" style="margin-bottom: 0;">{% if lang == "ja" %}旧トップランカーボーダー一覧{% else %}Old Prestige Borders{% endif %}</h1>
 
     {# 日付選択/並び順選択UI #}
-    <div class="filters__container ranking-filters--prestige">
+    <div class="gtabs-anchor" aria-hidden="true"></div>
+    <div class="gtabs-edge" aria-hidden="true"><i></i><i></i><i></i><i class="gtabs-edge__tint"></i></div>
+    <div class="filters__container ranking-filters--prestige gfilters gfilters--sticky gfilters--compact" data-glass-tabs>
         <form method="get" id="dateFilterForm" class="filter-form">
             <input type="hidden" name="sort" value="{{ current_sort }}"> {# 現在のsortを維持 #}
             <label for="dateSelect" class="filter-form__label">{% if lang == "ja" %}シーズン:{% else %}Season:{% endif %}</label>
@@ -151,5 +154,6 @@
 
 {% block scripts %}
     {{ super() }}
+    <script src="{{ url_for('static', path='/js/glass_tabs.js') }}?v={{ app_version }}"></script>
 {% endblock %}
 

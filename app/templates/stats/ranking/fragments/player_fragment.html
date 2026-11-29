@@ -8,7 +8,7 @@
     ], 'ランキングの種類' if lang == 'ja' else 'Leaderboard type') }}
 
     {# 地域選択UI #}
-    <div class="filters__container">
+    <div class="filters__container gfilters gfilters--sticky" data-glass-follow>
         <form method="get" id="regionFilterForm" class="filter-form">
             <input type="hidden" name="type" value="{{ type }}">
             <label for="regionSelect" class="filter-form__label">{% if lang == "ja" %}地域:{% else %}Region:{% endif %}</label>
