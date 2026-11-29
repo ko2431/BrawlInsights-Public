@@ -7,6 +7,7 @@
 
 {% block head_extra %}
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/tools.css') }}?v={{ app_version }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/components/glass_tabs.css') }}?v={{ app_version }}">
 {% endblock %}
 
 {% block content %}
@@ -20,7 +21,7 @@
     </div>
     {% endif %}
 
-    <h1 class="page-title--main drop-box-page-title--main">{% if lang == "ja" %}ボックス確率表{% else %}Box Chances{% endif %}</h1>
+    <h1 class="page-title--main">{% if lang == "ja" %}ボックス確率表{% else %}Box Chances{% endif %}</h1>
 
     {{ drop_box_nav('chances') }}
 
@@ -330,6 +331,7 @@
 
 {% block scripts %}
     {{ super() }}
+    <script src="{{ url_for('static', path='/js/glass_tabs.js') }}?v={{ app_version }}"></script>
     <script src="{{ url_for('static', path='/js/drop_box_menu.js') }}?v={{ app_version }}"></script>
     <script>
         // 個別IDの指定がない報酬の排出対象の説明(ボックスシミュレーターの抽選条件に合わせる)

@@ -3160,87 +3160,28 @@
 /* =============================================== */
 /* スタードロップ                                    */
 /* =============================================== */
-/* 確率表・シミュレーター・期待値計算機の切り替えタブ(Tier表の種類選択タブと同じ見た目) */
-.drop-box-page-title--main {
-    border-bottom: none;
-    margin-bottom: 0;
-}
-.drop-box-tab-nav {
-    width: 100%;
-}
-.drop-box-tab-nav .tab-nav__list {
-    width: 95%;
-}
-.drop-box-tab-nav .tab-nav__link {
-    color: #555;
-    line-height: 1.2;
-}
-.dark .drop-box-tab-nav .tab-nav__link {
-    color: #ccc;
-}
-.drop-box-tab-nav + .tools-page__description {
-    margin-top: 10px;
-}
-@media (min-width: 840px) {
-    .drop-box-tab-nav .tab-nav__item {
-        min-width: 160px;
-    }
-}
-@media (max-width: 839px) {
-    .drop-box-tab-nav {
-        width: 110%;
-        margin: 0 -5%;
-    }
-    .drop-box-tab-nav .tab-nav__list {
-        width: 90%;
-        margin: 0 auto;
-    }
-    .drop-box-tab-nav .tab-nav__link {
-        padding: 10px 8px;
-    }
-}
+/* 確率表・シミュレーター・期待値計算機の切り替えタブ（glass_tabs.css の .gtabs）。文字だけなので、スマホでも縦積みにせず読みやすい大きさに */
+.drop-box-tabs .gtab { padding: 8px 6px; font-size: 14px; }
 @media (max-width: 539px) {
-    .drop-box-page-title--main {
-        margin-bottom: 5px;
-    }
-    .drop-box-tab-nav .tab-nav__link {
-        padding: 9px 4px;
-        font-size: 14px;
-    }
-}
-@media (max-width: 419px) {
-    .drop-box-page-title--main {
-        margin-bottom: 3px;
-    }
-    .box-simulator-page-title--main {
-        font-size: 32px; /* ページタイトルの文字サイズを縮め、1行に収まるように微調整 */
-        margin-bottom: 5px;
-    }
-}
-@media (max-width: 399px) {
-    .drop-box-page-title--main {
-        margin-bottom: 3px;
-    }
-    .box-simulator-page-title--main {
-        font-size: 30px; /* ページタイトルの文字サイズを縮め、1行に収まるように微調整 */
-        margin-bottom: 7px;
-    }
-}
-@media (max-width: 369px) {
-    .drop-box-page-title--main {
-        margin-bottom: 1px;
-    }
-    .box-simulator-page-title--main {
-        font-size: 28px; /* ページタイトルの文字サイズを縮め、1行に収まるように微調整 */
-        margin-bottom: 7px;
-    }
+    .drop-box-tabs .gtab { padding: 7px 3px; font-size: 13.5px; }
 }
 /* 「シミュレーター」がはみ出さないよう、狭い端末では文字を詰める */
 @media (max-width: 389px) {
-    .drop-box-tab-nav .tab-nav__link {
-        padding: 9px 2px;
-        font-size: 13px;
-    }
+    .drop-box-tabs .gtab { flex: 1 1 auto; padding: 7px 4px; font-size: 13px; } /* 同じ幅に割ると「シミュレーター」が折れるので、文字の長さで配分する */
+    .drop-box-tabs .gtab__label { white-space: nowrap; }
+}
+/* シミュレーターのページタイトルを1行に収める */
+@media (max-width: 419px) {
+    .box-simulator-page-title--main { font-size: 32px; }
+}
+@media (max-width: 399px) {
+    .box-simulator-page-title--main { font-size: 30px; }
+}
+@media (max-width: 369px) {
+    .box-simulator-page-title--main { font-size: 28px; }
+}
+@media (max-width: 339px) {
+    .box-simulator-page-title--main { font-size: 25px; }
 }
 
 .drop-box-slot-tab__expand {

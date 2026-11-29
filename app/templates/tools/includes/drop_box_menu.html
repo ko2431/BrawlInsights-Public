@@ -8,19 +8,20 @@
     {'id': 'simulator', 'href': url_for('box_simulator', lang=lang), 'label': 'シミュレーター' if lang == 'ja' else 'Simulator'},
     {'id': 'calc', 'href': url_for('starrdrop_calc', lang=lang), 'label': '期待値計算機' if lang == 'ja' else 'EV Calculator'},
 ] %}
-<nav class="tab-nav drop-box-tab-nav">
-    <ul class="tab-nav__list">
-        {% for item in nav_items %}
-        <li class="tab-nav__item">
-            {% if item.id == active %}
-            <a href="{{ item.href }}" class="tab-nav__link tab-nav__link--active" @click.prevent>{{ item.label }}</a>
-            {% else %}
-            {# 選択中のボックスを引き継いで移動する #}
-            <a href="{{ item.href }}" :href="getBoxPageHref('{{ item.href }}')" class="tab-nav__link">{{ item.label }}</a>
-            {% endif %}
-        </li>
-        {% endfor %}
-    </ul>
+{# リキッドグラスのサブタブ（スクロールすると上に貼り付く）。各タブは別のページへのリンクなので data-glass-tabs-links を付ける（js/glass_tabs.js）。
+   ページの head に css/components/glass_tabs.css、scripts に js/glass_tabs.js を読み込むこと #}
+<div class="gtabs-anchor" aria-hidden="true"></div>
+<div class="gtabs-edge" aria-hidden="true"><i></i><i></i><i></i><i class="gtabs-edge__tint"></i></div>
+<nav class="gtabs drop-box-tabs" data-glass-tabs data-glass-tabs-links aria-label="{% if lang == 'ja' %}ボックスのツール{% else %}Box tools{% endif %}">
+    <span class="gtabs__pill" aria-hidden="true"></span>
+    {% for item in nav_items %}
+    {% if item.id == active %}
+    <a href="{{ item.href }}" class="gtab is-active" aria-current="page"><span class="gtab__label">{{ item.label }}</span></a>
+    {% else %}
+    {# 選択中のボックスを引き継いで移動する #}
+    <a href="{{ item.href }}" :href="getBoxPageHref('{{ item.href }}')" class="gtab"><span class="gtab__label">{{ item.label }}</span></a>
+    {% endif %}
+    {% endfor %}
 </nav>
 {% endmacro %}
 
