@@ -8,6 +8,7 @@
 {% block head_extra %}
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/tools.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/ranked_stats.css') }}?v={{ app_version }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/components/glass_tabs.css') }}?v={{ app_version }}">
 {% endblock %}
 
 {% block content %}
@@ -28,9 +29,11 @@
     <h1 class="page-title--main skin-ranking-page-title--main">{% if lang == "ja" %}スキン使用率ランキング{% else %}Skin Usage Ranking{% endif %}</h1>
 
     {# フィルタ #}
-    <div class="filters__container" style="flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+    <div class="gtabs-anchor" aria-hidden="true"></div>
+    <div class="gtabs-edge" aria-hidden="true"><i></i><i></i><i></i><i class="gtabs-edge__tint"></i></div>
+    <div class="filters__container gfilters gfilters--sticky gfilters--pc-only gfilters--stack-m" data-glass-tabs x-ref="filters">
         {# 1. キャラクターフィルタ #}
-        <div style="display: flex; align-items: center; gap: 6px;">
+        <div class="filter-form">
             <label class="filter-form__label">{% if lang == "ja" %}キャラクター:{% else %}Brawler:{% endif %}</label>
             <select class="filter-form__select" x-model="selectedBrawlerId" @change="fetchFragment()">
                 <option value="all">{% if lang == "ja" %}すべて{% else %}All{% endif %}</option>
@@ -38,7 +41,7 @@
             </select>
         </div>
         {# 2. スキン種別フィルタ #}
-        <div style="display: flex; align-items: center; gap: 6px;">
+        <div class="filter-form">
             <label class="filter-form__label">{% if lang == "ja" %}表示するスキン:{% else %}Show:{% endif %}</label>
             <select class="filter-form__select" x-model="filterMode" @change="fetchFragment()">
                 <option value="all">{% if lang == "ja" %}すべて{% else %}All{% endif %}</option>
@@ -47,7 +50,7 @@
             </select>
         </div>
         {# 3. レア度フィルタ #}
-        <div style="display: flex; align-items: center; gap: 6px;">
+        <div class="filter-form">
             <label class="filter-form__label">{% if lang == "ja" %}レア度:{% else %}Rarity:{% endif %}</label>
             <select class="filter-form__select" x-model="filterRarity" @change="fetchFragment()">
                 <option value="all">{% if lang == "ja" %}すべて{% else %}All{% endif %}</option>
@@ -132,6 +135,7 @@
 
 {% block scripts %}
     {{ super() }}
+    <script src="{{ url_for('static', path='/js/glass_tabs.js') }}?v={{ app_version }}"></script>
     <script>
     function skinRankingShell() {
         const BRAWLERS = {{ brawlers | map(attribute='id') | list | tojson | safe }};
@@ -146,6 +150,9 @@
             loading: true,
 
             async fetchFragment() {
+                // 一覧の途中（絞り込みのバーが貼り付いている間）に条件を変えたら、一覧の先頭へ戻す
+                const bar = this.$refs.filters;
+                if (bar && bar.classList.contains('is-stuck') && window.biGlassTabs) window.biGlassTabs.scrollToTop(bar);
                 this.loading = true;
 
                 // クエリパラメータを構築

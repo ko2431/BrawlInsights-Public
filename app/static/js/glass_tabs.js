@@ -64,7 +64,8 @@
 
     function updateStuck(item) {
         if (!item.anchor || !item.nav.offsetParent) return;
-        const stuck = item.anchor.getBoundingClientRect().top < item.top - 0.5;
+        // 幅によって貼り付かない（.gfilters--pc-only など）ときは、貼り付いた扱いにしない（上のぼかしも出さない）
+        const stuck = item.sticky && item.anchor.getBoundingClientRect().top < item.top - 0.5;
         if (item.follow) item.follow.classList.toggle('is-stuck', stuck && item.followSticky);
         if (stuck === item.stuck) return;
         item.stuck = stuck;
@@ -81,6 +82,7 @@
 
     function measure(item) {
         item.top = stickyTop(item);
+        item.sticky = getComputedStyle(item.nav).position === 'sticky';
         if (item.follow) {
             // 貼り付くかは CSS が幅で決める（.gfilters--pc-only など）ので、いったん top を外して見る
             item.follow.style.top = '';
@@ -101,6 +103,7 @@
             anchor: prevWithClass(nav, 'gtabs-anchor'),
             follow: nextFollow(nav),
             followSticky: false,
+            sticky: true,
             stuck: false,
             top: 0,
         };
