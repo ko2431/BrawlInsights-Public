@@ -7,13 +7,8 @@
 {% block head_extra %}
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/tools.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/ranked_stats.css') }}?v={{ app_version }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/components/glass_tabs.css') }}?v={{ app_version }}">
     <style>
-        .brawler-guide-menu-search-form {
-            width: 100%;
-        }
-        .brawler-guide-menu-search-form .form-input {
-            font-size: 15px;
-        }
         .brawler-grid--empty {
             display: flex;
             align-items: center;
@@ -49,7 +44,9 @@
     <h1 class="page-title--main">{% if lang == "ja" %}キャラクター図鑑{% else %}Brawler Stats Guide{% endif %}</h1>
 
     {# ^ 2. 並び替え #}
-    <div class="filters__container">
+    <div class="gtabs-anchor" aria-hidden="true"></div>
+    <div class="gtabs-edge" aria-hidden="true"><i></i><i></i><i></i><i class="gtabs-edge__tint"></i></div>
+    <div class="filters__container gfilters gfilters--sticky gfilters--compact" data-glass-tabs data-glass-scroll-on-change>
         <form method="get" id="sortFilterForm" class="filter-form">
             <label for="sortSelect" class="filter-form__label">{% if lang == "ja" %}並び替え:{% else %}Sort:{% endif %}</label>
             <select name="sort" id="sortSelect" class="filter-form__select" onchange="document.getElementById('sortFilterForm').submit();">
@@ -60,11 +57,12 @@
             </select>
              <noscript><button type="submit" class="button button--primary" style="margin-left: 5px; font-size: 13px; padding: 4px 8px;">{% if lang == "ja" %}適用{% else %}Apply{% endif %}</button></noscript>
         </form>
-        <form class="filter-form brawler-guide-menu-search-form" id="nameSearchForm" onsubmit="return false;">
+        <form class="filter-form filter-form--search brawler-guide-menu-search-form" id="nameSearchForm" onsubmit="return false;">
             <input type="text"
                    class="form-input"
                    id="nameSearchInput"
                    placeholder="{% if lang == 'ja' %}キャラクター名で検索...{% else %}Search by brawler name...{% endif %}">
+            <button type="button" class="gfilters__clear" aria-label="{% if lang == 'ja' %}検索をクリア{% else %}Clear search{% endif %}"></button>
         </form>
     </div>
 
@@ -132,6 +130,7 @@
 
 {% block scripts %}
     {{ super() }}
+    <script src="{{ url_for('static', path='/js/glass_tabs.js') }}?v={{ app_version }}"></script>
     <script>
     document.addEventListener('DOMContentLoaded', () => {const searchInput = document.getElementById('nameSearchInput');
         const brawlerGrid = document.getElementById('brawlerGrid');

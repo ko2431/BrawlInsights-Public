@@ -11,6 +11,9 @@
 // 絞り込みのバーの各ボタンは、重ねたラベルの幅だけ値を右にずらす（fitFilters）
 // セグメント（.gseg）にも白い札を足し、選んだボタン（.gseg__item.is-active）へ滑らせる。
 // ボタンが別のページへのリンクのとき（.gseg に data-gseg-links）は、タブと同じく押した時点で札を先に動かす
+// 絞り込みのバーの検索欄の ✕（.gfilters__clear）は、文字を消して input を知らせる（各画面の絞り込みがそのまま動く）。
+// バーに data-glass-scroll-on-change があると、貼り付いている間（一覧の途中）に入力・選択を変えたら一覧の先頭へ戻す
+// （戻った後は貼り付いていないので、続けて入力しても位置は動かない）
 (function () {
     'use strict';
     if (window.biGlassTabs) return;
@@ -207,6 +210,24 @@
         }
         moveSegPill(seg);
     }
+
+    document.addEventListener('click', (e) => {
+        const clear = e.target.closest('.gfilters__clear');
+        if (!clear) return;
+        const input = clear.parentElement.querySelector('.form-input');
+        if (!input) return;
+        input.value = '';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.focus();
+    });
+
+    function scrollIfStuck(e) {
+        const bar = e.target.closest('[data-glass-scroll-on-change]');
+        if (!bar || !bar.__glassTabs || !bar.__glassTabs.stuck) return;
+        window.biGlassTabs.scrollToTop(bar);
+    }
+    document.addEventListener('input', scrollIfStuck);
+    document.addEventListener('change', scrollIfStuck);
 
     function scan() {
         document.querySelectorAll('[data-glass-tabs]').forEach(setup);

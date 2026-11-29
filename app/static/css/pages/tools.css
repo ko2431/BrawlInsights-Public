@@ -476,16 +476,7 @@
 /* =============================================== */
 /* マップ一覧                                        */
 /* =============================================== */
-.all-maps-filters {
-    gap: 8px;
-}
-.all-maps-filters .filter-form__select {
-    flex: 0 1 auto;
-    max-width: 100%;
-}
-.all-maps-filters .form-input {
-    font-size: 15px;
-}
+/* モードと検索欄は glass_tabs.css の .gfilters */
 .all-maps-heading {
     margin-top: 14px;
 }

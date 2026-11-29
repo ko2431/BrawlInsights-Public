@@ -194,6 +194,55 @@
     color: #fff;
 }
 .filters__container.gfilters .filter-form__select:focus-visible { outline: 2px solid #3b82f6; outline-offset: -2px; }
+/* 検索欄（.gfilters の中の .filter-form.filter-form--search > input.form-input ＋ button.gfilters__clear）。
+   白いボタンと同じ形にし、左に虫めがね、文字があるときだけ右に ✕ を出す。iOS が入力時に拡大しないよう 16px にする */
+.gfilters .filter-form--search { flex: 1 1 200px; }
+.filters__container.gfilters .filter-form--search .form-input {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 32px;
+    margin: 0;
+    padding: 0 30px 0 31px;
+    border: none;
+    border-radius: 10px;
+    background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='6.8' cy='6.8' r='5' fill='none' stroke='%23888' stroke-width='1.8'/%3E%3Cpath d='M10.6 10.6l3.6 3.6' stroke='%23888' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat 11px center / 14px 14px;
+    box-shadow: none;
+    color: #111;
+    font: inherit;
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 32px;
+    text-overflow: ellipsis; /* 入りきらない案内文は「…」で終える */
+}
+.dark .filters__container.gfilters .filter-form--search .form-input {
+    background-color: transparent;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='6.8' cy='6.8' r='5' fill='none' stroke='%23999' stroke-width='1.8'/%3E%3Cpath d='M10.6 10.6l3.6 3.6' stroke='%23999' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");
+    color: #fff;
+}
+.filters__container.gfilters .filter-form--search .form-input::placeholder { color: #999; font-weight: 500; }
+.dark .filters__container.gfilters .filter-form--search .form-input::placeholder { color: #777; }
+.filters__container.gfilters .filter-form--search .form-input:focus { outline: none; }
+.gfilters .filter-form--search:focus-within { box-shadow: 0 0 0 2px #3b82f6; }
+.gfilters input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
+.gfilters__clear {
+    position: absolute;
+    right: 5px;
+    top: 50%;
+    width: 22px;
+    height: 22px;
+    margin-top: -11px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: #c4c4c4 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2.5 2.5l5 5M7.5 2.5l-5 5' stroke='%23fff' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat center / 10px 10px;
+    cursor: pointer;
+}
+.dark .gfilters__clear { background-color: #555; }
+.gfilters__clear:hover { background-color: #aaa; }
+.dark .gfilters__clear:hover { background-color: #666; }
+.gfilters .form-input:placeholder-shown + .gfilters__clear { display: none; }
+
 @media (max-width: 839px) {
     .gfilters--pc-only { position: static; }
     .filters__container.gfilters--stack-m { flex-direction: column; }
@@ -203,6 +252,7 @@
     .gfilters .filter-form { flex: 1 1 0; }
     .gfilters--compact .filter-form__label { display: none; }
     .gfilters--compact.filters__container .filter-form__select { padding-left: 11px; }
+    .gfilters .filter-form.filter-form--search { flex: 1.5 1 0; } /* 選択と並べるときは検索欄を広めに */
     .filters__container.gfilters--stack-m .filter-form { flex: none; }
 }
 

@@ -6,6 +6,7 @@
 
 {% block head_extra %}
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/tools.css') }}?v={{ app_version }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/components/glass_tabs.css') }}?v={{ app_version }}">
 {% endblock %}
 
 {% set sections = [
@@ -39,7 +40,9 @@
     </p>
 
     {#^ モード選択・検索 #}
-    <div class="filters__container all-maps-filters">
+    <div class="gtabs-anchor" aria-hidden="true"></div>
+    <div class="gtabs-edge" aria-hidden="true"><i></i><i></i><i></i><i class="gtabs-edge__tint"></i></div>
+    <div class="filters__container all-maps-filters gfilters gfilters--sticky gfilters--compact" data-glass-tabs data-glass-scroll-on-change>
         <div class="filter-form">
             <label for="allMapsModeSelect" class="filter-form__label">{% if lang == "ja" %}モード:{% else %}Mode:{% endif %}</label>
             <select id="allMapsModeSelect" class="filter-form__select" @change="setMode($event.target.value)">
@@ -50,7 +53,7 @@
                 {% endfor %}
             </select>
         </div>
-        <form class="filter-form" onsubmit="return false;">
+        <form class="filter-form filter-form--search" onsubmit="return false;">
             <input type="search"
                    class="form-input"
                    id="allMapsSearchInput"
@@ -59,6 +62,7 @@
                    :value="query"
                    @input="setQuery($event.target.value)"
                    placeholder="{% if lang == 'ja' %}マップ名で検索...{% else %}Search by map name...{% endif %}">
+            <button type="button" class="gfilters__clear" aria-label="{% if lang == 'ja' %}検索をクリア{% else %}Clear search{% endif %}"></button>
         </form>
     </div>
 
@@ -147,5 +151,6 @@
 
 {% block scripts %}
     {{ super() }}
+    <script src="{{ url_for('static', path='/js/glass_tabs.js') }}?v={{ app_version }}"></script>
     <script src="{{ url_for('static', path='/js/all_maps.js') }}?v={{ app_version }}"></script>
 {% endblock %}
