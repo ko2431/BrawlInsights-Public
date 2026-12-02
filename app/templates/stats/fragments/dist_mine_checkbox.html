@@ -3,7 +3,7 @@
      :class="{ 'ranked-dist-mine-check--disabled': !hasMainAccount }"
      x-cloak>
     <input type="checkbox"
-           class="form-checkbox"
+           class="bi-switch bi-switch--sm ranked-dist-mine-check__switch"
            id="distMineCheckbox"
            x-model="showMine"
            @click="handleMineCheck($event)">

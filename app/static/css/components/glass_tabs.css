@@ -466,6 +466,12 @@ a.gseg__item { display: flex; align-items: center; justify-content: center; text
     .gseg__item { font-size: 13px; padding: 6px 0; }
     .gseg-row { margin-left: -1.5%; margin-right: -1.5%; gap: 4px; }
 }
+/* 中身の幅だけのセグメント（設定の切り替えなど、文の流れの中に置くもの） */
+.gseg.gseg--inline { display: inline-flex; vertical-align: middle; }
+.gseg--inline .gseg__item { flex: none; padding: 5px 14px; }
+@media (max-width: 539px) {
+    .gseg--inline .gseg__item { padding: 6px 12px; }
+}
 
 @media (max-width: 839px) {
     .gtab { flex-direction: column; gap: 4px; padding: 7px 3px 6px; font-size: 12px; }

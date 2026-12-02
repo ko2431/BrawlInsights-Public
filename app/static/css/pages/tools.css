@@ -1604,32 +1604,6 @@
 .box-sim-inventory__body {
     padding: 0 16px 14px;
 }
-.box-sim-inventory__modes {
-    display: inline-flex;
-    padding: 3px;
-    border-radius: 10px;
-    background-color: var(--color-ddd);
-}
-.box-sim-inventory__mode {
-    padding: 5px 14px;
-    border: 0;
-    border-radius: 8px;
-    background: none;
-    color: var(--color-555);
-    font: inherit;
-    font-size: 13px;
-    font-weight: bold;
-    cursor: pointer;
-}
-.box-sim-inventory__mode--active {
-    background-color: #fff;
-    color: #111;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
-}
-.dark .box-sim-inventory__mode--active {
-    background-color: #3a3a3a;
-    color: #fff;
-}
 .box-sim-inventory__description,
 .box-sim-inventory__account,
 .box-sim-inventory__open-count,
@@ -3677,19 +3651,6 @@
 @media (max-width: 539px) {
     .skin-usage-chart-wrapper {
         height: 220px;
-    }
-}
-
-/* --- セクション8: スキン一覧 ソートボタン --- */
-.skin-list-sort-buttons {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    margin-bottom: 10px;
-}
-@media (min-width: 640px) {
-    .skin-list-sort-buttons {
-        grid-template-columns: repeat(4, 1fr);
     }
 }
 

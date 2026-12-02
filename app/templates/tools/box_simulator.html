@@ -299,13 +299,13 @@
             <span class="box-sim-inventory__chevron" :class="{ 'box-sim-inventory__chevron--open': inventoryPanelOpen }" aria-hidden="true"></span>
         </button>
         <div class="box-sim-inventory__body" x-show="inventoryPanelOpen">
-            <div class="box-sim-inventory__modes" role="radiogroup">
-                <button type="button" class="box-sim-inventory__mode" role="radio"
-                        :class="{ 'box-sim-inventory__mode--active': inventoryPersist }"
+            <div class="gseg gseg--inline box-sim-inventory__modes" role="radiogroup">
+                <button type="button" class="gseg__item" role="radio"
+                        :class="{ 'is-active': inventoryPersist }"
                         :aria-checked="inventoryPersist.toString()"
                         @click="setInventoryPersist(true)">{% if lang == "ja" %}引き継ぐ{% else %}Keep{% endif %}</button>
-                <button type="button" class="box-sim-inventory__mode" role="radio"
-                        :class="{ 'box-sim-inventory__mode--active': !inventoryPersist }"
+                <button type="button" class="gseg__item" role="radio"
+                        :class="{ 'is-active': !inventoryPersist }"
                         :aria-checked="(!inventoryPersist).toString()"
                         @click="setInventoryPersist(false)">{% if lang == "ja" %}毎回リセット{% else %}Reset each time{% endif %}</button>
             </div>

@@ -1392,6 +1392,7 @@
 
 /* =============================================== */
 /* スイッチ（iOS 風。大会の作成画面の .tn-toggle と同じ色）。<button role="switch" aria-checked> に付ける */
+/* <input type="checkbox" class="bi-switch"> にも付けられる（x-model・label の for・disabled はふつうのチェックと同じ。オンは :checked） */
 /* is-locked: 今は切り替えられない（押すと理由を出す）、is-busy: 保存中 */
 /* =============================================== */
 .bi-switch {
@@ -1418,17 +1419,26 @@
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
     transition: transform 0.18s ease, width 0.15s ease;
 }
-.bi-switch[aria-checked="true"] {
+input.bi-switch {
+    -webkit-appearance: none;
+    appearance: none;
+    margin: 0;
+    vertical-align: middle;
+}
+.bi-switch[aria-checked="true"],
+.bi-switch:checked {
     background: #3ba42a;
 }
-.bi-switch[aria-checked="true"]::after {
+.bi-switch[aria-checked="true"]::after,
+.bi-switch:checked::after {
     transform: translateX(16px);
 }
 /* 押している間はつまみを少し伸ばす */
 .bi-switch:not(.is-locked):not(.is-busy):active::after {
     width: 24px;
 }
-.bi-switch[aria-checked="true"]:not(.is-locked):not(.is-busy):active::after {
+.bi-switch[aria-checked="true"]:not(.is-locked):not(.is-busy):active::after,
+.bi-switch:checked:not(.is-locked):not(.is-busy):active::after {
     transform: translateX(12px);
 }
 .bi-switch:focus-visible {
@@ -1454,7 +1464,8 @@
 .dark .bi-switch {
     background: #555;
 }
-.dark .bi-switch[aria-checked="true"] {
+.dark .bi-switch[aria-checked="true"],
+.dark .bi-switch:checked {
     background: #4cb83a;
 }
 .dark .bi-switch.is-locked {
@@ -1465,6 +1476,27 @@
 }
 .dark .bi-switch.is-locked[aria-checked="true"] {
     background: #34592e;
+}
+
+/* 小さいスイッチ（文の流れの中に置く表示の切り替えなど。分布ページの「自分の値を表示」） */
+.bi-switch.bi-switch--sm {
+    width: 34px;
+    height: 20px;
+}
+.bi-switch--sm::after {
+    width: 16px;
+    height: 16px;
+}
+.bi-switch--sm[aria-checked="true"]::after,
+.bi-switch--sm:checked::after {
+    transform: translateX(14px);
+}
+.bi-switch--sm:not(.is-locked):not(.is-busy):active::after {
+    width: 19px;
+}
+.bi-switch--sm[aria-checked="true"]:not(.is-locked):not(.is-busy):active::after,
+.bi-switch--sm:checked:not(.is-locked):not(.is-busy):active::after {
+    transform: translateX(11px);
 }
 
 /* パスワード欄の表示/非表示ボタン（components/password_field.html。登録・ログイン・再設定・アカウント設定） */

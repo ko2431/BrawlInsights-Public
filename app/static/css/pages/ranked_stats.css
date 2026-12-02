@@ -608,32 +608,6 @@
     margin: 0;
 }
 
-/* > Sorting Button */
-.sorting-button {
-    padding: 1px 16px;
-    border-radius: 8px;
-    background-color: #f0f0f0;
-    color: #555;
-    font-weight: bold;
-    font-size: 14px;
-    cursor: pointer;
-    transition: background-color 0.2s, color 0.2s;
-    flex: 1;
-    text-align: center;
-    user-select: none;
-}
-.sorting-button:hover {
-    background-color: #e0e0e0;
-}
-.sorting-button--active {
-    background-color: #222;
-    color: #fff;
-}
-.sorting-button--active:hover {
-    background-color: #222;
-}
-
-
 /* > ダークモード対応 */
 .dark .accessory-item {
     border-color: #444;
@@ -672,22 +646,6 @@
 .dark .accessory-ownership-rate__description {
     color: #aaa;
 }
-.dark .sorting-button {
-    background-color: #262626;
-    color: #ccc;
-}
-.dark .sorting-button:hover {
-    background-color: #333;
-}
-.dark .sorting-button--active {
-    background-color: #fff;
-    color: #333;
-}
-.dark .sorting-button--active:hover {
-    background-color: #fff;
-}
-
-
 /* > ランクごとの背景色 */
 .brawler-card__rank-grade--SS { background-color: rgba(253, 0, 207, 0.8); }
 .brawler-card__rank-grade--S\+ { background-color: rgba(253, 0, 105, 0.8); }

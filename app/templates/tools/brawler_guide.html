@@ -7,6 +7,7 @@
 {% block head_extra %}
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/tools.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/ranked_stats.css') }}?v={{ app_version }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/components/glass_tabs.css') }}?v={{ app_version }}">
 {% endblock %}
 
 {% block content %}
@@ -498,16 +499,10 @@
                         {% endif %}
                     </p>
                 </div>
-                <div class="sorting-buttons-container" style="display: flex; gap: 10px; margin-bottom: 10px;">
-                    <div class="sorting-button" 
-                         :class="{ 'sorting-button--active': sortMode === 'default' }"
-                         @click="sortMode = 'default'">
-                        <span>{% if lang == "ja" %}デフォルト順{% else %}Default{% endif %}</span>
-                    </div>
-                    <div class="sorting-button" 
-                         :class="{ 'sorting-button--active': sortMode === 'rate' }"
-                         @click="sortMode = 'rate'">
-                        <span>{% if lang == "ja" %}所持率順{% else %}By Usage{% endif %}</span>
+                <div class="gseg-row">
+                    <div class="gseg" role="group" aria-label="{{ '並び替え' if lang == 'ja' else 'Sort' }}">
+                        <button type="button" class="gseg__item" :class="{ 'is-active': sortMode === 'default' }" :aria-pressed="sortMode === 'default'" @click="sortMode = 'default'">{% if lang == "ja" %}デフォルト順{% else %}Default{% endif %}</button>
+                        <button type="button" class="gseg__item" :class="{ 'is-active': sortMode === 'rate' }" :aria-pressed="sortMode === 'rate'" @click="sortMode = 'rate'">{% if lang == "ja" %}所持率順{% else %}By Ownership{% endif %}</button>
                     </div>
                 </div>
                 <div class="accessory-grid gear-grid">
@@ -655,33 +650,18 @@
                 </div>
 
                 {# 1. 並び替えボタン #}
-                <div class="skin-list-sort-buttons">
-                    <div class="sorting-button" :class="{ 'sorting-button--active': sortMode === 'rarity_asc' }" @click="sortMode = 'rarity_asc'">
-                        <span>{% if lang == "ja" %}レア度が低い順{% else %}Rarity (Low→High){% endif %}</span>
-                    </div>
-                    <div class="sorting-button" :class="{ 'sorting-button--active': sortMode === 'rarity_desc' }" @click="sortMode = 'rarity_desc'">
-                        <span>{% if lang == "ja" %}レア度が高い順{% else %}Rarity (High→Low){% endif %}</span>
-                    </div>
-                    <div class="sorting-button" :class="{ 'sorting-button--active': sortMode === 'rate_asc' }" @click="sortMode = 'rate_asc'">
-                        <span>{% if lang == "ja" %}使用率が低い順{% else %}Usage (Low→High){% endif %}</span>
-                    </div>
-                    <div class="sorting-button" :class="{ 'sorting-button--active': sortMode === 'rate_desc' }" @click="sortMode = 'rate_desc'">
-                        <span>{% if lang == "ja" %}使用率が高い順{% else %}Usage (High→Low){% endif %}</span>
-                    </div>
-                    <div class="sorting-button" :class="{ 'sorting-button--active': sortMode === 'own_asc' }" @click="sortMode = 'own_asc'">
-                        <span>{% if lang == "ja" %}所持率が低い順{% else %}Ownership (Low→High){% endif %}</span>
-                    </div>
-                    <div class="sorting-button" :class="{ 'sorting-button--active': sortMode === 'own_desc' }" @click="sortMode = 'own_desc'">
-                        <span>{% if lang == "ja" %}所持率が高い順{% else %}Ownership (High→Low){% endif %}</span>
-                    </div>
-                    <div class="sorting-button" :class="{ 'sorting-button--active': sortMode === 'owner_rate_asc' }" @click="sortMode = 'owner_rate_asc'">
-                        <span>{% if lang == "ja" %}所持者の使用率が低い順{% else %}Owner Usage (Low→High){% endif %}</span>
-                    </div>
-                    <div class="sorting-button" :class="{ 'sorting-button--active': sortMode === 'owner_rate_desc' }" @click="sortMode = 'owner_rate_desc'">
-                        <span>{% if lang == "ja" %}所持者の使用率が高い順{% else %}Owner Usage (High→Low){% endif %}</span>
+                <div class="gseg-row">
+                    <div class="gseg gseg--grid" role="group" aria-label="{{ '並び替え' if lang == 'ja' else 'Sort' }}">
+                        <button type="button" class="gseg__item" :class="{ 'is-active': sortMode === 'rarity_asc' }" :aria-pressed="sortMode === 'rarity_asc'" @click="sortMode = 'rarity_asc'">{% if lang == "ja" %}レア度が低い順{% else %}Rarity (Low→High){% endif %}</button>
+                        <button type="button" class="gseg__item" :class="{ 'is-active': sortMode === 'rarity_desc' }" :aria-pressed="sortMode === 'rarity_desc'" @click="sortMode = 'rarity_desc'">{% if lang == "ja" %}レア度が高い順{% else %}Rarity (High→Low){% endif %}</button>
+                        <button type="button" class="gseg__item" :class="{ 'is-active': sortMode === 'rate_asc' }" :aria-pressed="sortMode === 'rate_asc'" @click="sortMode = 'rate_asc'">{% if lang == "ja" %}使用率が低い順{% else %}Usage (Low→High){% endif %}</button>
+                        <button type="button" class="gseg__item" :class="{ 'is-active': sortMode === 'rate_desc' }" :aria-pressed="sortMode === 'rate_desc'" @click="sortMode = 'rate_desc'">{% if lang == "ja" %}使用率が高い順{% else %}Usage (High→Low){% endif %}</button>
+                        <button type="button" class="gseg__item" :class="{ 'is-active': sortMode === 'own_asc' }" :aria-pressed="sortMode === 'own_asc'" @click="sortMode = 'own_asc'">{% if lang == "ja" %}所持率が低い順{% else %}Ownership (Low→High){% endif %}</button>
+                        <button type="button" class="gseg__item" :class="{ 'is-active': sortMode === 'own_desc' }" :aria-pressed="sortMode === 'own_desc'" @click="sortMode = 'own_desc'">{% if lang == "ja" %}所持率が高い順{% else %}Ownership (High→Low){% endif %}</button>
+                        <button type="button" class="gseg__item" :class="{ 'is-active': sortMode === 'owner_rate_asc' }" :aria-pressed="sortMode === 'owner_rate_asc'" @click="sortMode = 'owner_rate_asc'">{% if lang == "ja" %}所持者の使用率が低い順{% else %}Owner Usage (Low→High){% endif %}</button>
+                        <button type="button" class="gseg__item" :class="{ 'is-active': sortMode === 'owner_rate_desc' }" :aria-pressed="sortMode === 'owner_rate_desc'" @click="sortMode = 'owner_rate_desc'">{% if lang == "ja" %}所持者の使用率が高い順{% else %}Owner Usage (High→Low){% endif %}</button>
                     </div>
                 </div>
-
                 {# 2. フィルタ #}
                 <div class="skin-list-filter-row">
                     <label>{% if lang == "ja" %}表示するスキン:{% else %}Show:{% endif %}</label>
@@ -989,6 +969,7 @@
 
 {% block scripts %}
     {{ super() }}
+    <script src="{{ url_for('static', path='/js/glass_tabs.js') }}?v={{ app_version }}"></script>
     <script>
         function gearSectionManager() {
             // サーバーから渡されたギアの所持率データ (IDをキーとした辞書)
