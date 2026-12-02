@@ -473,7 +473,7 @@ async def register_player_account_process(
     if result == "set_main":
         logger.info(f"ユーザー '{current_user.name}' (ID: {current_user.id}) がメインアカウントを '{previous_main}' から '{tag}' ({player_name}) に変更しました (前のメインはサブへ)。")
         message = (
-            f"メインアカウントを「{player_name}」に変更しました。前のメインアカウントはサブアカウントに移りました。"
+            f"メインアカウントを「{player_name}」に変更しました。前のメインアカウントはサブアカウントに移動されました。"
             if lang == "ja" else f'Your main account is now "{player_name}". Your previous main account moved to a sub account.'
         )
     elif result == "replaced_main":

@@ -389,7 +389,7 @@
 
                             {# --- メイン変更時、今のメインの行き先 (空き枠があればサブへ、なければ解除) --- #}
                             <p class="player-accounts__note player-accounts__change-note" x-show="isChangingMain">
-                                <span x-show="hasFreeSlot">{% if lang == "ja" %}今のメインアカウント「<b x-text="accounts[0]?.name"></b>」は、サブアカウントに移ります。{% else %}Your current main account, "<b x-text="accounts[0]?.name"></b>", will move to a sub account.{% endif %}</span>
+                                <span x-show="hasFreeSlot">{% if lang == "ja" %}今のメインアカウント「<b x-text="accounts[0]?.name"></b>」は、サブアカウントに移動されます。{% else %}Your current main account, "<b x-text="accounts[0]?.name"></b>", will move to a sub account.{% endif %}</span>
                                 <span x-show="!hasFreeSlot">{% if lang == "ja" %}空きスロットがないため、今のメインアカウント「<b x-text="accounts[0]?.name"></b>」の登録は解除されます。{% else %}Since there are no empty slots, your current main account, "<b x-text="accounts[0]?.name"></b>", will be unregistered.{% endif %}</span>
                             </p>
 
