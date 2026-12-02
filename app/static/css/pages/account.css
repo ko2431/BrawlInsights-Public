@@ -489,21 +489,8 @@
     padding: 6px 12px;
     font-size: 15px;
 }
-.player-accounts__register-as {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
+.player-accounts__change-note {
     margin: 4px 0 0;
-}
-.player-accounts__register-option {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    cursor: pointer;
-}
-.player-accounts__register-option.is-disabled {
-    color: var(--color-999, #999);
-    cursor: not-allowed;
 }
 
 /* 同じメインアカウントの別アカウントで報酬受け取り済みのチュートリアルミッション */

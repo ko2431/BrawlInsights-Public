@@ -375,7 +375,7 @@ async def change_secret_questions_process( # 関数名を変更
 # --- メイン・サブアカウント(プレイヤーアカウント)操作 ---
 class PlayerAccountRegisterRequest(BaseModel):
     player_tag: str = Field(max_length=20)
-    as_main: bool = False # メインアカウントとして登録するか (これまでのメインはサブに移る)
+    as_main: bool = False # メインアカウントをこのタグに変更するか (これまでのメインは、空き枠があればサブに移り、なければ解除)
 
 class PlayerAccountRemoveRequest(BaseModel):
     player_tag: str = Field(max_length=20)
@@ -450,6 +450,7 @@ async def register_player_account_process(
             lang,
         )
 
+    previous_main = current_user.main_account
     try:
         result = await current_user.add_player_account(db, tag, as_main=payload.as_main)
     except DataBaseError as e:
@@ -464,14 +465,23 @@ async def register_player_account_process(
             "No registration slots are available. Remove a registered account or expand your slots.",
             lang,
         )
-    if result not in ("added_sub", "set_main"):
+    if result not in ("added_sub", "set_main", "replaced_main"):
         return _player_account_error("登録できませんでした。", "Could not register the player.", lang, status.HTTP_500_INTERNAL_SERVER_ERROR)
 
     # 同じ認証を使い回せないようにする
     await player_verification_service.consume_verification(request, tag)
     if result == "set_main":
-        logger.info(f"ユーザー '{current_user.name}' (ID: {current_user.id}) がメインアカウントを '{tag}' ({player_name}) に変更しました。")
-        message = f"「{player_name}」をメインアカウントに登録しました。" if lang == "ja" else f'Registered "{player_name}" as your main account.'
+        logger.info(f"ユーザー '{current_user.name}' (ID: {current_user.id}) がメインアカウントを '{previous_main}' から '{tag}' ({player_name}) に変更しました (前のメインはサブへ)。")
+        message = (
+            f"メインアカウントを「{player_name}」に変更しました。前のメインアカウントはサブアカウントに移りました。"
+            if lang == "ja" else f'Your main account is now "{player_name}". Your previous main account moved to a sub account.'
+        )
+    elif result == "replaced_main":
+        logger.info(f"ユーザー '{current_user.name}' (ID: {current_user.id}) がメインアカウントを '{previous_main}' から '{tag}' ({player_name}) に変更しました (前のメインは解除)。")
+        message = (
+            f"メインアカウントを「{player_name}」に変更しました。前のメインアカウントの登録は解除されました。"
+            if lang == "ja" else f'Your main account is now "{player_name}". Your previous main account was unregistered.'
+        )
     else:
         logger.info(f"ユーザー '{current_user.name}' (ID: {current_user.id}) がサブアカウント '{tag}' ({player_name}) を登録しました。")
         message = f"「{player_name}」をサブアカウントに登録しました。" if lang == "ja" else f'Registered "{player_name}" as a sub account.'

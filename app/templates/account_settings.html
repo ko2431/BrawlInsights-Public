@@ -331,6 +331,7 @@
                                     <span class="player-accounts__tag" x-text="account.tag"></span>
                                 </a>
                                 {{ drag_handle("editableAccounts", show="isReordering") }}
+                                <button type="button" x-show="!isReordering && !isAdding && index === 0" @click="startChangingMain()" class="button button--secondary button--small player-accounts__row-button" :disabled="isSaving">{% if lang == "ja" %}変更{% else %}Change{% endif %}</button>
                                 <button type="button" x-show="!isReordering && !isAdding && index > 0" @click="removeSub(account)" class="button button--secondary button--small player-accounts__row-button" :disabled="isSaving">{% if lang == "ja" %}解除{% else %}Remove{% endif %}</button>
                             </div>
                         </template>
@@ -347,7 +348,8 @@
                     <div class="info-item__edit-form player-accounts__form" x-show="isAdding" x-cloak>
                         <form @submit.prevent="submitRegistration()">
                             <div class="form-group">
-                                <label for="new_player_account_tag" class="form-label">{% if lang == "ja" %}登録するプレイヤーのプレイヤータグ{% else %}Player tag to add{% endif %}</label>
+                                <label for="new_player_account_tag" class="form-label" x-show="!isChangingMain">{% if lang == "ja" %}サブアカウントに登録するプレイヤータグ{% else %}Player tag to add as a sub account{% endif %}</label>
+                                <label for="new_player_account_tag" class="form-label" x-show="isChangingMain">{% if lang == "ja" %}新しいメインアカウントのプレイヤータグ{% else %}Player tag of your new main account{% endif %}</label>
                                 <p class="player-accounts__note player-accounts__tag-help">{% if lang == "ja" %}プレイヤータグは、ゲーム内でプロフィールを開くとアイコンの下に小さく書いてある、「#」で始まるものです。{% else %}The player tag is the identifier that begins with a "#" and can be found beneath your icon when you open your profile in the game.{% endif %}</p>
                                 <div class="player-accounts__input-wrapper">
                                     <input type="text" id="new_player_account_tag" class="form-input" placeholder="#XXXXXXX"
@@ -385,22 +387,18 @@
                                 <div class="form-field-status" style="margin: 4px 0 2px; text-align: center;" x-html="verificationStatusMessage"></div>
                             </div>
 
-                            {# --- 登録先の選択 (認証成功後) --- #}
-                            <div class="player-accounts__register-as" x-show="verificationStep === 'verified_success'" x-cloak>
-                                <label class="player-accounts__register-option">
-                                    <input type="radio" value="sub" x-model="registerAs">
-                                    <span>{% if lang == "ja" %}サブアカウントとして登録{% else %}Register as a sub account{% endif %}</span>
-                                </label>
-                                <label class="player-accounts__register-option">
-                                    <input type="radio" value="main" x-model="registerAs">
-                                    <span>{% if lang == "ja" %}メインアカウントとして登録{% else %}Register as your main account{% endif %}</span>
-                                </label>
-                                <p class="player-accounts__note" x-show="registerAs === 'main'">{% if lang == "ja" %}今のメインアカウントはサブアカウントに移ります。{% else %}Your current main account will move to a sub account.{% endif %}</p>
-                            </div>
+                            {# --- メイン変更時、今のメインの行き先 (空き枠があればサブへ、なければ解除) --- #}
+                            <p class="player-accounts__note player-accounts__change-note" x-show="isChangingMain">
+                                <span x-show="hasFreeSlot">{% if lang == "ja" %}今のメインアカウント「<b x-text="accounts[0]?.name"></b>」は、サブアカウントに移ります。{% else %}Your current main account, "<b x-text="accounts[0]?.name"></b>", will move to a sub account.{% endif %}</span>
+                                <span x-show="!hasFreeSlot">{% if lang == "ja" %}空きスロットがないため、今のメインアカウント「<b x-text="accounts[0]?.name"></b>」の登録は解除されます。{% else %}Since there are no empty slots, your current main account, "<b x-text="accounts[0]?.name"></b>", will be unregistered.{% endif %}</span>
+                            </p>
 
                             <div class="form-actions" style="margin-top: 6px;">
                                 <button type="button" @click="cancelAdding()" class="button button--secondary button--small">{% if lang == "ja" %}キャンセル{% else %}Cancel{% endif %}</button>
-                                <button type="submit" class="button button--primary button--small" :disabled="verificationStep !== 'verified_success' || isSaving">{% if lang == "ja" %}登録{% else %}Add{% endif %}</button>
+                                <button type="submit" class="button button--primary button--small" :disabled="verificationStep !== 'verified_success' || isSaving">
+                                    <span x-show="!isChangingMain">{% if lang == "ja" %}登録{% else %}Add{% endif %}</span>
+                                    <span x-show="isChangingMain">{% if lang == "ja" %}変更{% else %}Change{% endif %}</span>
+                                </button>
                             </div>
                         </form>
                     </div>
@@ -3899,7 +3897,7 @@ function playerAccountsManager() {
         verificationStatusMessage: '',
         isVerifying: false,
         canPressVerifyButton: true,
-        registerAs: 'sub',
+        isChangingMain: false, // true: メインアカウントの変更 / false: サブアカウントの登録
 
         init() {
             try {
@@ -4021,16 +4019,23 @@ function playerAccountsManager() {
             }
         },
 
-        // --- 登録 ---
+        // --- 登録・メインの変更 (どちらもタグの入力と所有者確認のフォームを使う) ---
         startAdding() {
+            this.openForm(false);
+        },
+        startChangingMain() {
+            this.openForm(true);
+        },
+        openForm(changingMain) {
             this.serverMessage = '';
             this.newTag = '';
             this.tagStatus = '';
             this.formattedNewTag = '';
             this.canRequestVerification = false;
-            this.registerAs = 'sub';
+            this.isChangingMain = changingMain;
             this.resetVerification();
             this.isAdding = true;
+            this.$nextTick(() => document.getElementById('new_player_account_tag')?.focus());
         },
         cancelAdding() {
             this.isAdding = false;
@@ -4059,7 +4064,7 @@ function playerAccountsManager() {
             }
             const tag = '#' + withoutHash;
             if (this.accounts.some(a => a.tag === tag)) {
-                this.tagStatus = `<span class="text-blue-500">${this.lang === 'ja' ? 'このプレイヤーは既に登録済みです。' : 'This player is already registered.'}</span>`;
+                this.tagStatus = `<span class="text-blue-500">${this.registeredTagMessage(tag)}</span>`;
                 return;
             }
             try {
@@ -4079,6 +4084,16 @@ function playerAccountsManager() {
             } catch (e) {
                 this.tagStatus = `<span class="text-red-500">${this.lang === 'ja' ? '検証エラー' : 'Validation error'}</span>`;
             }
+        },
+        registeredTagMessage(tag) {
+            const ja = this.lang === 'ja';
+            if (tag === this.accounts[0]?.tag) {
+                return ja ? 'このプレイヤーは今のメインアカウントです。' : 'This player is already your main account.';
+            }
+            if (this.isChangingMain) {
+                return ja ? 'サブアカウントに登録済みです。「並び替え」で一番上に移すと、メインアカウントになります。' : 'Already registered as a sub account. Move it to the top with "Reorder" to make it your main account.';
+            }
+            return ja ? 'このプレイヤーは既に登録済みです。' : 'This player is already registered.';
         },
         async requestVerification() {
             if (!this.canRequestVerification || this.isVerifying || !this.formattedNewTag) return;
@@ -4129,12 +4144,20 @@ function playerAccountsManager() {
             }
         },
         async submitRegistration() {
-            if (this.verificationStep !== 'verified_success' || this.isSaving || !this.hasFreeSlot) return;
+            if (this.verificationStep !== 'verified_success' || this.isSaving) return;
+            if (!this.isChangingMain && !this.hasFreeSlot) return;
+            if (this.isChangingMain && !this.hasFreeSlot) {
+                const name = this.accounts[0]?.name || '';
+                const msg = this.lang === 'ja'
+                    ? `今のメインアカウント「${name}」の登録は解除されます。よろしいですか？\n再び登録するには、もう一度アイコン認証が必要です。`
+                    : `Your current main account, "${name}", will be unregistered. Continue?\nYou will need to verify the icon again to add it back.`;
+                if (!confirm(msg)) return;
+            }
             this.isSaving = true;
             try {
                 const { response, data } = await this.postJson("{{ url_for('account_register_player_account', lang=lang) }}", {
                     player_tag: this.formattedNewTag,
-                    as_main: this.registerAs === 'main',
+                    as_main: this.isChangingMain,
                 });
                 if (response.ok && data.success) {
                     this.reloadWithMessage(data.message);
