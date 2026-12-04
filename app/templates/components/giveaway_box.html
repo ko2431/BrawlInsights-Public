@@ -76,9 +76,9 @@
     {% elif box.closed %}
     <div class="gva__done">{{ "この企画の応募は終了しました。" if ja else "Entries for this giveaway have closed." }}</div>
     {% elif box.maxed %}
-    <div class="gva__done"><img src="{{ url_for('static', path='/images/ui/checkmark.png') }}" alt="">{{ "上限まで応募済み" if ja else "All entries submitted" }}</div>
+    <div class="gva__done">✓ {{ "上限まで応募済み" if ja else "All entries submitted" }}</div>
     {% elif box.all_done %}
-    <div class="gva__done"><img src="{{ url_for('static', path='/images/ui/checkmark.png') }}" alt="">{{ "応募できる分はすべて応募済み" if ja else "All available entries submitted" }}</div>
+    <div class="gva__done">✓ {{ "応募できる分はすべて応募済み" if ja else "All available entries submitted" }}</div>
     {% elif box.today_done %}
     <div class="gva__done gva__done--sub">{{ "今日の分は応募済みです" if ja else "You've used today's entries" }}<small>{{ (box.next_open ~ "から追加で応募できます") if ja else ("More entries open at " ~ box.next_open) }}</small></div>
     {% else %}
