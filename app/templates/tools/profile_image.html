@@ -6,6 +6,7 @@
 
 {% block head_extra %}
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/tools.css') }}?v={{ app_version }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/components/glass_tabs.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/profile_image.css') }}?v={{ app_version }}">
 {% endblock %}
 
@@ -39,31 +40,25 @@
         {% endif %}
     </p>
 
-    {# フェーズタブナビゲーション #}
-    <div class="profile-image-tool__tab-nav">
-        <button type="button"
-                class="profile-image-tool__tab-button"
-                :class="{ 
-                    'profile-image-tool__tab-button--active': currentPhase === 'select',
-                    'cursor-default': currentPhase === 'select',
-                    'cursor-pointer': currentPhase === 'generate'
-                }"
+    {# 段階のタブ（css/components/glass_tabs.css の .gtabs。貼り付けない）。プレイヤーを選ぶまで「2」は押せない #}
+    <nav class="gtabs gtabs--static profile-image-tool__steps" data-glass-tabs aria-label="{% if lang == 'ja' %}手順{% else %}Steps{% endif %}">
+        <span class="gtabs__pill" aria-hidden="true"></span>
+        <button type="button" class="gtab"
+                :class="{ 'is-active': currentPhase === 'select' }"
+                :aria-current="currentPhase === 'select' ? 'step' : null"
                 @click="goToPhase('select')">
-            1. {% if lang == "ja" %}プレイヤーを選ぶ{% else %}Select Player{% endif %}
+            <span class="profile-image-tool__step-num" aria-hidden="true">1</span>
+            <span class="gtab__label">{% if lang == "ja" %}プレイヤーを選ぶ{% else %}Select Player{% endif %}</span>
         </button>
-        <button type="button"
-                class="profile-image-tool__tab-button"
-                :class="{
-                    'profile-image-tool__tab-button--active': currentPhase === 'generate',
-                    'profile-image-tool__tab-button--disabled': !selectedPlayer,
-                    'cursor-default': currentPhase === 'generate',
-                    'cursor-not-allowed': currentPhase === 'select' && !selectedPlayer,
-                    'cursor-pointer': currentPhase === 'select' && selectedPlayer
-                }"
+        <button type="button" class="gtab"
+                :class="{ 'is-active': currentPhase === 'generate', 'is-disabled': !selectedPlayer }"
+                :aria-current="currentPhase === 'generate' ? 'step' : null"
+                :aria-disabled="!selectedPlayer"
                 @click="goToPhase('generate')">
-            2. {% if lang == "ja" %}画像を生成{% else %}Generate Image{% endif %}
+            <span class="profile-image-tool__step-num" aria-hidden="true">2</span>
+            <span class="gtab__label">{% if lang == "ja" %}画像を生成{% else %}Generate Image{% endif %}</span>
         </button>
-    </div>
+    </nav>
 
     {# ============================================================ #}
     {# フェーズ 1: プレイヤーを選ぶ                                   #}
@@ -75,22 +70,25 @@
             <h2 class="profile-image-tool__picker-title">
                 {% if lang == "ja" %}プレイヤータグで検索{% else %}Search by Player Tag{% endif %}
             </h2>
-            <div class="profile-image-tool__search-row">
-                <div class="profile-image-tool__search-input-wrap">
+            {# 検索欄（白い入力欄）と「選択」ボタンを、灰色のバー（.gfilters）に並べる #}
+            <div class="filters__container gfilters profile-image-tool__search-bar">
+                <div class="filter-form filter-form--search profile-image-tool__search-field">
                     <input type="text"
                            id="profileImageTagInput"
-                           class="form-input profile-image-tool__search-input"
+                           class="form-input"
                            x-model="playerTagInput"
                            @input.debounce.700ms="validateTagRealtime()"
                            @blur="onTagBlur()"
                            @keydown.enter.prevent="selectByTag()"
                            placeholder="#XXXXXXX"
+                           aria-label="{% if lang == 'ja' %}プレイヤータグ{% else %}Player tag{% endif %}"
                            autocomplete="off"
-                           autocapitalize="characters">
-                    <div class="form-field-status" x-html="tagStatus"></div>
+                           autocapitalize="characters"
+                           spellcheck="false">
+                    <button type="button" class="gfilters__clear" aria-label="{% if lang == 'ja' %}入力を消す{% else %}Clear{% endif %}"></button>
                 </div>
                 <button type="button"
-                        class="button button--primary profile-image-tool__search-btn"
+                        class="profile-image-tool__search-btn"
                         id="profileImageSelectBtn"
                         @click="selectByTag()"
                         :disabled="isSelectingPlayer">
@@ -99,6 +97,7 @@
                         : (lang === 'ja' ? '選択' : 'Select')"></span>
                 </button>
             </div>
+            <div class="form-field-status profile-image-tool__tag-status" x-html="tagStatus" x-show="tagStatus"></div>
         </div>
 
         {# --- ブックマーク & 閲覧履歴 (タブレット以上で2列) --- #}
@@ -231,50 +230,41 @@
             {% if lang == "ja" %}画像のタイプと向きを選択{% else %}Select image type and orientation{% endif %}
         </div>
 
-        {# 画像の種類 #}
-        <div class="profile-image-tool__panel profile-image-tool__panel--type">
-            <div class="profile-image-tool__type-container">
-                <div class="profile-image-tool__type-grid">
-                    <template x-for="imageType in imageTypes" :key="imageType.id">
-                        <button type="button"
-                                class="profile-image-tool__type-card"
-                                :class="{ 'profile-image-tool__type-card--active': selectedImageType === imageType.id }"
-                                @click="onSelectImageType(imageType.id)">
-                            <img :src="`{{ url_for('static', path='/') }}${imageType.icon.replace('/static/', '')}`"
-                                 alt=""
-                                 class="profile-image-tool__type-icon"
-                                 :class="'profile-image-tool__type-icon--' + imageType.id.replace(/_/g, '-')">
-                            <p class="profile-image-tool__type-title"
-                               x-text="lang === 'ja' ? imageType.label_ja : imageType.label_en"></p>
-                        </button>
-                    </template>
-                </div>
+        {# 画像のタイプ（アイコンの並び .gslots。選んだものに白い札が滑る）。スマホは4列、PC は1列に等分 #}
+        <div class="gslots profile-image-tool__types">
+            <div class="gslots__list" role="group" aria-label="{% if lang == 'ja' %}画像のタイプ{% else %}Image type{% endif %}">
+                <template x-for="imageType in imageTypes" :key="imageType.id">
+                    <button type="button"
+                            class="gslots__item profile-image-tool__type"
+                            :class="{ 'is-active': selectedImageType === imageType.id }"
+                            :aria-pressed="selectedImageType === imageType.id"
+                            @click="onSelectImageType(imageType.id)">
+                        <img :src="`{{ url_for('static', path='/') }}${imageType.icon.replace('/static/', '')}`"
+                             alt=""
+                             class="profile-image-tool__type-icon"
+                             :class="'profile-image-tool__type-icon--' + imageType.id.replace(/_/g, '-')">
+                        <span class="gslots__label profile-image-tool__type-title"
+                              x-text="lang === 'ja' ? imageType.label_ja : imageType.label_en"></span>
+                    </button>
+                </template>
             </div>
         </div>
 
-        {# 画像の向き #}
+        {# 画像の向き（横だけのタイプでは隠す） #}
         <div x-show="!isLandscapeOnlySelectedType"
-             x-transition
-             class="profile-image-tool__panel profile-image-tool__panel--orientation"
+             x-transition.opacity
+             class="profile-image-tool__orientation"
              style="display:none;">
-            <div class="profile-image-tool__orientation-container">
-                <p class="profile-image-tool__orientation-title">
-                    {% if lang == "ja" %}画像の向き{% else %}Orientation{% endif %}
-                </p>
-                <div class="profile-image-tool__orientation-row">
-                    <button type="button"
-                            class="profile-image-tool__orientation-card"
-                            :class="orientation === 'landscape' ? 'profile-image-tool__orientation-card--active' : ''"
-                            @click="orientation = 'landscape'">
-                        {% if lang == "ja" %}横{% else %}Landscape{% endif %}
-                    </button>
-                    <button type="button"
-                            class="profile-image-tool__orientation-card"
-                            :class="orientation === 'portrait' ? 'profile-image-tool__orientation-card--active' : ''"
-                            @click="orientation = 'portrait'">
-                        {% if lang == "ja" %}縦{% else %}Portrait{% endif %}
-                    </button>
-                </div>
+            <span class="profile-image-tool__orientation-title" id="profileImageOrientationLabel">{% if lang == "ja" %}画像の向き{% else %}Orientation{% endif %}</span>
+            <div class="gseg gseg--inline" role="radiogroup" aria-labelledby="profileImageOrientationLabel">
+                <button type="button" class="gseg__item" role="radio"
+                        :class="{ 'is-active': orientation === 'landscape' }"
+                        :aria-checked="(orientation === 'landscape').toString()"
+                        @click="orientation = 'landscape'">{% if lang == "ja" %}横{% else %}Landscape{% endif %}</button>
+                <button type="button" class="gseg__item" role="radio"
+                        :class="{ 'is-active': orientation === 'portrait' }"
+                        :aria-checked="(orientation === 'portrait').toString()"
+                        @click="orientation = 'portrait'">{% if lang == "ja" %}縦{% else %}Portrait{% endif %}</button>
             </div>
         </div>
 
@@ -442,6 +432,7 @@
 
 {% block scripts %}
     {{ super() }}
+    <script src="{{ url_for('static', path='/js/glass_tabs.js') }}?v={{ app_version }}"></script>
     
     <script>
         function profileImageTool(config) {

@@ -4,46 +4,39 @@
 /* =============================================== */
 
 /* =============================================== */
-/* フェーズタブナビゲーション                        */
+/* 段階のタブ（.gtabs.gtabs--static）                  */
 /* =============================================== */
-.profile-image-tool__tab-nav {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-    margin-top: 20px;
+.profile-image-tool__steps {
+    margin: 16px 0 0;
 }
-
-.profile-image-tool__tab-button {
-    border: 1px solid var(--color-ddd);
-    background: var(--bg-f8f8f8);
-    color: var(--color-333);
-    border-radius: 12px;
-    padding: 8px 16px;
-    font-size: 18px;
-    font-weight: bold;
-    transition: background-color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+.profile-image-tool__steps .gtab {
+    gap: 8px;
+    padding: 9px 6px;
+    font-size: 16px;
 }
-
-.profile-image-tool__tab-button--active {
-    background: #222;
-    border-color: #222;
+/* 番号の丸。選んでいるタブは黒（ダークは白）、ほかは灰色 */
+.profile-image-tool__step-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #d6d6d6;
     color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
+    transition: background-color .2s ease, color .2s ease;
 }
-
-.profile-image-tool__tab-button--disabled {
-    opacity: 0.55;
-}
-
-.dark .profile-image-tool__tab-button {
-    background: #262626;
-    border-color: #333;
-    color: #ddd;
-}
-
-.dark .profile-image-tool__tab-button--active {
-    background: #fff;
-    border-color: #ccc;
-    color: #333;
+.gtab.is-active .profile-image-tool__step-num { background: #222; }
+.dark .profile-image-tool__step-num { background: #3a3a3a; color: #bbb; }
+.dark .gtab.is-active .profile-image-tool__step-num { background: #f2f2f2; color: #1a1a1a; }
+@media (max-width: 539px) {
+    .profile-image-tool__steps { margin-top: 14px; }
+    .profile-image-tool__steps .gtab { flex-direction: row; gap: 6px; padding: 8px 4px; font-size: 14px; }
+    .profile-image-tool__step-num { width: 20px; height: 20px; font-size: 12px; }
 }
 
 /* =============================================== */
@@ -301,12 +294,6 @@
 .profile-image-tool__panel--generation {
     border-radius: 16px;
 }
-.profile-image-tool__panel--type,
-.profile-image-tool__panel--orientation {
-    padding: 0;
-    border: none;
-    background: none;
-}
 
 .dark .profile-image-tool__panel {
     background: #1f1f1f;
@@ -326,41 +313,53 @@
 /* =============================================== */
 /* プレイヤータグ検索                               */
 /* =============================================== */
-.profile-image-tool__search-row {
-    display: flex;
-    gap: 8px;
-    align-items: flex-start;
+.filters__container.gfilters.profile-image-tool__search-bar {
+    flex-wrap: nowrap;
+    margin: 6px 0 0;
 }
-
-.profile-image-tool__search-input-wrap {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
+.profile-image-tool__search-bar .profile-image-tool__search-field {
+    flex: 1 1 auto;
 }
-
-.profile-image-tool__search-input {
-    width: 100%;
-    font-size: 20px;
+/* タグは大文字の英数字なので、少し太く・字間を空けて読みやすくする */
+.filters__container.gfilters .profile-image-tool__search-field .form-input {
+    height: 36px;
+    padding-left: 33px;
+    background-position: 12px center;
+    background-size: 15px 15px;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 36px;
+    letter-spacing: .02em;
 }
+/* 黒い面は白い入力欄より重く見えるので、少し小さくして（入力欄 36px に対して 34px）入力欄の高さの中央に置く */
+.profile-image-tool__search-btn {
+    flex: none;
+    align-self: center;
+    height: 34px;
+    margin: 0 1px 0 0;
+    padding: 0 17px;
+    border: none;
+    border-radius: 9px;
+    background: #222;
+    color: #fff;
+    font: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 34px;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color .15s ease, opacity .15s ease, transform .1s ease;
+}
+.profile-image-tool__search-btn:hover { background: #3a3a3a; }
+.profile-image-tool__search-btn:active { transform: scale(.97); }
+.profile-image-tool__search-btn:disabled { opacity: .6; cursor: progress; transform: none; }
+.profile-image-tool__search-btn:focus-visible { outline: 2px solid #3b82f6; outline-offset: 2px; }
+.dark .profile-image-tool__search-btn { background: #f2f2f2; color: #1a1a1a; }
+.dark .profile-image-tool__search-btn:hover { background: #fff; }
 
 .profile-image-tool__tag-status {
+    margin: 6px 2px 0;
     font-size: 13px;
-    margin-top: 5px;
-    min-height: 1.3em;
-    color: var(--color-555);
-}
-
-.profile-image-tool__search-btn {
-    flex-shrink: 0;
-    height: 35px;
-    /* form-inputと高さを揃える */
-    align-self: flex-start;
-    margin-top: 0;
-    padding: 0 16px;
-    font-size: 18px;
-    border-radius: 8px;
-    white-space: nowrap;
 }
 
 /* =============================================== */
@@ -626,102 +625,31 @@
 }
 
 /* =============================================== */
-/* 画像タイプ選択グリッド (starrdrop_chances仕様)       */
+/* 画像のタイプ（.gslots）と向き（.gseg）              */
 /* =============================================== */
-.profile-image-tool__type-container,
-.profile-image-tool__orientation-container {
-    width: 100%;
-    margin: 10px 0;
-    padding: 10px;
-    background-color: var(--bg-f8f8f8);
-    border-radius: 14px;
-    border: 1px solid #eee;
+.profile-image-tool__types {
+    margin: 10px 0 0;
 }
-
-.dark .profile-image-tool__type-container,
-.dark .profile-image-tool__orientation-container {
-    background-color: #1a1a1a;
-    border-color: #111;
+/* PC は1列に等分、スマホ・タブレットは4列（共通の格子の指定より強くするため .gslots を重ねる） */
+.gslots.profile-image-tool__types .gslots__list {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
 }
-
-.profile-image-tool__orientation-container {
-    display: flex;
-    align-items: center;
-    gap: 8px;
+.profile-image-tool__type {
+    min-width: 0;
+    padding: 7px 3px 6px;
 }
-
-.profile-image-tool__type-grid {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
+.profile-image-tool__type-title {
+    max-width: none;
+    margin-top: 4px;
 }
-
-@media (max-width: 639px){
-    .profile-image-tool__type-grid {
-        gap: 6px;
-    }
-}
-
-.profile-image-tool__type-card,
-.profile-image-tool__orientation-card {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 5px 5px 3px;
-    border-radius: 8px;
-    border: 1px solid var(--color-ddd);
-    background-color: #f0f0f0;
-    color: #555;
-    cursor: pointer;
-    min-width: 65px;
-    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
-}
-
-.profile-image-tool__orientation-card {
-    padding: 3px 5px;
-    font-weight: bold;
-}
-
-.dark .profile-image-tool__type-card,
-.dark .profile-image-tool__orientation-card {
-    background-color: #262626;
-    color: #ccc;
-    border-color: #333;
-}
-
-.profile-image-tool__type-card:hover,
-.profile-image-tool__orientation-card:hover {
-    background-color: #e8e8e8;
-}
-
-.dark .profile-image-tool__type-card:hover,
-.dark .profile-image-tool__orientation-card:hover {
-    background-color: #333;
-}
-
-.profile-image-tool__type-card--active,
-.profile-image-tool__orientation-card--active {
-    background-color: #fff !important;
-    color: #333 !important;
-    cursor: default;
-    border-color: var(--color-ddd);
-}
-
-.dark .profile-image-tool__type-card--active,
-.dark .profile-image-tool__orientation-card--active {
-    background-color: #1c1c1c !important;
-    color: #fff !important;
-    border-color: #444;
-}
-
 .profile-image-tool__type-icon {
     height: 36px;
     width: auto;
     object-fit: contain;
 }
-
-/* アイコン別の微調整 */
+/* アイコン別の微調整（見た目の大きさをそろえる） */
 .profile-image-tool__type-icon--standard-profile { height: 36px; }
 .profile-image-tool__type-icon--highest-trophies { height: 32px; margin: 2px 0; }
 .profile-image-tool__type-icon--current-trophies { height: 34px; margin: 1px 0; }
@@ -729,52 +657,45 @@
 .profile-image-tool__type-icon--max-winstreak { height: 40px; margin: -2px 0; }
 .profile-image-tool__type-icon--current-winstreak { height: 40px; margin: -2px 0; }
 .profile-image-tool__type-icon--legacy-mastery { height: 38px; margin: -1px 0; }
-
+@media (max-width: 839px) {
+    .gslots.profile-image-tool__types .gslots__list {
+        grid-auto-flow: row;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
 @media (max-width: 539px) {
-    .profile-image-tool__type-icon {
-        height: 24px;
-    }
-    /* スマホ表示時の微調整 */
-    .profile-image-tool__type-icon--standard-profile { height: 24px; }
-    .profile-image-tool__type-icon--highest-trophies { height: 21px; margin: 1.5px 0; }
-    .profile-image-tool__type-icon--current-trophies { height: 22.5px; margin: 0.75px 0; }
-    .profile-image-tool__type-icon--power-progress { height: 22.5px; margin: 0.75px 0; }
-    .profile-image-tool__type-icon--max-winstreak { height: 27px; margin: -1.5px 0; }
-    .profile-image-tool__type-icon--current-winstreak { height: 27px; margin: -1.5px 0; }
-    .profile-image-tool__type-icon--legacy-mastery { height: 25.5px; margin: -0.75px 0; }
-
-    .profile-image-tool__type-card {
-        min-width: 52px;
-    }
+    .profile-image-tool__type { padding: 6px 1px 5px; }
+    .profile-image-tool__type-title { font-size: 10px; letter-spacing: -.02em; }
+    .profile-image-tool__type-icon { height: 27px; }
+    .profile-image-tool__type-icon--standard-profile { height: 27px; }
+    .profile-image-tool__type-icon--highest-trophies { height: 24px; margin: 1.5px 0; }
+    .profile-image-tool__type-icon--current-trophies { height: 25.5px; margin: .75px 0; }
+    .profile-image-tool__type-icon--power-progress { height: 25.5px; margin: .75px 0; }
+    .profile-image-tool__type-icon--max-winstreak { height: 30px; margin: -1.5px 0; }
+    .profile-image-tool__type-icon--current-winstreak { height: 30px; margin: -1.5px 0; }
+    .profile-image-tool__type-icon--legacy-mastery { height: 28.5px; margin: -.75px 0; }
 }
 
-.profile-image-tool__type-title {
-    font-size: 12px;
-    margin-top: 2px;
-    color: inherit;
-    line-height: 1.25;
-    text-align: center;
-    white-space: nowrap;
+/* 320px 前後の細い画面では、段階のタブとタイプのラベルが2行に折れないよう、文字を少し小さくする */
+@media (max-width: 359px) {
+    .profile-image-tool__steps .gtab { gap: 5px; padding: 8px 3px; font-size: 13px; }
+    .profile-image-tool__step-num { width: 18px; height: 18px; font-size: 11px; }
+    .profile-image-tool__type { padding-left: 0; padding-right: 0; }
+    .profile-image-tool__type-title { font-size: 9px; letter-spacing: -.04em; white-space: nowrap; }
 }
 
-.dark .profile-image-tool__type-title {
-    color: inherit; /* アクティブ時の文字色変化に合わせる */
-}
-
-@media (max-width: 539px) {
-    .profile-image-tool__type-title {
-        font-size: 9px;
-    }
-}
-
-/* =============================================== */
-/* 向き                                            */
-/* =============================================== */
-.profile-image-tool__orientation-row {
+.profile-image-tool__orientation {
     display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
+    align-items: center;
+    gap: 10px;
+    margin: 8px 0 0;
 }
+.profile-image-tool__orientation-title {
+    color: var(--color-555);
+    font-size: 14px;
+    font-weight: 600;
+}
+.profile-image-tool__orientation .gseg__item { min-width: 64px; }
 
 /* =============================================== */
 /* レスポンシブ                                     */
@@ -786,23 +707,8 @@
         margin-top: 12px;
     }
 
-    .profile-image-tool__panel--type,
-    .profile-image-tool__panel--orientation {
-        padding: 0;
-    }
-
-    .profile-image-tool__tab-button {
-        padding: 7px 10px;
-        font-size: 15px;
-        border-radius: 9px;
-    }
 }
 
-@media (max-width: 639px) {
-    .profile-image-tool__type-title {
-        font-size: 10px;
-    }
-}
 
 @media (max-width: 539px) {
     .not-logged-in-block .auth-actions .button {
@@ -811,14 +717,6 @@
         border-radius: 8px;
     }
 
-    .profile-image-tool__tab-nav {
-        margin-top: 15px;
-        gap: 8px;
-    }
-
-    .profile-image-tool__tab-button {
-        font-size: 14px;
-    }
 
     .profile-image-tool__player-name {
         font-size: 14px;
@@ -829,9 +727,6 @@
         margin-top: 10px;
     }
 
-    .profile-image-tool__search-row {
-        flex-wrap: wrap;
-    }
 
     .profile-image-tool__gen-btn--use-ticket {
         font-size: 13px;
@@ -841,10 +736,3 @@
         font-size: 11px;
     }
 }
-
-/* =============================================== */
-/* ユーティリティ                                   */
-/* =============================================== */
-.cursor-default { cursor: default; }
-.cursor-pointer { cursor: pointer; }
-.cursor-not-allowed { cursor: not-allowed; }

@@ -65,6 +65,22 @@
 .dark .gtab { color: #9a9a9a; }
 .dark .gtab:hover,
 .dark .gtab.is-active { color: #fff; }
+/* タブを button で作るとき（同じページの中の切り替え） */
+button.gtab { margin: 0; border: none; background: transparent; font-family: inherit; cursor: pointer; }
+button.gtab.is-active { cursor: default; }
+/* まだ選べないタブ（プロフィール画像生成ツールで、プレイヤーを選ぶ前の「画像を生成」など） */
+.gtab.is-disabled { opacity: .4; cursor: not-allowed; }
+.gtab.is-disabled:hover { color: #666; }
+.dark .gtab.is-disabled:hover { color: #9a9a9a; }
+/* 貼り付けないタブ（短いページの手順の切り替えなど）。data-glass-tabs だけ付け、gtabs-anchor・gtabs-edge は置かない */
+.gtabs.gtabs--static {
+    position: relative;
+    top: auto;
+    background: #efefef;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+.dark .gtabs.gtabs--static { background: #161616; }
 .gtab__icon { flex: none; height: 22px; width: auto; }
 .gtab__label { word-break: keep-all; overflow-wrap: anywhere; text-align: center; }
 .gtab__badge { top: 2px; right: 4px; left: auto; }
