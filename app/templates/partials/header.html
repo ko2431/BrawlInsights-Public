@@ -1,5 +1,6 @@
 {# /app/templates/partials/header.html #}
-{# layout.css の .header-pc-* クラス名に合わせる #}
+{# PC の上のヘッダー。見た目は layout.css の .header-pc-*、アイコンは macros/nav_icons.html #}
+{% from 'macros/nav_icons.html' import nav_icon %}
 <header class="header-pc">
     <div class="header-pc__container">
         {# ロゴとサービス名 #}
@@ -8,43 +9,43 @@
             <span class="header-pc__service-name">Brawl Insights</span>
         </a>
 
-        {# ナビゲーションリンク #}
+        {# ナビゲーションリンク。バッジはアイコンに重ねず、文字の後ろ（.header-pc__nav-badges）に並べる #}
         <nav class="header-pc__nav">
             {# ホーム #}
-            <a href="{{ url_for('home', lang=lang) }}" class="header-pc__nav-link {% if current_page == 'home' %}header-pc__nav-link--active{% endif %}" data-tab-id="home">
-                <img src="{{ url_for('static', path='/images/ui/home.svg') }}" alt="Home" class="header-pc__nav-icon">
+            <a href="{{ url_for('home', lang=lang) }}" class="header-pc__nav-link {% if current_page == 'home' %}header-pc__nav-link--active{% endif %}" data-tab-id="home"{% if current_page == 'home' %} aria-current="page"{% endif %}>
+                <span class="nav-icon-wrapper">{{ nav_icon('home') }}</span>
                 <span class="header-pc__nav-text">{% if lang == "ja" %}ホーム{% else %}Home{% endif %}</span>
             </a>
             {# 統計データ #}
-            <a href="{{ url_for('stats', lang=lang) }}" class="header-pc__nav-link {% if current_page == 'stats' %}header-pc__nav-link--active{% endif %}" data-tab-id="stats">
-                <img src="{{ url_for('static', path='/images/ui/statistics.svg') }}" alt="Stats" class="header-pc__nav-icon">
+            <a href="{{ url_for('stats', lang=lang) }}" class="header-pc__nav-link {% if current_page == 'stats' %}header-pc__nav-link--active{% endif %}" data-tab-id="stats"{% if current_page == 'stats' %} aria-current="page"{% endif %}>
+                <span class="nav-icon-wrapper">{{ nav_icon('stats') }}</span>
                 <span class="header-pc__nav-text">{% if lang == "ja" %}統計データ{% else %}Stats{% endif %}</span>
             </a>
             {# ツール #}
-            <a href="{{ url_for('tools', lang=lang) }}" class="header-pc__nav-link {% if current_page == 'tools' %}header-pc__nav-link--active{% endif %}" data-tab-id="tools">
-                <span class="nav-icon-wrapper">
-                    <img src="{{ url_for('static', path='/images/ui/tools.svg') }}" alt="Tools" class="header-pc__nav-icon">
+            <a href="{{ url_for('tools', lang=lang) }}" class="header-pc__nav-link {% if current_page == 'tools' %}header-pc__nav-link--active{% endif %}" data-tab-id="tools"{% if current_page == 'tools' %} aria-current="page"{% endif %}>
+                <span class="nav-icon-wrapper">{{ nav_icon('tools') }}</span>
+                <span class="header-pc__nav-text">{% if lang == "ja" %}ツール{% else %}Tools{% endif %}</span>
+                <span class="header-pc__nav-badges">
                     {# [この部分は公開用リポジトリでは非公開にされています] #}
                 </span>
-                <span class="header-pc__nav-text">{% if lang == "ja" %}ツール{% else %}Tools{% endif %}</span>
             </a>
             {# 掲示板 #}
-            <a href="{{ url_for('team_recruitment_board', lang=lang) }}" class="header-pc__nav-link {% if current_page == 'board' %}header-pc__nav-link--active{% endif %}" data-tab-id="board">
-                <span class="nav-icon-wrapper">
-                    <img src="{{ url_for('static', path='/images/ui/boards.svg') }}" alt="Board" class="header-pc__nav-icon">
+            <a href="{{ url_for('team_recruitment_board', lang=lang) }}" class="header-pc__nav-link {% if current_page == 'board' %}header-pc__nav-link--active{% endif %}" data-tab-id="board"{% if current_page == 'board' %} aria-current="page"{% endif %}>
+                <span class="nav-icon-wrapper">{{ nav_icon('board') }}</span>
+                <span class="header-pc__nav-text">{% if lang == "ja" %}掲示板{% else %}Boards{% endif %}</span>
+                <span class="header-pc__nav-badges">
                     {% if show_notification_badge %}
                     <span class="nav-tab-badge nav-tab-badge--pc">{{ notification_badge_text }}</span>
                     {% endif %}
                 </span>
-                <span class="header-pc__nav-text">{% if lang == "ja" %}掲示板{% else %}Boards{% endif %}</span>
             </a>
             {# アカウント #}
-            <a href="{{ url_for('account_page', lang=lang) }}" class="header-pc__nav-link {% if current_page == 'account' %}header-pc__nav-link--active{% endif %}" data-tab-id="account">
-                <span class="nav-icon-wrapper">
-                    <img src="{{ url_for('static', path='/images/ui/account.svg') }}" alt="Account" class="header-pc__nav-icon">
+            <a href="{{ url_for('account_page', lang=lang) }}" class="header-pc__nav-link {% if current_page == 'account' %}header-pc__nav-link--active{% endif %}" data-tab-id="account"{% if current_page == 'account' %} aria-current="page"{% endif %}>
+                <span class="nav-icon-wrapper">{{ nav_icon('account') }}</span>
+                <span class="header-pc__nav-text">{% if lang == "ja" %}アカウント{% else %}Account{% endif %}</span>
+                <span class="header-pc__nav-badges">
                     {# [この部分は公開用リポジトリでは非公開にされています] #}
                 </span>
-                <span class="header-pc__nav-text">{% if lang == "ja" %}アカウント{% else %}Account{% endif %}</span>
             </a>
         </nav>
 
@@ -53,10 +54,9 @@
         <div class="lang-switcher">
             {# ボタン部分 (クリックでメニューを開閉) #}
             <button type="button" class="lang-switcher__button" aria-haspopup="true" aria-expanded="false" onclick="toggleLangMenu(event)">
-                {# 言語を示すアイコン (仮) #}
-                <img src="{{ url_for('static', path='/images/ui/lang.svg') }}" alt="Language" class="lang-switcher__icon">
-                {# 下向き矢印 #}
-                <span class="lang-switcher__arrow">&#x25BC;</span> {# HTMLエンティティで▼を表示 #}
+                <svg class="lang-switcher__icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.6 5.7 3.6 9s-1.1 6.3-3.6 9c-2.5-2.7-3.6-5.7-3.6-9S9.5 5.7 12 3Z"/></svg>
+                <span class="lang-switcher__label">{% if lang == 'ja' %}日本語{% else %}English{% endif %}</span>
+                <svg class="lang-switcher__arrow" viewBox="0 0 12 12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4.5 6 7.5 9 4.5"/></svg>
             </button>
             {# ドロップダウンメニュー部分 (最初は非表示) #}
             <ul class="lang-switcher__menu" role="menu">

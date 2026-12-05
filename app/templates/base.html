@@ -314,6 +314,26 @@
 
     {#^ --- モバイル用下部タブバー (layout.css で表示制御) --- #}
     {% include 'partials/bottom_nav.html' with context %}
+    <script>
+        // 共通のナビゲーション: タブを押したら、ページが切り替わる前に押したタブへ色を移す。
+        // 戻るでページのキャッシュ（bfcache）から戻ったときは、元の選択に戻す
+        (function () {
+            const SEL = '.footer-mobile-nav__item, .header-pc__nav-link';
+            const activeClass = (el) => (el.classList.contains('footer-mobile-nav__item') ? 'footer-mobile-nav__item--active' : 'header-pc__nav-link--active');
+            const initial = Array.from(document.querySelectorAll(SEL)).filter((el) => el.classList.contains(activeClass(el)));
+            document.addEventListener('click', (e) => {
+                const link = e.target.closest(SEL);
+                if (!link || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                if (link.classList.contains(activeClass(link))) return;
+                const tab = link.dataset.tabId;
+                document.querySelectorAll(SEL).forEach((el) => el.classList.toggle(activeClass(el), el.dataset.tabId === tab));
+            });
+            window.addEventListener('pageshow', (e) => {
+                if (!e.persisted) return;
+                document.querySelectorAll(SEL).forEach((el) => el.classList.toggle(activeClass(el), initial.includes(el)));
+            });
+        })();
+    </script>
 
     {% if platform != 'web' %}
         <script src="https://unpkg.com/nprogress@0.2.0/nprogress.js"></script>
@@ -551,6 +571,12 @@
                 return inset;
             };
 
+            // 下のタブバーの高さ（セーフエリアを除く）。layout.css の --nav-bar-h（58px、539px 以下は 56px）
+            const getNavBarHeight = () => {
+                const v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-bar-h'));
+                return v > 0 ? Math.round(v) : (window.matchMedia('(max-width: 539px)').matches ? 56 : 58);
+            };
+
             // 前ページ残留や位置違いを避けるため、ネイティブバナーを破棄する
             const destroyBanner = async () => {
                 try { await AdMob.removeBanner(); } catch (e) {}
@@ -624,7 +650,6 @@
                 const TEST_BANNER_ID = 'ca-app-pub-3940256099942544/6300978111';
                 const PROD_BANNER_ID = '{% if platform == "android" %}ca-app-pub-4627806715879063/9774180098{% else %}ca-app-pub-4627806715879063/6587146886{% endif %}';
                 const isTestingFlag = {{ 'true' if use_admob_test_ads else 'false' }};
-                const isSmallScreen = window.matchMedia('(max-width: 539px)').matches;
                 const isPcScreen = window.matchMedia('(min-width: 840px)').matches;
 
                 if (isTopBannerPage) {
@@ -652,7 +677,7 @@
 
                 let bottomMargin = 0;
                 if (!isPcScreen) {
-                    bottomMargin = isSmallScreen ? 73 : 85;
+                    bottomMargin = getNavBarHeight();
                     if (isAndroid) {
                         // Android 15+ は画面下端がナビバーの下まで伸びる。
                         // iOS の AdMob は safe area 基準だが、Android はウィンドウ下端基準なので足す。
@@ -736,7 +761,7 @@
                         return;
                     }
                     const cached = bannerOptionsBeforeFullscreen;
-                    const tabHeight = window.matchMedia('(max-width: 539px)').matches ? 73 : 85;
+                    const tabHeight = getNavBarHeight();
                     const expectedInset = (cached && cached.position === 'BOTTOM_CENTER')
                         ? Math.max(0, cached.margin - tabHeight)
                         : Math.round(getSafeAreaInsetBottom());

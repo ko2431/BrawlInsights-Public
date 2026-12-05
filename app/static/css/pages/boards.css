@@ -448,13 +448,7 @@
 @media (max-width: 839px) {
     .fab {
         right: 20px;
-        bottom: calc(105px + var(--banner-ad-height, 0px) + env(safe-area-inset-bottom)); /* 下部タブバーとの干渉を避ける */
-    }
-}
-@media (max-width: 539px) {
-    .fab {
-        right: 20px;
-        bottom: calc(95px + var(--banner-ad-height, 0px) + env(safe-area-inset-bottom)); /* 下部タブバーとの干渉を避ける */
+        bottom: calc(var(--nav-bar-h) + 20px + var(--banner-ad-height, 0px) + env(safe-area-inset-bottom)); /* 下のタブバーの 20px 上 */
     }
 }
 

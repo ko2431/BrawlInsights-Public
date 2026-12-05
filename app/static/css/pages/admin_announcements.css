@@ -16,7 +16,7 @@
 @media (min-width: 840px) {
     .aa-list,
     .aa-edit {
-        --aa-sticky-top: calc(40px + env(safe-area-inset-top));
+        --aa-sticky-top: calc(var(--nav-head-h) + env(safe-area-inset-top));
     }
 }
 

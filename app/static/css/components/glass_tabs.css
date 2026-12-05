@@ -25,7 +25,7 @@
 }
 .dark .gtabs { background: #161616; background: color-mix(in srgb, #161616 86%, transparent); }
 @media (min-width: 840px) {
-    .gtabs { top: calc(40px + env(safe-area-inset-top) + 8px); }
+    .gtabs { top: calc(var(--nav-head-h) + env(safe-area-inset-top) + 8px); }
 }
 /* 貼り付いている間は、浮いて見えるようにわずかな影と縁を付ける */
 .gtabs.is-stuck { box-shadow: 0 6px 18px -8px rgba(0, 0, 0, .18), inset 0 0 0 1px rgba(255, 255, 255, .55); }
@@ -160,7 +160,7 @@ button.gtab.is-active { cursor: default; }
 .gfilters .gseg .gseg__pill { border-radius: 10px; }
 .gfilters--sticky { position: sticky; top: calc(env(safe-area-inset-top) + 6px); z-index: 30; }
 @media (min-width: 840px) {
-    .gfilters--sticky { top: calc(40px + env(safe-area-inset-top) + 8px); }
+    .gfilters--sticky { top: calc(var(--nav-head-h) + env(safe-area-inset-top) + 8px); }
 }
 .gfilters.is-stuck { box-shadow: 0 6px 18px -8px rgba(0, 0, 0, .18), inset 0 0 0 1px rgba(255, 255, 255, .55); }
 .dark .gfilters.is-stuck { box-shadow: 0 6px 18px -8px rgba(0, 0, 0, .7), inset 0 0 0 1px rgba(255, 255, 255, .07); }
@@ -296,7 +296,7 @@ button.gtab.is-active { cursor: default; }
 .dark .gslots { background: #161616; }
 .gslots--sticky { position: sticky; top: calc(env(safe-area-inset-top) + 6px); z-index: 30; }
 @media (min-width: 840px) {
-    .gslots--sticky { top: calc(40px + env(safe-area-inset-top) + 8px); }
+    .gslots--sticky { top: calc(var(--nav-head-h) + env(safe-area-inset-top) + 8px); }
 }
 .gslots--sticky {
     background: color-mix(in srgb, #efefef 86%, transparent);
@@ -467,7 +467,7 @@ a.gseg__item { display: flex; align-items: center; justify-content: center; text
 .gseg-row > .gseg { flex: 1 1 150px; }
 .gseg-row--sticky { position: sticky; top: calc(env(safe-area-inset-top) + 6px); z-index: 30; }
 @media (min-width: 840px) {
-    .gseg-row--sticky { top: calc(40px + env(safe-area-inset-top) + 8px); }
+    .gseg-row--sticky { top: calc(var(--nav-head-h) + env(safe-area-inset-top) + 8px); }
 }
 .gseg-row--sticky > .gseg {
     background: color-mix(in srgb, #efefef 86%, transparent);

@@ -6,7 +6,7 @@
     display: flex;
     flex-direction: column;
     /* 画面全体の高さを基準にする */
-    height: calc(100dvh - 40px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); /* PCのグローバルヘッダー高さを引く */
+    height: calc(100dvh - var(--nav-head-h) - env(safe-area-inset-top) - env(safe-area-inset-bottom)); /* PCのグローバルヘッダー高さを引く */
     width: 90%;
     max-width: 1194px;
     margin: 0 auto; /* グローバルヘッダー分のマージンを上にとる */
@@ -26,18 +26,11 @@
         padding-top: 0;
     }
     .chat-page__container {
-        /* モバイル下部ナビ高さを引く（safe-area-top はヘッダー内に含む） */
-        height: calc(100dvh - 85px - env(safe-area-inset-bottom));
+        /* 下のタブバーの高さ（layout.css の --nav-bar-h）を引く（safe-area-top はヘッダー内に含む） */
+        height: calc(100dvh - var(--nav-bar-h) - env(safe-area-inset-bottom));
         width: 100%;
         margin-top: 0; /* ヘッダー分のマージン */
         border: none;
-    }
-}
-@media (max-width: 539px) {
-    .chat-page__container {
-        /* スマホ下部ナビ高さを引く */
-        height: calc(100dvh - 73px - env(safe-area-inset-bottom));
-        margin-top: 0; /* ヘッダー分のマージン */
     }
 }
 

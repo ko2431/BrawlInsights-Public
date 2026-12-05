@@ -6,33 +6,165 @@
 :root {
     /* iPad Split View 等で別アプリのキーボードが visual viewport をずらしたときの補正 */
     --vv-offset-top: 0px;
+    /* 共通のナビゲーションの高さ（セーフエリアを除く）。ほかの CSS・base.html の AdMob の位置もこれを使う */
+    --nav-head-h: 46px;   /* PC のヘッダー */
+    --nav-bar-h: 58px;    /* スマホの下のタブバー */
+    /* 共通のナビゲーションの面（透明めのガラス） */
+    --nav-glass: rgba(246, 246, 247, .55);
+    --nav-blur: saturate(1.9) blur(14px);
+    --nav-rim: rgba(0, 0, 0, .08);
+    --nav-text: #1d1d1f;
+    --nav-sub: #5f6368;
+    --nav-mute: #8a8a8e;
+    --nav-badge-ring: #fff;
+}
+.dark {
+    --nav-glass: rgba(28, 28, 30, .58);
+    --nav-rim: rgba(255, 255, 255, .09);
+    --nav-text: #f5f5f7;
+    --nav-sub: #b4b4b8;
+    --nav-mute: #8e8e93;
+    --nav-badge-ring: #1c1c1e;
+}
+@media (max-width: 539px) {
+    :root { --nav-bar-h: 56px; }
+}
+/* ぼかしが使えない端末では、下の中身が透けすぎないよう面を濃くする */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    :root { --nav-glass: rgba(240, 240, 241, .96); }
+    .dark { --nav-glass: rgba(34, 34, 36, .96); }
 }
 
 /* --- メインコンテンツエリア --- */
 .main-content {
     /* ページの主要なコンテンツ部分のコンテナ */
     /* paddingなどは各ページのコンテナで設定 */
-    /* 必要であれば最小高さなどを設定 */
-    min-height: calc(100dvh - (85px + env(safe-area-inset-bottom))); /* ヘッダー/フッターを除いたビューポート高さ(仮) */
+    min-height: calc(100dvh - (var(--nav-bar-h) + env(safe-area-inset-bottom)));
 }
 
-/* --- PC用ヘッダー (固定) --- */
+/* =============================================== */
+/* 共通のナビゲーション（PC のヘッダー・スマホのタブバー）の共通部分 */
+/* =============================================== */
+
+/* タブの色: ライトは濃い色、ダークは今までのパステル。選んでいるタブだけ色を付ける */
+[data-tab-id="home"]    { --tab-c: #ec5b5b; }
+[data-tab-id="stats"]   { --tab-c: #d29b00; }
+[data-tab-id="tools"]   { --tab-c: #1fae55; }
+[data-tab-id="board"]   { --tab-c: #2d84f0; }
+[data-tab-id="account"] { --tab-c: #9457ee; }
+.dark [data-tab-id="home"]    { --tab-c: #ff9e9e; }
+.dark [data-tab-id="stats"]   { --tab-c: #ffef80; }
+.dark [data-tab-id="tools"]   { --tab-c: #9eff9e; }
+.dark [data-tab-id="board"]   { --tab-c: #9eceff; }
+.dark [data-tab-id="account"] { --tab-c: #ce9eff; }
+
+/* アイコン（macros/nav_icons.html）: 線を出し、選んでいるタブだけ塗りにする */
+.nav-glyph {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+.nav-glyph--fill { display: none; }
+.footer-mobile-nav__item--active .nav-glyph--line,
+.header-pc__nav-link--active .nav-glyph--line { display: none; }
+.footer-mobile-nav__item--active .nav-glyph--fill,
+.header-pc__nav-link--active .nav-glyph--fill { display: block; }
+
+/* タブのアイコンの入れ物（バッジの基準） */
+.nav-icon-wrapper {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    color: var(--nav-mute);
+    transition: transform .18s ease, color .2s ease;
+}
+.footer-mobile-nav__item--active .nav-icon-wrapper,
+.header-pc__nav-link--active .nav-icon-wrapper { color: var(--tab-c); }
+.footer-mobile-nav__item:active .nav-icon-wrapper,
+.header-pc__nav-link:active .nav-icon-wrapper { transform: scale(.88); }
+
+/* 選んでいるタブに敷く薄い色の面 */
+.footer-mobile-nav__item::before,
+.header-pc__nav-link::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--tab-c) 15%, transparent);
+    opacity: 0;
+    transition: opacity .2s ease, background-color .2s ease;
+}
+.footer-mobile-nav__item--active::before,
+.header-pc__nav-link--active::before { opacity: 1; }
+/* color-mix が使えない端末（iOS 16.1 以前）は、色の面を出さない（var() を含む指定は無効でも前の指定に戻らないため @supports で分ける） */
+@supports not (background: color-mix(in srgb, red 50%, transparent)) {
+    .footer-mobile-nav__item::before,
+    .header-pc__nav-link::before { display: none; }
+}
+
+/* タブの通知バッジ（掲示板・大会の通知・管理者向けの通知） */
+.nav-tab-badge {
+    position: absolute;
+    top: -4px;
+    right: -8px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background-color: #e53935;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 18px;
+    text-align: center;
+    box-sizing: border-box;
+    z-index: 1;
+}
+.dark .nav-tab-badge {
+    background-color: #ff6b6b;
+}
+.footer-mobile-nav .nav-tab-badge {
+    /* 桁が増えたら右へ伸ばす（アイコンを隠さない） */
+    top: -5px;
+    left: calc(100% - 9px);
+    right: auto;
+    min-width: 17px;
+    height: 17px;
+    font-size: 10.5px;
+    line-height: 17px;
+    box-shadow: 0 0 0 2px var(--nav-badge-ring);
+}
+/* PC は文字の後ろに並べる */
+.nav-tab-badge--pc {
+    position: static;
+    display: inline-block;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    font-size: 10.5px;
+    line-height: 17px;
+}
+.nav-tab-badge[hidden] { display: none; }
+
+/* =============================================== */
+/* PC のヘッダー（固定）                             */
+/* =============================================== */
 .header-pc {
-    /* PC表示時に画面上部に固定されるヘッダー */
     position: fixed;
     top: 0;
     left: 0;
     width: 100%;
-    height: calc(40px + env(safe-area-inset-top)); /* ヘッダーの高さ */
-    background-color: #eee; /* 背景色 */
-    z-index: 1000; /* 他の要素より手前に表示 */
-    /* box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1); /* 必要なら影 */
-    display: none; /* モバイルファースト: デフォルトは非表示 */
-    /* 上部に、セーフエリア分だけ内側の余白（padding）を追加 */
+    height: calc(var(--nav-head-h) + env(safe-area-inset-top));
     padding-top: env(safe-area-inset-top);
-}
-.dark .header-pc {
-    background-color: #333;
+    box-sizing: border-box;
+    background: var(--nav-glass);
+    -webkit-backdrop-filter: var(--nav-blur);
+    backdrop-filter: var(--nav-blur);
+    box-shadow: inset 0 -.5px 0 var(--nav-rim);
+    z-index: 1000; /* 他の要素より手前に表示 */
+    display: none; /* モバイルファースト: デフォルトは非表示 */
 }
 
 .header-pc__container {
@@ -49,6 +181,7 @@
     /* ロゴとサービス名 */
     display: inline-flex;
     align-items: center;
+    flex: none;
 }
 
 .header-pc__logo {
@@ -75,98 +208,64 @@
 
 .header-pc__nav {
     /* PCヘッダー内のナビゲーション */
-    margin-left: 15px; /* ブランド部分との隙間 */
+    margin: 0 auto 0 16px; /* 右は言語の切り替えとの間を空ける */
     display: flex;
     align-items: center;
-    gap: 4px; /* ナビゲーション項目間の隙間（アクティブ時のパディング分を考慮） */
+    gap: 2px;
 }
 
 .header-pc__nav-link {
     /* ナビゲーションの各リンク */
-    display: inline-flex;
-    align-items: center;
-    padding: 3px 8px; /* クリック領域確保 + アクティブ時の角丸四角形用 */
-    border-radius: 9px;
-    transition: background-color 0.2s ease;
-}
-
-.header-pc__nav-icon {
-    height: 23px; /* ナビゲーションアイコンの高さ */
-    width: auto;
-}
-
-/* タブアイコン上の通知バッジ（募集掲示板） */
-.nav-icon-wrapper {
     position: relative;
+    z-index: 0;
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-}
-.nav-tab-badge {
-    position: absolute;
-    top: -4px;
-    right: -8px;
-    min-width: 18px;
-    height: 18px;
-    padding: 0 4px;
+    gap: 6px;
+    height: calc(var(--nav-head-h) - 12px);
+    padding: 0 12px;
     border-radius: 999px;
-    background-color: #e53935;
-    color: #fff;
-    font-size: 11px;
-    font-weight: 700;
-    line-height: 18px;
-    text-align: center;
-    box-sizing: border-box;
-    z-index: 1;
+    color: var(--nav-sub);
+    text-decoration: none;
+    transition: color 0.2s ease;
 }
-.nav-tab-badge--pc {
-    top: -7px;
-    right: -9px;
-    min-width: 16px;
-    height: 16px;
-    font-size: 10px;
-    line-height: 16px;
-    padding: 0 3px;
+.header-pc__nav-link::before {
+    inset: 0;
+    border-radius: 999px;
 }
-.dark .nav-tab-badge {
-    background-color: #ff6b6b;
+.header-pc__nav-link .nav-icon-wrapper {
+    width: 22px;
+    height: 22px;
+}
+.header-pc__nav-link:hover {
+    color: var(--nav-text);
+}
+/* ホバーは薄い灰色の面（選んでいるタブは色の面のまま） */
+.header-pc__nav-link:not(.header-pc__nav-link--active):hover::before {
+    opacity: 1;
+    background: rgba(0, 0, 0, .05);
+}
+.dark .header-pc__nav-link:not(.header-pc__nav-link--active):hover::before {
+    background: rgba(255, 255, 255, .08);
+}
+.header-pc__nav-link--active,
+.header-pc__nav-link--active:hover {
+    color: var(--tab-c);
 }
 
 .header-pc__nav-text {
-    font-size: 18px;
+    font-size: 15px;
     font-weight: 600;
-    margin-left: 5px; /* アイコンとの隙間 */
-    color: #333;
-    transition: color 0.2s ease;
-}
-.dark .header-pc__nav-text {
-    color: #fff;
-}
-.header-pc__nav-link:hover .header-pc__nav-text {
-    color: #6c757d; /* ホバー時の文字色 */
-}
-.dark .header-pc__nav-link:hover .header-pc__nav-text {
-    color: #ddd; /* ホバー時の文字色 */
-}
-
-/* --- アクティブなヘッダーナビ（下部タブバーと同色の角丸四角形） --- */
-.header-pc__nav-link--active {
-    background-color: #333;
 }
 .header-pc__nav-link--active .header-pc__nav-text {
-    color: #fff;
+    font-weight: 700;
 }
-.dark .header-pc__nav-link--active {
-    background-color: #fcfcfc;
+.header-pc__nav-badges {
+    display: inline-flex;
+    margin-left: -1px;
 }
-.dark .header-pc__nav-link--active .header-pc__nav-text {
-    color: #111;
-}
-.header-pc__nav-link--active:hover .header-pc__nav-text {
-    color: #fff;
-}
-.dark .header-pc__nav-link--active:hover .header-pc__nav-text {
-    color: #111;
+.header-pc__nav-badges:empty,
+.header-pc__nav-badges:not(:has(.nav-tab-badge:not([hidden]))) {
+    display: none;
 }
 
 /* ヘッダーの文字は改行させない（幅が足りない時は下の段階縮小で収める） */
@@ -175,9 +274,9 @@
     white-space: nowrap;
 }
 
-/* PCヘッダーに切り替わった直後の狭い幅（840〜959px）では、余白と文字を段階的に詰める
-   （日本語は約900px未満で改行していた。スクロールバー分の幅も見込む） */
-@media (max-width: 959px) {
+/* PCヘッダーに切り替わった直後の狭い幅（840〜979px）では、余白と文字を段階的に詰める
+   （スクロールバー分の幅も見込む） */
+@media (max-width: 979px) {
     .header-pc__container {
         padding: 0 20px;
     }
@@ -185,32 +284,30 @@
         font-size: 19px;
     }
     .header-pc__nav {
-        margin-left: 12px;
-        gap: 2px;
+        margin-left: 10px;
+        gap: 0;
     }
     .header-pc__nav-link {
-        padding: 3px 7px;
+        padding: 0 9px;
+        gap: 5px;
     }
     .header-pc__nav-text {
-        font-size: 17px;
-    }
-    .lang-switcher {
-        margin-left: 10px;
+        font-size: 14px;
     }
 }
 @media (max-width: 899px) {
     .header-pc__container {
-        padding: 0 16px;
+        padding: 0 14px;
     }
     .header-pc__service-name {
         font-size: 18px;
     }
-    .header-pc__nav-icon {
-        height: 21px;
+    .header-pc__nav-link {
+        padding: 0 8px;
     }
-    .header-pc__nav-text {
-        font-size: 16px;
-        margin-left: 4px;
+    .header-pc__nav-link .nav-icon-wrapper {
+        width: 20px;
+        height: 20px;
     }
 }
 
@@ -218,73 +315,70 @@
 /* Language Switcher Styles                      */
 /* =============================================== */
 
-/* ヘッダーコンテナ内の要素配置 */
-/*.header-pc__container {
-    /* display: flex; align-items: center; は既存のはず */
-    /* ナビゲーションとスイッチャーを左右に振り分ける */
-    /* justify-content: space-between; */ /* これだとナビが左端になる */
-/*}*/
-.header-pc__nav {
-    /* ... 既存のスタイル ... */
-    margin-right: auto; /* ナビゲーションとスイッチャーの間にスペースを空ける */
-}
-
-
 /* 言語切り替え全体コンテナ */
 .lang-switcher {
     position: relative; /* ドロップダウンメニューの位置決めの基準 */
-    margin-left: 15px; /* ナビゲーションとの間の最小マージン */
-    margin-top: 1px; /* 微調整 */
+    flex: none;
+    margin-left: 12px; /* ナビゲーションとの間の最小マージン */
 }
 
 /* 言語切り替えボタン本体 */
 .lang-switcher__button {
-    display: inline-flex;   /* アイコンと矢印を横並び */
-    align-items: center;    /* 垂直中央揃え */
-    padding: 4px 10px;       /* 内側の余白 */
-    background-color: #fff; /* ボタン背景色 */
-    border: 1px solid #ccc;  /* 枠線 (灰色) */
-    border-radius: 8px;     /* 角丸 */
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: calc(var(--nav-head-h) - 14px);
+    padding: 0 10px 0 11px;
+    border: 0;
+    border-radius: 999px;
+    background-color: rgba(0, 0, 0, .05);
+    color: var(--nav-text);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
     cursor: pointer;
-    font-size: inherit;     /* 文字サイズを継承 */
-    line-height: 1;         /* 行の高さを詰める */
-    transition: background-color 0.2s ease, border-color 0.2s ease;
+    transition: background-color 0.15s ease;
 }
 .dark .lang-switcher__button {
-    background-color: #222;
-    border-color: #181818;
+    background-color: rgba(255, 255, 255, .08);
 }
-.lang-switcher__button:hover {
-    background-color: #f8f8f8; /* ホバー時背景 */
-    border-color: #bbb;
+.lang-switcher__button:hover,
+.lang-switcher.is-open .lang-switcher__button {
+    background-color: rgba(0, 0, 0, .09);
 }
-.dark .lang-switcher__button:hover {
-    background-color: #252525;
-    border-color: #1a1a1a;
+.dark .lang-switcher__button:hover,
+.dark .lang-switcher.is-open .lang-switcher__button {
+    background-color: rgba(255, 255, 255, .13);
 }
 
 .lang-switcher__icon {
-    height: 20px; /* アイコンサイズ */
-    width: auto;
-    margin-right: 6px; /* アイコンと矢印の間のスペース */
-    display: block; /* 画像下の隙間削除 */
+    width: 16px;
+    height: 16px;
+    display: block;
 }
 
 .lang-switcher__arrow {
-    font-size: 10px; /* 下向き三角のサイズ */
-    color: #555;    /* 矢印の色 */
+    width: 12px;
+    height: 12px;
+    display: block;
+    color: var(--nav-sub);
+    transition: transform .2s ease;
+}
+.lang-switcher.is-open .lang-switcher__arrow {
+    transform: rotate(180deg);
 }
 
 /* ドロップダウンメニュー */
 .lang-switcher__menu {
     display: none; /* デフォルト非表示 */
     position: absolute;
-    top: calc(100% + 4px); /* ボタンの下、4px離す */
+    top: calc(100% + 6px); /* ボタンの下、6px離す */
     right: 0; /* 右端に合わせる */
     background-color: #fff;
-    border: 1px solid #ccc;
+    border: 1px solid rgba(0, 0, 0, .08);
     border-radius: 12px;
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    box-shadow: 0 10px 28px -8px rgba(0, 0, 0, .22);
     list-style: none;
     margin: 0;
     padding: 0;
@@ -293,8 +387,8 @@
     overflow: hidden;
 }
 .dark .lang-switcher__menu {
-    background-color: #222;
-    border-color: #181818;
+    background-color: #2a2a2c;
+    border-color: rgba(255, 255, 255, .08);
 }
 
 /* JavaScriptで is-open クラスが付いたらメニューを表示 */
@@ -354,71 +448,63 @@
     border-radius: 4px;
 }
 
-/* --- モバイル用フッター (下部タブバー) --- */
+/* =============================================== */
+/* スマホの下のタブバー                              */
+/* =============================================== */
 .footer-mobile-nav {
-    /* モバイル表示時に画面下部に固定されるタブバー */
     position: fixed;
     bottom: 0;
     left: 0;
     width: 100%;
-    background-color: #eee; /* 背景色 */
+    box-sizing: border-box;
+    height: calc(var(--nav-bar-h) + env(safe-area-inset-bottom));
+    padding: 0 4px env(safe-area-inset-bottom);
+    background: var(--nav-glass);
+    -webkit-backdrop-filter: var(--nav-blur);
+    backdrop-filter: var(--nav-blur);
+    box-shadow: inset 0 .5px 0 var(--nav-rim);
     z-index: 1000;
     display: flex; /* タブアイテムを横並びにする（デフォルトで表示） */
-    /* box-shadow: 0 -2px 4px rgba(0, 0, 0, 0.1); /* 必要なら影 */
-    height: calc(85px + env(safe-area-inset-bottom));
     /* iOS が visual viewport をずらしても、見た目上は画面下端に留め置く */
     transform: translate3d(0, var(--vv-offset-top, 0px), 0);
 }
-.dark .footer-mobile-nav {
-    background-color: #333;
-}
 
 .footer-mobile-nav__item {
-    /* 各タブアイテム */
-    flex-grow: 1; /* 幅を均等に分割 */
-    flex-basis: 0;
+    position: relative;
+    z-index: 0;
+    flex: 1 1 0; /* 幅を均等に分割 */
+    min-width: 0;
     display: flex;
     flex-direction: column; /* アイコンとテキストを縦積み */
-    align-items: center; /* 水平方向中央揃え */
-    justify-content: center; /* 垂直方向中央揃え */
-    padding: 9.5px 0 calc(14.5px + env(safe-area-inset-bottom)) 0; /* 上下パディング */
-    color: #333; /* 通常時の文字色 */
-    background-color: transparent;
-    transition: background-color 0.2s ease, color 0.2s ease;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 0 2px;
+    color: var(--nav-sub);
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: color 0.2s ease;
 }
-.dark .footer-mobile-nav__item {
-    color: #fff;
+.footer-mobile-nav__item::before {
+    inset: 6px 3px;
 }
-
-.footer-mobile-nav__icon {
-    height: 40px; /* タブアイコンの高さ */
-    width: auto;
-    margin-bottom: 5px; /* アイコンとテキストの隙間 */
+.footer-mobile-nav__item .nav-icon-wrapper {
+    width: 26px;
+    height: 26px;
 }
-.footer-mobile-nav .nav-icon-wrapper {
-    margin-bottom: 5px; /* バッジ付きアイコンでもテキストとの隙間を維持 */
-}
-.footer-mobile-nav .nav-icon-wrapper .footer-mobile-nav__icon {
-    margin-bottom: 0;
+.footer-mobile-nav__item--active {
+    color: var(--tab-c);
 }
 
 .footer-mobile-nav__text {
-    font-size: 14px; /* タブテキストのサイズ */
-    font-weight: bold;
-    line-height: 1.2;
+    max-width: 100%;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.15;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
-
-/* --- アクティブなタブ --- */
-.footer-mobile-nav__item--active {
-    background-color: #333; /* アクティブ時の背景色 */
-    color: #fff; /* アクティブ時の文字色 */
-}
-.dark .footer-mobile-nav__item--active {
-    background-color: #fcfcfc;
-    color: #111;
-}
-/* アイコンの色も変える場合 (SVGやアイコンフォント向け) */
-/* .footer-mobile-nav__item--active .footer-mobile-nav__icon { filter: brightness(0) invert(1); } */
 
 
 /* =============================================== */
@@ -431,7 +517,7 @@
 body {
     /* JSから設定されるCSS変数を定義（デフォルトは0px） */
     --banner-ad-height: 0px;
-    --bottom-nav-height: 85px; /* モバイルでのデフォルトのタブバーの高さを設定 */
+    --bottom-nav-height: var(--nav-bar-h); /* 下のタブバーの高さ（PC では 0） */
 }
 
 /* 広告表示時は固定値の高さを割り当てる */
@@ -452,7 +538,6 @@ body.has-top-banner {
 }
 
 body {
-
     padding-bottom: calc(var(--bottom-nav-height) + var(--banner-ad-height) + env(safe-area-inset-bottom)); /* モバイル用フッターの高さ分を確保 */
     transition: padding-bottom 0.3s ease; /* transitionを追加して、広告表示時のレイアウト変更を滑らかにする */
 }
@@ -461,18 +546,17 @@ body {
 @media (min-width: 840px) {
     .header-pc {
         display: block; /* PCヘッダーを表示 */
-        /* もし header-pc__container が flex を使うなら display: flex; でも良い */
     }
     .footer-mobile-nav {
         display: none; /* モバイル用フッターを非表示 */
     }
     body {
-        padding-top: calc(40px + env(safe-area-inset-top)); /* PCヘッダーの高さ分を確保 */
+        padding-top: calc(var(--nav-head-h) + env(safe-area-inset-top)); /* PCヘッダーの高さ分を確保 */
         --bottom-nav-height: 0px;
         padding-bottom: var(--banner-ad-height);
     }
     .main-content {
-        min-height: calc(100dvh - (40px + env(safe-area-inset-top))); /* フッターのみ考慮 */
+        min-height: calc(100dvh - (var(--nav-head-h) + env(safe-area-inset-top))); /* フッターのみ考慮 */
     }
 }
 
@@ -482,31 +566,25 @@ body {
     }
 }
 
-/* 小さいスマホ (例: 539px以下) 用の微調整 */
+/* 小さいスマホ (539px以下) */
 @media (max-width: 539px) {
-    .footer-mobile-nav {
-        height: calc(73px + env(safe-area-inset-bottom));
-    }
-    .footer-mobile-nav__item {
-        padding-top: 9.5px;
-        padding-bottom: calc(9.5px + env(safe-area-inset-bottom)); /* パディングを詰める */
-    }
-    .footer-mobile-nav__icon {
-        height: 35px; /* アイコンを少し小さく */
+    .footer-mobile-nav__item .nav-icon-wrapper {
+        width: 25px;
+        height: 25px;
     }
     .footer-mobile-nav__text {
-        font-size: 12px; /* テキストを少し小さく */
+        font-size: 10.5px;
     }
-    body {
-        --bottom-nav-height: 73px;
-        padding-bottom: calc(var(--bottom-nav-height) + var(--banner-ad-height) + env(safe-area-inset-bottom));
-    }
-    /* メインコンテンツの最小高さも調整が必要なら */
     .main-content {
-        min-height: calc(100dvh - (73px + env(safe-area-inset-bottom) + env(safe-area-inset-top))); /* フッターのみ考慮 */
+        min-height: calc(100dvh - (var(--nav-bar-h) + env(safe-area-inset-bottom) + env(safe-area-inset-top))); /* フッターのみ考慮 */
     }
 }
 
+@media (prefers-reduced-motion: reduce) {
+    .nav-icon-wrapper,
+    .footer-mobile-nav__item::before,
+    .header-pc__nav-link::before { transition: none; }
+}
 
 /* =============================================== */
 /* フッター                                         */
@@ -669,7 +747,7 @@ body {
 }
 @media (min-width: 840px) {
     .integrity-island {
-        top: calc(40px + env(safe-area-inset-top) + 12px);
+        top: calc(var(--nav-head-h) + env(safe-area-inset-top) + 12px);
     }
 }
 body.integrity-island-visible {
@@ -677,7 +755,7 @@ body.integrity-island-visible {
 }
 @media (min-width: 840px) {
     body.integrity-island-visible {
-        padding-top: calc(40px + env(safe-area-inset-top) + var(--integrity-island-height, 0px) + 24px);
+        padding-top: calc(var(--nav-head-h) + env(safe-area-inset-top) + var(--integrity-island-height, 0px) + 24px);
     }
 }
 

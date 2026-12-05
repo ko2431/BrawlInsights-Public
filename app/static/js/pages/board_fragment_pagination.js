@@ -102,7 +102,8 @@
         document.querySelectorAll('.footer-mobile-nav__item[data-tab-id="board"] .nav-icon-wrapper').forEach((wrapper) => {
             upsertBadgeElement(wrapper, 'nav-tab-badge', shouldShow, text);
         });
-        document.querySelectorAll('.header-pc__nav-link[data-tab-id="board"] .nav-icon-wrapper').forEach((wrapper) => {
+        // PC のヘッダーはバッジを文字の後ろに並べる
+        document.querySelectorAll('.header-pc__nav-link[data-tab-id="board"] .header-pc__nav-badges').forEach((wrapper) => {
             upsertBadgeElement(wrapper, 'nav-tab-badge nav-tab-badge--pc', shouldShow, text);
         });
     }
