@@ -9,6 +9,7 @@ from app.core.logging_config import add_log_info
 from app.db.db import get_shared_db, run_quick_db_lookup # DB接続
 from app.services.brawl_service import get_club, get_club_header_from_db, search_clubs # クラブデータ取得関数
 from app.services.user_service import User
+from app.services import stats_collector
 from app.utils.utils import format_tag, confirm_tag, get_icon_path # タグ整形・確認関数
 from app.exceptions.custom_exceptions import BrawlStarsAPIError, DataBaseError # カスタム例外
 from app.core.templating import templates
@@ -179,6 +180,8 @@ async def get_club_search_fragment(
             page=page,
             per_page=per_page
         )
+        if page == 1:  # 管理者向け統計（A4）
+            stats_collector.incr("search.count", kind="club", opt="normal", result="zero" if not total_clubs else "hit")
 
         total_pages = math.ceil(total_clubs / per_page) if total_clubs > 0 else 1
         current_page = min(page, total_pages) if total_pages > 0 else 1

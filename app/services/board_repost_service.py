@@ -5,6 +5,7 @@ import asyncpg
 
 from app.core.cache import delete_cache, set_cache
 from app.core.logger import logger
+from app.services import stats_collector
 from app.exceptions.custom_exceptions import DataBaseError
 from app.services.board_service import GENERAL_POSTS_CACHE_VERSION_KEY, GENERAL_POSTS_CACHE_VERSION_TTL_SECONDS
 from app.services.user_service import User, try_claim_tutorial_mission
@@ -231,6 +232,7 @@ async def repost_general_post(
         except asyncpg.PostgresError as e:
             raise DataBaseError(e) from e
 
+    stats_collector.record_currency("out", "board_repost", tokens=GENERAL_POST_REPOST_COST)
     user.tokens = tokens_after
     await delete_cache(f"user:{user.id}")
     await delete_cache(f"user_include_invalid:{user.id}")

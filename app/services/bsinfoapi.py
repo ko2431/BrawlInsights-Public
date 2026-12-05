@@ -1,5 +1,6 @@
 import asyncio
 import re
+import time
 import httpx
 from collections.abc import Awaitable, Callable
 from typing import Any
@@ -8,6 +9,7 @@ import asyncpg
 
 from app.core.cache import delete_cache, get_cache, set_cache
 from app.core.logger import logger
+from app.services.stats_collector import record_api_call
 from app.utils.utils import format_skin_name_en
 
 
@@ -41,8 +43,10 @@ class ApiClient:
         timeout: float | None = None,
     ) -> dict | list | None:
         """Send GET request and return JSON response."""
+        started = time.perf_counter()
         try:
             response = await self._client.get(endpoint, params=params, timeout=timeout)
+            record_api_call("bsinfo", endpoint, response.status_code, time.perf_counter() - started)
             response.raise_for_status()
             return response.json()
         except httpx.HTTPStatusError as e:
@@ -53,6 +57,10 @@ class ApiClient:
             )
             return None
         except httpx.RequestError as e:
+            record_api_call(
+                "bsinfo", endpoint, None, time.perf_counter() - started,
+                failure="timeout" if isinstance(e, httpx.TimeoutException) else "error",
+            )
             logger.warning(f"BSInfo request error: {e.request.url} - {e}")
             return None
 

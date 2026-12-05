@@ -13,7 +13,7 @@ from app.services.brawl_service import (
     get_player_name, get_player_icon_from_db, get_player, get_player_from_db, check_verify
 )
 from app.utils.utils import format_tag, confirm_tag
-from app.services import player_verification_service
+from app.services import player_verification_service, stats_collector
 from app.db.db import get_shared_db
 from app.core.logger import logger
 from app.exceptions.custom_exceptions import DataBaseError, BrawlStarsAPIError

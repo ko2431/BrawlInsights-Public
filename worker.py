@@ -48,6 +48,8 @@ async def cleanup_resources():
     logger.info("リソースの解放処理を開始します...")
     await shutdown_scheduler()
     # [この部分は公開用リポジトリでは非公開にされています]
+    from app.services.stats_collector import stop_stats_flusher
+    await stop_stats_flusher()  # 残っている統計のカウンターを送る（Redis を閉じる前に）
     await close_redis()
     await close_db_connection()
     try:
@@ -160,6 +162,10 @@ async def main():
     await connect_to_db(max_size=15)
     await connect_redis()
     # [この部分は公開用リポジトリでは非公開にされています]
+
+    # 管理者向け統計のカウンターを60秒ごとに Redis へ送る
+    from app.services.stats_collector import start_stats_flusher
+    await start_stats_flusher()
 
     await interrupt_all_running_for_startup()
     await start_scheduler()

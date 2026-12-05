@@ -22,7 +22,7 @@ from app.services.brawl_service import get_player, get_player_from_db, get_playe
 from app.services.map_mode_catalog import get_map_by_id, mode_sort_key, resolve_map_filter_label, resolve_mode_filter_label
 from app.services.battle_result_view import attach_battle_results
 from app.services.battle_history import NEW_PLAYER_NOTICE_MAX, RANKED_RANK_MIN_SCORES, build_stats, count_saved_battles, scan_battles
-from app.services import battle_analysis
+from app.services import battle_analysis, stats_collector
 from app.services.rating_service import build_player_rating_data
 from app.core.cache import get_cache, get_redis, set_cache
 from app.services.user_service import User, _current_token_claim_date, try_claim_tutorial_mission
@@ -922,6 +922,11 @@ async def get_player_search_fragment(
         )
         for player in players_on_page:
             player["icon_path"] = "/" + get_icon_path(player["icon_id"])
+        if page == 1:  # 管理者向け統計（A4）。2ページ目以降は同じ検索なので数えない
+            stats_collector.incr(
+                "search.count", kind="player", opt="exact" if exact_on else "old" if old_on else "normal",
+                result="zero" if not total_players else "hit",
+            )
 
         total_pages = math.ceil(total_players / per_page) if total_players > 0 else 1
         current_page = min(page, total_pages) if total_pages > 0 else 1
@@ -940,6 +945,7 @@ async def get_player_search_fragment(
 
     except TimeoutError:
         elapsed = time.perf_counter() - search_started
+        stats_collector.incr("search.count", kind="player", opt="exact" if exact_on else "old" if old_on else "normal", result="timeout")
         logger.warning(
             f"Player search timed out for query '{query}' "
             f"(exact={exact_on}, old={old_on}, page={page}, len={len(query)}, elapsed={elapsed:.2f}s)"
@@ -1037,12 +1043,12 @@ def _choose_extension_payment(current_user: User, pay: Any, token_cost: int, eli
     return (False, None) if current_user.tokens >= token_cost else (None, no_token)
 
 
-async def _spend_for_extension(current_user: User, db: asyncpg.Connection, use_elixir: bool, token_cost: int, elixir_cost: int) -> None:
-    """延長の代金を払う。足りなければ ValueError(トランザクションごと取り消す)。"""
+async def _spend_for_extension(current_user: User, db: asyncpg.Connection, use_elixir: bool, token_cost: int, elixir_cost: int, *, reason: str) -> None:
+    """延長の代金を払う。足りなければ ValueError(トランザクションごと取り消す)。reason は統計の台帳の理由（auto_track・battle_log_retention）。"""
     if use_elixir:
-        if not await current_user.spend_elixirs(db, elixir_cost):
+        if not await current_user.spend_elixirs(db, elixir_cost, reason=reason):
             raise ValueError("エリクサー不足により処理を中断しました。")
-    elif not await current_user.spend_tokens(db, token_cost):
+    elif not await current_user.spend_tokens(db, token_cost, reason=reason):
         raise ValueError("トークン不足により処理を中断しました。")
 
 
@@ -1101,7 +1107,7 @@ async def _extend_player_tracking(
             row = await db.fetchrow("SELECT auto_track_expiration FROM players WHERE tag = $1 FOR UPDATE", formatted_tag)
             if days > tracking_max_days(_seconds_until(row["auto_track_expiration"] if row else None)):
                 raise _ExtensionLimitError()
-            await _spend_for_extension(current_user, db, use_elixir, token_cost, elixir_cost)
+            await _spend_for_extension(current_user, db, use_elixir, token_cost, elixir_cost, reason="auto_track")
             await add_auto_tracking_time(player, days * 24, keep_cache=True)
     except _ExtensionLimitError:
         message = (f"残り時間が上限（{TRACKING_MAX_DAYS}日）を超えるため、延長できません。" if lang == "ja"
@@ -1223,7 +1229,7 @@ async def extend_player_retention(
             current = row["battle_log_retention_months"] if row and row["battle_log_retention_months"] is not None else settings.DEFAULT_BATTLE_LOG_RETENTION_MONTHS
             if current + months > RETENTION_MAX_MONTHS:
                 raise _ExtensionLimitError()
-            await _spend_for_extension(current_user, db, use_elixir, token_cost, elixir_cost)
+            await _spend_for_extension(current_user, db, use_elixir, token_cost, elixir_cost, reason="battle_log_retention")
             new_months = current + months
             await extend_battle_log_retention(db=db, tag=formatted_tag, new_months=new_months)
     except _ExtensionLimitError:

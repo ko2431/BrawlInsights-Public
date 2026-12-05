@@ -27,7 +27,7 @@ from app.core.logger import logger
 from app.core.templating import censor_filter
 from app.db.db import get_db_connection_for_bg_task
 from app.services import push_rules as rules
-from app.services import push_service
+from app.services import push_service, stats_collector
 from app.services.push_service import warn
 
 BATCH_SIZE = 200
@@ -498,6 +498,12 @@ class Sender:
         await self.client.aclose()
 
     async def deliver(self, device, push: rules.Push, badge: int | None) -> str:
+        result = await self._deliver(device, push, badge)
+        # 管理者向け統計（F3）。種類（kind）・プラットフォーム・結果で数える
+        stats_collector.incr("push.send", kind=push.kind or "other", platform=device["platform"], result=result)
+        return result
+
+    async def _deliver(self, device, push: rules.Push, badge: int | None) -> str:
         if device["platform"] == "web":
             if self.web is None:
                 return ERROR

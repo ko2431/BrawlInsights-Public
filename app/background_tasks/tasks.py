@@ -16,7 +16,8 @@ from app.services.brawl_service import Brawler, get_available_brawlers, record_p
 # [この部分は公開用リポジトリでは非公開にされています]
 from app.services.map_mode_catalog import fill_slugs_from_legacy_modes, sync_maps_and_modes_from_bsinfo
 # [この部分は公開用リポジトリでは非公開にされています]
-from app.services.user_service import record_usage_stats
+from app.services.user_service import record_usage_stats, USER_ACTIVITY_KEY
+from app.services import stats_collector
 from app.services.profile_image_renderer import PROFILE_IMAGE_OUTPUT_DIR
 from app.services.rating_service import (
     RATING_CACHE_PREFIX,
@@ -105,18 +106,79 @@ async def update_prestige_borders_task(db: asyncpg.Connection) -> None:
         raise
         
 
+# ユーザーの閲覧を Redis にためるキー（User.record_view_in_redis が書く）
+USER_PV_COUNTS_KEY = "user:pv_counts"
+USER_LAST_VIEWED_KEY = "user:last_viewed"
+USER_VIEW_PENDING_KEY = "user:view_batches"  # 取り分けて、まだ DB に書き終えていないまとまり
+_VIEW_SYNC_CHUNK = 2000
+_ACTIVITY_DAYS_TO_CLAIM = 3  # 今日・昨日・一昨日（JST）の日ごとの閲覧を取り分ける（worker が少し止まっていても拾えるように）
+# user_activity_daily.platforms のビット
+PLATFORM_BITS = {"web": 1, "ios": 2, "android": 4, "app": 8}
+_JST = datetime.timezone(datetime.timedelta(hours=9))
+
+
+def _decode_hash(raw: dict) -> dict[str, str]:
+    return {
+        (k.decode("utf-8") if isinstance(k, bytes) else str(k)): (v.decode("utf-8") if isinstance(v, bytes) else str(v))
+        for k, v in (raw or {}).items()
+    }
+
+
+def _parse_view_batch(data: dict[str, dict]) -> tuple[list[int], list[int], list[datetime.datetime | None], dict[tuple[datetime.date, int], list[int]]]:
+    """取り分けたまとまりを、users の更新（ID・PV・最終閲覧日時）と、日ごとの利用（(日, ID) → [PV, 端末のビット]）に分ける。"""
+    pv_counts: dict[int, int] = {}
+    for key, value in _decode_hash(data.get(USER_PV_COUNTS_KEY, {})).items():
+        try:
+            pv_counts[int(key)] = int(value)
+        except ValueError:
+            continue
+    last_viewed: dict[int, datetime.datetime | None] = {}
+    for key, value in _decode_hash(data.get(USER_LAST_VIEWED_KEY, {})).items():
+        try:
+            last_viewed[int(key)] = parse_utc_datetime(value)
+        except ValueError:
+            continue
+    user_ids = sorted(set(pv_counts) | set(last_viewed))
+    activity: dict[tuple[datetime.date, int], list[int]] = {}
+    prefix = USER_ACTIVITY_KEY.format("")
+    for key, raw in data.items():
+        if not key.startswith(prefix):
+            continue
+        try:
+            day = datetime.datetime.strptime(key[len(prefix):], "%Y%m%d").date()
+        except ValueError:
+            continue
+        for field, value in _decode_hash(raw).items():
+            user_part, _, platform = field.partition(":")
+            try:
+                user_id, pv = int(user_part), int(value)
+            except ValueError:
+                continue
+            entry = activity.setdefault((day, user_id), [0, 0])
+            entry[0] += pv
+            entry[1] |= PLATFORM_BITS.get(platform, 0)
+    return (
+        user_ids,
+        [pv_counts.get(uid, 0) for uid in user_ids],
+        [last_viewed.get(uid) for uid in user_ids],
+        activity,
+    )
+
+
 async def sync_user_view_data_from_redis(db: asyncpg.Connection) -> None:
     """
-    Redisに蓄積されたユーザーのPVカウントと最終閲覧日時をDBに同期するタスク。
+    Redisに蓄積されたユーザーのPVカウントと最終閲覧日時をDBに同期するタスク（5分ごと）。
+    あわせて、日ごと（JST）に来たユーザーを user_activity_daily に足す（管理者向け統計の DAU・継続率の元）。
+
+    Redis のキーは名前を付けて取り分け（その後の閲覧は新しいキーにたまる）、DB に書き終えてから消す。
+    DB への書き込みは1つのトランザクションで、stats_batches にまとまりの名前も記録するので、
+    途中で止まったり失敗したりしても、次の回に続きから・二重に足さずに書ける。
     """
     logger.debug("Redisからのユーザー閲覧データ同期タスクを開始します。")
     redis_client = get_redis()
     if not redis_client:
         logger.error("Redis接続が利用できないため、ユーザー閲覧データの同期をスキップします。")
         return
-
-    pv_counts_key = "user:pv_counts"
-    last_viewed_key = "user:last_viewed"
 
     try:
         # [この部分は公開用リポジトリでは非公開にされています]

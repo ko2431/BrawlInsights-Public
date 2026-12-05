@@ -2626,7 +2626,7 @@ async def create_profile_image_job_api(
 
         async with db.transaction():
             if consume_ticket and current_user:
-                spent = await current_user.spend_tickets(db, 1)
+                spent = await current_user.spend_tickets(db, 1, reason="profile_image")
                 if not spent:
                     return JSONResponse(
                         {"success": False, "message": _get_profile_image_error_message(lang, "not_enough_tickets")},

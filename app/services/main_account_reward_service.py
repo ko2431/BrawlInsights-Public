@@ -17,5 +17,6 @@ import asyncpg
 from app.core.cache import delete_cache
 from app.core.logger import logger
 from app.exceptions.custom_exceptions import DataBaseError
+from app.services import stats_collector
 
 # [この部分は公開用リポジトリでは非公開にされています]

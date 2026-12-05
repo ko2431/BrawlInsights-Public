@@ -32,6 +32,7 @@ from app.routers import player, club, auth, account, stats, tools, boards, help,
 # [この部分は公開用リポジトリでは非公開にされています]
 # [この部分は公開用リポジトリでは非公開にされています]
 from app.core.page_integrity import integrity_router, IntegrityGateMiddleware
+from app.core.stats_middleware import StatsMiddleware
 from app.core.templating import templates
 from app.services.user_service import User, get_user
 from app.services import announcement_service
@@ -39,6 +40,7 @@ from app.services import home_lists
 from app.services.special_reward_link_service import get_public_home_banners
 from app.services import main_account_reward_service
 from app.services import reaction_rules, push_service
+from app.services import stats_collector
 from app.services.brawl_service import get_player_name, get_player_icon_from_db, get_player_summaries_from_db, get_club_name, get_club_badge_id_from_db, get_released_brawler_ids
 from app.services.notification_service import empty_board_notification_context, get_board_notification_context
 # [この部分は公開用リポジトリでは非公開にされています]
@@ -94,6 +96,9 @@ async def lifespan(app: FastAPI):
     #-    logger.error(f"バックグラウンドタスクスケジューラーの開始に失敗しました: {e}", exc_info=True)
     #-    raise RuntimeError("バックグラウンドタスクスケジューラーの開始に失敗しました") from e
 
+    # 管理者向け統計のカウンターを60秒ごとに Redis へ送る（docs/plans/admin_stats_plan_2026-12-06.md 10.2）
+    await stats_collector.start_stats_flusher()
+
     logger.info("Brawl Insights が起動しました (lifespan)。")
     #* ---
     yield
@@ -121,6 +126,7 @@ async def lifespan(app: FastAPI):
     #-        logger.error(f"バックグラウンドタスクのシャットダウン中に予期せぬエラーが発生しました: {e}", exc_info=True)
 
     # [この部分は公開用リポジトリでは非公開にされています]
+    await stats_collector.stop_stats_flusher() # 残っている統計のカウンターを送る（Redis を閉じる前に）
     await close_redis() # Redis接続プールを閉じる
     await close_db_connection() # DBコネクションプールを閉じる
     try:
@@ -776,7 +782,7 @@ class UserToStateMiddleware(BaseHTTPMiddleware):
                             limit=1,
                             daily=True,
                             user_id=current_user_for_state.id,
-                            grant=lambda: current_user_for_state.claim_tokens(db=db_conn, claimed=5),
+                            grant=lambda: current_user_for_state.claim_tokens(db=db_conn, claimed=5, reason="daily_login"),
                         )
                         if claim_status == main_account_reward_service.CLAIM_SUCCESS:
                             logger.debug(f"ユーザー '{current_user_for_state.name}' にデイリー初回アクセストークンを5付与しました。")
@@ -800,7 +806,7 @@ class UserToStateMiddleware(BaseHTTPMiddleware):
 
             # PVカウントと最終閲覧日時更新 ---
             try:
-                await current_user_for_state.record_view_in_redis()
+                await current_user_for_state.record_view_in_redis(platform=getattr(request.state, "platform", "web"))
             except Exception as e:
                 _log_middleware_exception(
                     f"ミドルウェアでのPVカウント記録中にエラー (User: {current_user_for_state.name})",
@@ -857,6 +863,9 @@ app.add_middleware(
     max_age= 365 * 24 * 60 * 60,  # セッションの有効期限 (秒単位。開発環境ではセッション切れ確認のため短めに設定することもある)
     https_only=settings.SESSION_HTTPS_ONLY
 )
+# 管理者向け統計のリクエストの計測。いちばん外側に置き、ログインユーザーの取得・通知・デイリー報酬などの待ち時間も応答時間に含める。
+# platform・current_user・ルート名は、内側のミドルウェアとルーターが同じ scope に入れたものを、処理の後に読む
+app.add_middleware(StatsMiddleware)
 
 
 #* /---*---*---*---*---*---*---*---*/

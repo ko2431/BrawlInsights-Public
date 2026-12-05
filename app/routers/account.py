@@ -14,6 +14,7 @@ from app.services.brawl_service import get_player_name, get_player, check_verify
 from app.services.user_service import SUB_ACCOUNTS_MAX_LIMIT, SUB_ACCOUNT_EXPAND_COST, User, get_user, is_user_name_used, verify_password, get_all_secret_questions, get_gift_code, has_user_used_gift_code, reset_user_blocks_by_blocker, get_user_block_list, get_ticket_sell_options, get_elixir_sell_options, TICKET_SELL_TOKEN_RATE, ELIXIR_SELL_DIVISOR, TUTORIAL_MISSIONS, TUTORIAL_MISSION_KEYS, TUTORIAL_MISSION_REWARD, tutorial_mission_token_total, try_claim_tutorial_mission, APP_LOGIN_MISSION_REWARD
 # [この部分は公開用リポジトリでは非公開にされています]
 from app.services import main_account_reward_service
+from app.services import stats_collector
 from app.services import player_verification_service
 from app.services.board_service import get_today_post_count_by_user
 from app.services.notification_service import get_notification_settings, update_notification_setting
@@ -1162,7 +1163,7 @@ async def claim_rewarded_token_process(
             limit=5,
             daily=True,
             user_id=current_user.id,
-            grant=lambda: current_user.claim_tokens(db, claimed=15, daily_limit=5),
+            grant=lambda: current_user.claim_tokens(db, claimed=15, daily_limit=5, reason="ad_reward"),
         )
 
         if claim_status == main_account_reward_service.CLAIM_MAIN_ACCOUNT_LIMIT:
@@ -1217,7 +1218,7 @@ async def claim_rewarded_ticket_process(
             limit=1,
             daily=True,
             user_id=current_user.id,
-            grant=lambda: current_user.claim_tickets(db, claimed=2, daily_limit=1),
+            grant=lambda: current_user.claim_tickets(db, claimed=2, daily_limit=1, reason="ad_reward"),
         )
 
         if claim_status == main_account_reward_service.CLAIM_MAIN_ACCOUNT_LIMIT:
@@ -1337,6 +1338,8 @@ async def purchase_ticket_pack_process(
     await delete_cache(f"user:{current_user.id}")
     await delete_cache(f"user_include_invalid:{current_user.id}")
 
+    stats_collector.record_currency("out", "ticket_pack", tokens=payload.token_cost)
+    stats_collector.record_currency("in", "ticket_pack", tickets=payload.ticket_count)
     logger.info(
         f"{current_user.name} (ID: {current_user.id}) が {payload.token_cost}トークンでチケット{payload.ticket_count}枚を購入しました。"
     )

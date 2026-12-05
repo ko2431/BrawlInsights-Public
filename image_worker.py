@@ -26,6 +26,8 @@ def handle_shutdown_signal(sig, frame):
 async def cleanup_resources():
     logger.info("画像生成ワーカーのリソース解放処理を開始します...")
     # [この部分は公開用リポジトリでは非公開にされています]
+    from app.services.stats_collector import stop_stats_flusher
+    await stop_stats_flusher()  # 残っている統計のカウンターを送る（Redis を閉じる前に）
     await close_redis()
     await close_db_connection()
     logger.info("画像生成ワーカーのリソースを正常に解放しました。")
@@ -72,6 +74,10 @@ async def main():
     await connect_to_db(min_size=1, max_size=3)
     await connect_redis()
     # [この部分は公開用リポジトリでは非公開にされています]
+
+    # 管理者向け統計のカウンターを60秒ごとに Redis へ送る
+    from app.services.stats_collector import start_stats_flusher
+    await start_stats_flusher()
 
     image_task = asyncio.create_task(image_generation_task_loop(), name="ImageGenerationLoop")
     running_tasks.add(image_task)

@@ -17,5 +17,6 @@ import asyncpg
 
 from app.core.logger import logger
 from app.services import giveaway_service as gs
+from app.services import stats_collector
 
 # [この部分は公開用リポジトリでは非公開にされています]

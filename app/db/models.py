@@ -1336,6 +1336,106 @@ class UsageStats(Base):
     reactions = Column(Integer, nullable=False, server_default='0')
 
 
+class StatsDaily(Base):
+    """
+    管理者向け統計の日ごとの値（docs/plans/admin_stats_plan_2026-12-06.md 6.1・10.1）。
+    1行に1つの数字を持つ縦に長い形。指標の意味は app/services/stats_registry.py（段階3）に置く。
+    date は JST の日。dims は内訳を「key=value」をキーの名前順に「;」でつないだ文字列（内訳なしは ''）。
+    source はデータの出どころ（live: 毎日・毎時の集計 / db: DBからの遡り / log: アクセスログからの遡り / estimate: 推計）。
+    """
+    __tablename__ = 'stats_daily'
+
+    date = Column(Date, nullable=False)
+    metric = Column(Text, nullable=False)
+    dims = Column(Text, nullable=False, server_default='')
+    value = Column(Float, nullable=False)
+    source = Column(Text, nullable=False, server_default='live')
+    updated_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+    __table_args__ = (
+        PrimaryKeyConstraint('date', 'metric', 'dims', name='pk_stats_daily'),
+        Index('ix_stats_daily_metric_date', 'metric', 'date'),
+    )
+
+
+class StatsHourly(Base):
+    """
+    管理者向け統計の1時間ごとの値（10.1）。hour は UTC の時刻（その1時間の始まり）。90日を過ぎた行は worker が消す。
+    """
+    __tablename__ = 'stats_hourly'
+
+    hour = Column(DateTime(timezone=True), nullable=False)
+    metric = Column(Text, nullable=False)
+    dims = Column(Text, nullable=False, server_default='')
+    value = Column(Float, nullable=False)
+
+    __table_args__ = (
+        PrimaryKeyConstraint('hour', 'metric', 'dims', name='pk_stats_hourly'),
+        Index('ix_stats_hourly_metric_hour', 'metric', 'hour'),
+    )
+
+
+class StatsAnnotation(Base):
+    """
+    統計の注釈（いつ何があったか。デプロイ・リリース・企画・障害など。6.4・10.5）。
+    ref は自動で足すものの重複を防ぐキー（例: deploy:<コミット>、version:15.4.30）。手で足すものは NULL でよい。
+    """
+    __tablename__ = 'stats_annotations'
+
+    id = Column(Integer, primary_key=True)
+    start_at = Column(DateTime(timezone=True), nullable=False)
+    end_at = Column(DateTime(timezone=True), nullable=True)
+    kind = Column(Text, nullable=False)  # deploy, release, campaign, tournament, game_update, outage, config, notice, other
+    title = Column(Text, nullable=False)
+    detail = Column(Text, nullable=True)
+    source = Column(Text, nullable=False, server_default='manual')  # auto / manual
+    ref = Column(Text, nullable=True, unique=True)
+    # 足した管理者（users.id）。外部キーにすると、表を作るときに users のロックを取るので置かない
+    created_by = Column(Integer, nullable=True)
+    created_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+    __table_args__ = (
+        Index('ix_stats_annotations_start_at', 'start_at'),
+    )
+
+
+class StatsBatch(Base):
+    """
+    Redis から取り分けて DB に書いた「まとまり」の記録（統計の毎時の移し替え・5分ごとの閲覧の同期）。
+    書き込みと同じトランザクションで足し、途中で止まって同じまとまりをもう一度書こうとしたときに二重に足さないようにする。
+    14日を過ぎた行は worker が消す。
+    """
+    __tablename__ = 'stats_batches'
+
+    batch = Column(Text, primary_key=True)
+    kind = Column(Text, nullable=False)  # rollup / user_view
+    processed_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+    __table_args__ = (
+        Index('ix_stats_batches_processed_at', 'processed_at'),
+    )
+
+
+class UserActivityDaily(Base):
+    """
+    ログイン中のユーザーが、その日（JST）にページを開いたかの記録（DAU・継続率の元。6.1・AS11）。
+    5分ごとの user_view_sync が、Redis にたまった閲覧から足す。画面・API には集計だけを出す。
+    platforms はその日に使ったプラットフォームのビット（Web 1・iOS 2・Android 4・アプリ（判定できない端末）8）。
+    書き込みを軽くするため users への外部キーは置かない。
+    """
+    __tablename__ = 'user_activity_daily'
+
+    date = Column(Date, nullable=False)
+    user_id = Column(Integer, nullable=False)
+    pv = Column(Integer, nullable=False, server_default='0')
+    platforms = Column(SmallInteger, nullable=False, server_default='0')
+
+    __table_args__ = (
+        PrimaryKeyConstraint('date', 'user_id', name='pk_user_activity_daily'),
+        Index('ix_user_activity_daily_user_id_date', 'user_id', 'date'),
+    )
+
+
 class Post(Base):
     """
     募集掲示板の投稿を格納するテーブル。

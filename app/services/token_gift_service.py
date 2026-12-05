@@ -5,6 +5,7 @@ import asyncpg
 
 from app.core.cache import delete_cache
 from app.core.logger import logger
+from app.services import stats_collector
 from app.exceptions.custom_exceptions import DataBaseError
 # [この部分は公開用リポジトリでは非公開にされています]
 from app.services.brawl_service import get_player_name
@@ -563,6 +564,9 @@ async def create_token_gift(
     giver.tokens = giver_tokens_after
     await _clear_user_token_caches(giver.id)
     await _clear_user_token_caches(recipient_user_id)
+    # 統計の台帳: 贈った人から手数料こみで減り、受け取った人に amount だけ増える（手数料は消える）
+    stats_collector.record_currency("out", "gift", tokens=total_cost)
+    stats_collector.record_currency("in", "gift", tokens=amount)
     logger.info(
         f"トークン進呈: gift_id={gift_id}, message_id={message_id}, thread={post.id}, "
         f"giver={giver.id} ({giver_tokens_before} -> {giver_tokens_after}), "

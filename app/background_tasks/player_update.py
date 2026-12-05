@@ -23,7 +23,7 @@ from app.core.config import settings
 from app.core.logger import logger
 from app.db.db import get_db_connection_for_bg_task, is_transient_pg_error, log_transient_pg_warning
 from app.exceptions.custom_exceptions import BrawlStarsAPIError, DataBaseError
-from app.services import official_api, player_update_schedule as schedule
+from app.services import official_api, player_update_schedule as schedule, stats_collector
 from app.services.brawl_service import get_player, refresh_player_in_background
 from app.utils.utils import is_expired
 
@@ -55,23 +55,29 @@ class UpdateStats:
 
     def add(self, group: str, seconds: float, result: CheckResult | None = None, *, error: bool = False) -> None:
         g = self._group(group)
-        g["n"] += 1
-        g["seconds"] += seconds
+        dims = f"group={group}"  # 管理者向け統計にも同じ数字を送る（docs/plans/admin_stats_plan_2026-12-06.md D4）
+
+        def count(field: str, value: float = 1) -> None:
+            g[field] += value
+            stats_collector.incr_raw(f"player_update.{field}", dims, value)
+
+        count("n")
+        count("seconds", seconds)
         g["max_seconds"] = max(g["max_seconds"], seconds)
         if error or result is None:
-            g["errors"] += 1
+            count("errors")
             return
         if result.stage is None or result.fetched is None or result.new is None:
-            g["not_fetched"] += 1  # 閲覧の直後でキャッシュを使った（非アクティブ）
+            count("not_fetched")  # 閲覧の直後でキャッシュを使った（非アクティブ）
             return
-        g[f"stage{result.stage}"] += 1
-        g["new_battles"] += result.new
+        count(f"stage{result.stage}")
+        count("new_battles", result.new)
         if result.new == 0:
-            g["new_none"] += 1
+            count("new_none")
         elif result.fetched >= schedule.BATTLELOG_PAGE_SIZE and result.new >= result.fetched:
-            g["new_all"] += 1
+            count("new_all")
         else:
-            g["new_some"] += 1
+            count("new_some")
 
     def lines(self) -> list[str]:
         out = []
@@ -271,6 +277,7 @@ async def _log_stats(stats: UpdateStats, seconds: float) -> None:
     try:
         async with get_db_connection_for_bg_task() as db:
             due = await db.fetchval("SELECT count(*) FROM player_update_schedule WHERE next_update_at <= now()")
+        stats_collector.gauge("player_update.due", due or 0)
         logger.info(f"プレイヤーアップデート: 次の確認の時刻を過ぎている人は {due}人です（自動追跡・アクティブ。level の変わった人を含む）。")
     except Exception as e:
         logger.warning(f"プレイヤーアップデートの待ちの人数を数えられませんでした: {e}")
