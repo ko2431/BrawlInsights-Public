@@ -308,6 +308,8 @@ async def sitemap(request: Request, db: asyncpg.Connection = Depends(get_shared_
         "/ja/stats/skin_ranking", "/en/stats/skin_ranking",
         "/ja/stats/pins_ranking", "/en/stats/pins_ranking",
         "/ja/stats/player_icon_ranking", "/en/stats/player_icon_ranking",
+        "/ja/stats/title_ranking", "/en/stats/title_ranking",
+        "/ja/stats/battle_card_ranking", "/en/stats/battle_card_ranking",
         "/ja/stats/ranking/player", "/en/stats/ranking/player",
         "/ja/stats/ranking/brawler", "/en/stats/ranking/brawler",
         "/ja/stats/ranking/club", "/en/stats/ranking/club",
