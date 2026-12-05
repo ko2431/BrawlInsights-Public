@@ -7,7 +7,7 @@
 
 {% macro hub_card(c) %}
 {%- set ja = lang == "ja" -%}
-<a href="{{ c.href }}" class="hub-card{% if c.slim %} hub-card--slim{% endif %}{% if c.live %} hub-card--live{% endif %}{% if c.badge %} hub-card--has-badge{% endif %}{% if c.external %} hub-card--small{% endif %}{% if c.slim and not c.live and c.lines|length > 1 %} hub-card--narrow{% endif %}" style="{{ c.style }}" data-id="{{ c.id }}"{% if c.external %} target="_blank" rel="noopener"{% endif %}>
+<a href="{{ c.href }}" class="hub-card{% if c.slim %} hub-card--slim{% endif %}{% if c.live %} hub-card--live{% endif %}{% if c.strip %} hub-card--strip{% endif %}{% if c.badge %} hub-card--has-badge{% endif %}{% if c.external %} hub-card--small{% endif %}{% if c.slim and not c.live and c.lines|length > 1 %} hub-card--narrow{% endif %}" style="{{ c.style }}" data-id="{{ c.id }}"{% if c.external %} target="_blank" rel="noopener"{% endif %}>
     <span class="hub-card__icon">{{ c.icon_html|safe }}</span>
     <span class="hub-card__body">
         {% if c.badge or c.unofficial or c.tag %}
@@ -17,8 +17,10 @@
             {% if c.tag %}<span class="hub-card__tag"><span class="hub-fit">{{ c.tag }}</span></span>{% endif %}
         </span>
         {% endif %}
-        {% set lines = c.live_lines if c.live else c.lines %}
-        <span class="hub-card__title hub-card__title--wide">{% for line in lines %}<span class="hub-line"><span class="hub-fit">{{ line }}</span></span>{% endfor %}</span>
+        {% set lines = c.lines %}
+        <span class="hub-card__title hub-card__title--wide{% if c.live %} hub-card__title--plain{% endif %}">{% for line in lines %}<span class="hub-line"><span class="hub-fit">{{ line }}</span></span>{% endfor %}</span>
+        {# ライブ表示のカードは、帯が出ている間だけ帯の分だけ低いタイトル（1行）にする（帯の有無は JS も切り替える） #}
+        {% if c.live %}<span class="hub-card__title hub-card__title--wide hub-card__title--live">{% for line in c.live_lines %}<span class="hub-line"><span class="hub-fit">{{ line }}</span></span>{% endfor %}</span>{% endif %}
         {# スマホ幅の細いカードは1行（今のスリムバナーと同じ） #}
         {% if c.slim and not c.live and lines|length > 1 %}<span class="hub-card__title hub-card__title--narrow"><span class="hub-line"><span class="hub-fit">{{ c.full }}</span></span></span>{% endif %}
     </span>

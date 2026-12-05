@@ -370,6 +370,8 @@ def _card(item: dict[str, Any], ctx: dict[str, Any]) -> dict[str, Any]:
         "badge": badge,
         "badge_label": BADGE_LABELS[badge][0 if ja else 1] if badge else None,
         "live": item["live"],
+        # 帯に出すものがあるか（無ければ帯を隠し、アイコン・タイトルは他のカードと同じ）。表示中に変わったときは JS が切り替える
+        "strip": bool(item["live"] and ctx["strips"].get(item["live"])),
     }
 
 
@@ -392,7 +394,13 @@ def build(request, lang: str, hub: str, *, account_orders: dict | None = None, t
     now = datetime.datetime.now(UTC)
     ja = lang == "ja"
     img = static_images_base(request)
-    ctx = {"request": request, "lang": lang, "img": img, "now": now, "tournament_early": tournament_early}
+    status = (tournament or {}).get("status") or {}
+    strips = {
+        "rotation": bool(rotation and rotation.get("slots")),
+        # js/hub.js の renderTournament と同じ条件（関わっている大会があるか、公開の大会が受付中・開催中）
+        "tournament": status.get("kind") == "mine" or bool(status.get("open") or status.get("live")),
+    }
+    ctx = {"request": request, "lang": lang, "img": img, "now": now, "tournament_early": tournament_early, "strips": strips}
     shown = visible_ids(request, tournament_visible=tournament_visible)
     cards: dict[str, dict[str, Any]] = {}
 

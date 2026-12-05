@@ -364,6 +364,14 @@
                 });
             },
 
+            // ライブ表示のカードの帯の有無（サーバーが最初に付けた hub-card--strip と変わったときだけ、タイトルを測り直す）
+            toggleStrip(strip, on) {
+                const card = strip.closest('.hub-card');
+                if (!card || card.classList.contains('hub-card--strip') === on) return;
+                card.classList.toggle('hub-card--strip', on);
+                requestAnimationFrame(() => this.fitAll());
+            },
+
             // ---- マップ周期: 次の切り替えまでの残り時間 ----
             initRotation() {
                 const rotation = this.data.rotation;
@@ -388,6 +396,7 @@
                         time.dataset.rotationTime = '';
                         time.classList.toggle('is-ticking', next.t - Date.now() < HOUR_MS);
                         strip.replaceChildren(modes, el('span', 'hub-s-text', this.ja ? '次のマップまで：' : 'Next map in:'), time);
+                        this.toggleStrip(strip, true);
                     });
                 };
                 render();
@@ -462,6 +471,7 @@
                         nodes.push(el('span', 'hub-s-dot'), text);
                     }
                     strip.replaceChildren(...nodes);
+                    this.toggleStrip(strip, nodes.length > 0);
                 });
                 // 表示が変わる時刻を過ぎたら取り直す（同時に開いている人が集まらないよう、少しずらす）
                 clearTimeout(this.tnTimer);

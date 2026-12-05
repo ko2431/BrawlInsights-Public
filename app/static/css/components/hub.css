@@ -332,7 +332,30 @@ a.hub-notice__text:hover { text-decoration: underline; }
 }
 
 /* ---- ライブ表示（大会開催ツール・マップ周期）。カードの下の帯 ---- */
-.hub-card--live .hub-card__icon { width: clamp(50px, 16cqi, 66px); height: clamp(50px, 16cqi, 66px); }
+/* 帯が出ている間（hub-card--strip）だけ、アイコンを小さくしタイトルを1行にする。帯に出すものが無いときは他のカードと同じ。
+   アイコンは帯の上の段の高さに合わせ、上下に最低限の余白を残すところまで縮める（隣のカードが低い行でもはみ出さない）。
+   下は帯が続いて広く見えるので、上より少し狭くする */
+.hub-card--live .hub-card__title--live,
+.hub-card--live.hub-card--strip .hub-card__title--plain { display: none; }
+.hub-card--live.hub-card--strip .hub-card__title--live { display: flex; }
+.hub-card--strip .hub-card__icon {
+    --icon-gap: 9px;
+    --icon-gap-bottom: 6px;
+    position: relative;
+    align-self: stretch;
+    width: clamp(50px, 16cqi, 66px);
+    height: auto;
+}
+.hub-card--strip .hub-card__icon > * {
+    position: absolute;
+    top: var(--icon-gap);
+    left: 0;
+    width: 100%;
+    height: calc(100% - var(--icon-gap) - var(--icon-gap-bottom));
+    max-height: clamp(50px, 16cqi, 66px);
+    margin: auto;
+    bottom: var(--icon-gap-bottom);
+}
 .hub-strip {
     grid-area: strip;
     display: flex;
