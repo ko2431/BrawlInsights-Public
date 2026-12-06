@@ -453,9 +453,7 @@
 }
 
 /* 投稿作成モーダル  */
-body.modal-open {
-    overflow: hidden;
-}
+/* 開いている間にスクロールを止めるのは layout.css（html:has(body.modal-open)） */
 
 .post-modal-overlay {
     position: fixed;

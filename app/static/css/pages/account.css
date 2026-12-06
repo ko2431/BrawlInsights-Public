@@ -651,9 +651,7 @@
 
 /* --- 掲示板のブロック一覧モーダル --- */
 /* モーダルの土台は掲示板(boards.css)と同じ。アカウント画面では boards.css を読み込まないため必要な分だけ置く */
-body.modal-open {
-    overflow: hidden;
-}
+/* 開いている間にスクロールを止めるのは layout.css（html:has(body.modal-open)） */
 .post-modal-overlay {
     position: fixed;
     top: 0;

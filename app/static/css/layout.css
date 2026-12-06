@@ -759,8 +759,17 @@ body.integrity-island-visible {
     }
 }
 
-body.modal-open {
+/* モーダルを開いている間は、後ろのページをスクロールさせない。
+   止めるのは html の方にする。body に overflow: hidden を付けると、html に overflow-x がある掲示板のページでは
+   body がスクロールの箱になり、上に貼り付いた行（position: sticky）の基準がずれて消えてしまう。
+   :has が使えない古いブラウザだけ、今までどおり body で止める */
+html:has(body.modal-open) {
     overflow: hidden;
+}
+@supports not selector(:has(*)) {
+    body.modal-open {
+        overflow: hidden;
+    }
 }
 
 .penalty-ack-overlay {
