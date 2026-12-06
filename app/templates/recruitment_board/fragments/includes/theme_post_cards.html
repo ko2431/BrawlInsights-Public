@@ -14,6 +14,7 @@
             {% set search_names_ja = post.brawler_names_ja or [] %}
         {% endif %}
             <div class="post-card-wrapper theme-board-card"
+                 data-board-item="{{ 'm' if is_map_board else 'b' }}{{ post.map_id if is_map_board else post.brawler_id }}"
                  {% if is_map_board %}data-map-id="{{ post.map_id }}"{% else %}data-brawler-id="{{ post.brawler_id }}"{% endif %}
                  data-name-en="{{ search_name_en }}"
                  data-names-ja='{{ search_names_ja | tojson }}'>
@@ -60,7 +61,7 @@
                         <a href="{{ url_for('chat_thread', lang=lang, thread_id=post.id) }}?from=theme" style="display: flex;">
                             <div class="button post-card__chat-button">
                                 <img src="{{ url_for('static', path='/images/ui/comment.png') }}" alt="チャット" class="post-card__link-button-icon">
-                                {{ post.message_count }}
+                                <span class="post-card__chat-count">{{ post.message_count }}</span>
                             </div>
                         </a>
                         {% if current_user %}
@@ -82,8 +83,9 @@
                         {% endif %}
                         {% if current_user %}
                         <a href="{{ url_for('chat_thread', lang=lang, thread_id=post.id) }}?from=theme" style="display: flex; flex: 1;">
-                            <div class="button button--primary post-card__link-button">
-                                {% if lang == "ja" %}チャットに参加{% else %}Join Chat{% endif %}
+                            <div class="button button--primary post-card__link-button board-chatjoin">
+                                <img src="{{ url_for('static', path='/images/ui/comment.png') }}" alt="" class="board-chatjoin__icon">
+                                <span class="board-chatjoin__label">{% if lang == "ja" %}チャットに参加{% else %}Join Chat{% endif %}</span>
                             </div>
                         </a>
                         {% else %}

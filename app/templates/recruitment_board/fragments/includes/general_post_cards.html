@@ -46,7 +46,7 @@
         {# ブロック済みユーザーの投稿はチャットと同様に表示しない #}
         {% if not ((author_user_id and author_user_id in blocked_ids.user_ids) or
                 (author_anonymous_id and author_anonymous_id in blocked_ids.anonymous_ids)) %}
-            <div class="post-card-wrapper">
+            <div class="post-card-wrapper" data-board-item="{{ id }}">
                 <div class="card post-card post-card--general post-card--tinted{% if cat_info.dark %} post-card--brand-dark{% endif %}" style="--board-c1: {{ cat_info.color1 }}; --board-c2: {{ cat_info.color2 }}; --board-d1: {{ board_dark_color(cat_info.color1) }}; --board-d2: {{ board_dark_color(cat_info.color2) }};">
                     {# ヘッダー: カテゴリーアイコン + カテゴリー名 + 経過時間 #}
                     <div class="post-card__header">
@@ -153,7 +153,7 @@
                         <a href="{{ url_for('chat_thread', lang=lang, thread_id=id) }}" style="display: flex;">
                             <div class="button post-card__chat-button">
                                 <img src="{{ url_for('static', path='/images/ui/comment.png') }}" alt="チャット" class="post-card__link-button-icon">
-                                {{ post.data.message_count }}
+                                <span class="post-card__chat-count">{{ post.data.message_count }}</span>
                             </div>
                         </a>
                         {% endif %}
@@ -193,12 +193,14 @@
                         {% if cat in link_categories %}
                             {# X/Discord/YouTube/TikTok → リンクを開くボタン #}
                             {% if post.data.link and (post.is_permitted_to_click_link or is_host) %}
+                            {# カテゴリーのアイコン＋サービス名（ブロスタ情報は任意のリンクなので「リンクを開く」。入りきらなければ「リンク」）。サービスの色で塗る #}
                             <a href="{{ post.data.link }}" target="_blank" rel="noopener noreferrer" style="display: flex; flex: 1;">
-                                <div class="button button--primary post-card__link-button">
-                                    {% if is_host %}
-                                        {% if lang == "ja" %}あなたの投稿です{% else %}Your Post{% endif %}
+                                <div class="button button--primary post-card__link-button board-brand board-brand--{{ 'info' if cat == 'brawl_info' else cat }}">
+                                    <i class="board-brand__icon" aria-hidden="true"></i>
+                                    {% if cat == 'brawl_info' %}
+                                    <span class="board-brand__name" data-full="{% if lang == 'ja' %}リンクを開く{% else %}Open Link{% endif %}" data-short="{% if lang == 'ja' %}リンク{% else %}Link{% endif %}">{% if lang == "ja" %}リンクを開く{% else %}Open Link{% endif %}</span>
                                     {% else %}
-                                        {% if lang == "ja" %}リンクを開く{% else %}Open Link{% endif %}
+                                    <span class="board-brand__name">{{ category_names_en[cat] }}</span>
                                     {% endif %}
                                 </div>
                             </a>
@@ -229,24 +231,27 @@
                             {% else %}
                             {# リンクなし #}
                             <a href="{{ url_for('chat_thread', lang=lang, thread_id=id) }}" style="display: flex; flex: 1;">
-                                <div class="button button--primary post-card__link-button">
-                                    {% if lang == "ja" %}チャットに参加{% else %}Join Chat{% endif %}
+                                <div class="button button--primary post-card__link-button board-chatjoin">
+                                    <img src="{{ url_for('static', path='/images/ui/comment.png') }}" alt="" class="board-chatjoin__icon">
+                                    <span class="board-chatjoin__label">{% if lang == "ja" %}チャットに参加{% else %}Join Chat{% endif %}</span>
                                 </div>
                             </a>
                             {% endif %}
                         {% elif cat == 'tournament' and post.tournament %}
                             {# 大会（リンクあり） → 大会ページを開くボタン（内部リンクなので同じタブで開く） #}
                             <a href="{{ url_for('tournament_detail', lang=lang, public_id=post.tournament.public_id) }}" style="display: flex; flex: 1;">
-                                <div class="button button--primary post-card__link-button">
-                                    {% if lang == "ja" %}大会ページを開く{% else %}Open Tournament{% endif %}
+                                {# 金色・大会のアイコン・右に矢印（board_shell.css）。アイコンの分だけ文言を短くする #}
+                                <div class="button button--primary post-card__link-button board-tour">
+                                    {% if lang == "ja" %}大会ページ{% else %}Tournament{% endif %}
                                 </div>
                             </a>
                         {% else %}
                             {# 雑談/質問/大会（リンクなし）/オフトピック → チャットに参加ボタン #}
                             {% if current_user %}
                             <a href="{{ url_for('chat_thread', lang=lang, thread_id=id) }}" style="display: flex; flex: 1;">
-                                <div class="button button--primary post-card__link-button">
-                                    {% if lang == "ja" %}チャットに参加{% else %}Join Chat{% endif %}
+                                <div class="button button--primary post-card__link-button board-chatjoin">
+                                    <img src="{{ url_for('static', path='/images/ui/comment.png') }}" alt="" class="board-chatjoin__icon">
+                                    <span class="board-chatjoin__label">{% if lang == "ja" %}チャットに参加{% else %}Join Chat{% endif %}</span>
                                 </div>
                             </a>
                             {% else %}

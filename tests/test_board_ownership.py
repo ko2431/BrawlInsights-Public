@@ -119,8 +119,12 @@ async def test_cards_follow_account_and_guest_ownership(
             blocked_ids=blocked_ids, platform="web", main_account=None,
             team_post_close_cooldown_seconds=board_service.TEAM_POST_CLOSE_COOLDOWN_SECONDS,
         )
-        own_label = "あなたの投稿です" if lang == "ja" else "Your Post"
-        assert (own_label in html) is expected
+        if post_type == "general":
+            # なんでもの外部リンクは「X」などのサービス名のボタン。条件を満たさなくても、投稿者だけは押せる形で出る
+            assert ('board-brand--x' in html) is expected
+        else:
+            own_label = "あなたの投稿です" if lang == "ja" else "Your Post"
+            assert (own_label in html) is expected
         operation = "close" if post_type == "team" else "delete"
         assert (f'id="{operation}-btn-{post.id}"' in html) is expected
         assert (f'id="report-btn-{post.id}"' in html) is not expected

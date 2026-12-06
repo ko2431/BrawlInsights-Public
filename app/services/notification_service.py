@@ -1422,8 +1422,20 @@ async def _aggregate_notification_rows(
         if isinstance(created_at, datetime.datetime) and created_at.tzinfo is None:
             created_at = created_at.replace(tzinfo=datetime.timezone.utc)
 
+        # まだ読んでいない（スレッドを開いて既読にしていない）通知のうち、いちばん新しい時刻。
+        # 通知の画面は、開く前の notifications_last_read_at より新しければ「まだ見ていない」の印を付ける（board_shell.js）
+        unread_at = max(
+            (row["created_at"] for row in group_rows if row.get("read_at") is None),
+            default=None,
+        )
+        if isinstance(unread_at, datetime.datetime) and unread_at.tzinfo is None:
+            unread_at = unread_at.replace(tzinfo=datetime.timezone.utc)
+
         item: dict[str, Any] = {
             "notification_type": ntype,
+            # 「さらに表示」で同じ通知が2回並ばないよう、ブラウザで除くためのキー（まとめた通知は新しい行が来ても同じ）
+            "dedupe_key": ":".join(str(part) for part in key),
+            "unread_at_iso": unread_at.isoformat() if isinstance(unread_at, datetime.datetime) else "",
             "created_at": created_at,
             "created_at_iso": created_at.isoformat() if isinstance(created_at, datetime.datetime) else str(created_at),
             "ago_text": format_notification_ago(created_at, lang),

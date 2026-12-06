@@ -1,4 +1,5 @@
 import asyncpg
+import datetime
 import json
 from fastapi import APIRouter, Request, HTTPException, Depends, Query, WebSocket, WebSocketDisconnect, status
 from fastapi.responses import JSONResponse, RedirectResponse, Response
@@ -353,18 +354,23 @@ async def _fetch_chat_messages_around(
 
 BOARD_POST_LIMIT_QUERY = Query(60, ge=1, le=100, description="1回あたりの投稿表示数")
 BOARD_PAGE_QUERY = Query(1, ge=1, description="取得ページ")
+# 「さらに表示」で、表示しているいちばん古い投稿の ID。これより古いものだけを返す（話題・テーマ・通知はページ番号のまま）
+BOARD_BEFORE_ID_QUERY = Query(None, ge=1, description="この投稿より古いものだけを取得する")
 
 
-def _board_has_more(page: int, limit: int, fetched_count: int, total: int) -> bool:
+def _board_has_more(page: int, limit: int, fetched_count: int, total: int, *, after_cursor: bool = False) -> bool:
     if fetched_count <= 0:
         return False
+    # before_id で取ったときの total は、その投稿より後ろの件数
+    if after_cursor:
+        return fetched_count < total
     return (page - 1) * limit + fetched_count < total
 
 
-def _board_pagination_context(page: int, limit: int, fetched_count: int, total: int) -> dict:
+def _board_pagination_context(page: int, limit: int, fetched_count: int, total: int, *, after_cursor: bool = False) -> dict:
     return {
         "page": page,
-        "has_more": _board_has_more(page, limit, fetched_count, total),
+        "has_more": _board_has_more(page, limit, fetched_count, total, after_cursor=after_cursor),
         "total_posts": total,
         "append_mode": page > 1,
     }
@@ -491,6 +497,7 @@ async def _fetch_team_board_posts(
     region: str,
     eliminate_duplicates: bool,
     only_joinable: bool = False,
+    before_id: int | None = None,
 ) -> tuple[dict, dict, int]:
     """チーム募集掲示板の投稿一覧とブロックリストを取得する。"""
     user: User | None = getattr(request.state, "current_user", None)
@@ -545,6 +552,7 @@ async def _fetch_team_board_posts(
             filter=filter,
             only_joinable=only_joinable,
             viewer_ip=viewer_ip if only_joinable and not user else None,
+            before_id=before_id,
         )
     except BrawlStarsAPIError:
         posts_data = []
@@ -572,6 +580,7 @@ async def team_recruitment_board_fragment(
     lang: str,
     limit: int = BOARD_POST_LIMIT_QUERY,
     page: int = BOARD_PAGE_QUERY,
+    before_id: int | None = BOARD_BEFORE_ID_QUERY,
     category: str = Query("all", description="表示するカテゴリー"),
     mode: str = Query("all", description="表示するモード"),
     region: str = Query("all", description="表示する地域"),
@@ -596,6 +605,8 @@ async def team_recruitment_board_fragment(
         only_joinable = True
         filter = "all"
 
+    # 「さらに表示」は、表示しているいちばん古い投稿より古いものを取る（ページ番号だと上に新着が入ったときに重複する）
+    cursor_id = before_id if page > 1 else None
     posts, blocked_ids, total_posts = await _fetch_team_board_posts(
         db,
         request,
@@ -607,6 +618,7 @@ async def team_recruitment_board_fragment(
         region=region,
         eliminate_duplicates=eliminate_duplicates,
         only_joinable=only_joinable,
+        before_id=cursor_id,
     )
 
     fetched_count = len(posts)
@@ -625,7 +637,7 @@ async def team_recruitment_board_fragment(
         "posts": posts,
         "blocked_ids": blocked_ids,
         "team_post_close_cooldown_seconds": TEAM_POST_CLOSE_COOLDOWN_SECONDS,
-        **_board_pagination_context(page, limit, fetched_count, total_posts),
+        **_board_pagination_context(page, limit, fetched_count, total_posts, after_cursor=bool(cursor_id)),
     }
     await _attach_fragment_notification_badge(context, db, user, page=page)
 
@@ -719,6 +731,7 @@ async def _fetch_recruitment_board_posts(
     region: str,
     eliminate_duplicates: bool,
     only_joinable: bool = False,
+    before_id: int | None = None,
 ) -> tuple[dict, dict, int]:
     """フレンド/クラブ募集掲示板の投稿一覧とブロックリストを取得する。"""
     user: User | None = getattr(request.state, "current_user", None)
@@ -768,6 +781,7 @@ async def _fetch_recruitment_board_posts(
             filter=filter,
             only_joinable=only_joinable,
             viewer_ip=viewer_ip if only_joinable and not user else None,
+            before_id=before_id,
         )
     except BrawlStarsAPIError:
         posts_data = []
@@ -795,6 +809,7 @@ async def friend_recruitment_board_fragment(
     lang: str,
     limit: int = BOARD_POST_LIMIT_QUERY,
     page: int = BOARD_PAGE_QUERY,
+    before_id: int | None = BOARD_BEFORE_ID_QUERY,
     region: str = Query("all", description="表示する地域"),
     filter: str = Query("all", description="フィルター"),
     eliminate_duplicates: bool = Query(True, description="重複を排除するかどうか"),
@@ -817,6 +832,8 @@ async def friend_recruitment_board_fragment(
         only_joinable = True
         filter = "all"
 
+    # 「さらに表示」は、表示しているいちばん古い投稿より古いものを取る（ページ番号だと上に新着が入ったときに重複する）
+    cursor_id = before_id if page > 1 else None
     posts, blocked_ids, total_posts = await _fetch_recruitment_board_posts(
         db,
         request,
@@ -827,6 +844,7 @@ async def friend_recruitment_board_fragment(
         region=region,
         eliminate_duplicates=eliminate_duplicates,
         only_joinable=only_joinable,
+        before_id=cursor_id,
     )
 
     fetched_count = len(posts)
@@ -842,7 +860,7 @@ async def friend_recruitment_board_fragment(
         "main_account": main_account,
         "posts": posts,
         "blocked_ids": blocked_ids,
-        **_board_pagination_context(page, limit, fetched_count, total_posts),
+        **_board_pagination_context(page, limit, fetched_count, total_posts, after_cursor=bool(cursor_id)),
     }
     await _attach_fragment_notification_badge(context, db, user, page=page)
 
@@ -919,6 +937,7 @@ async def club_recruitment_board_fragment(
     lang: str,
     limit: int = BOARD_POST_LIMIT_QUERY,
     page: int = BOARD_PAGE_QUERY,
+    before_id: int | None = BOARD_BEFORE_ID_QUERY,
     region: str = Query("all", description="表示する地域"),
     filter: str = Query("all", description="フィルター"),
     eliminate_duplicates: bool = Query(True, description="重複を排除するかどうか"),
@@ -941,6 +960,8 @@ async def club_recruitment_board_fragment(
         only_joinable = True
         filter = "all"
 
+    # 「さらに表示」は、表示しているいちばん古い投稿より古いものを取る（ページ番号だと上に新着が入ったときに重複する）
+    cursor_id = before_id if page > 1 else None
     posts, blocked_ids, total_posts = await _fetch_recruitment_board_posts(
         db,
         request,
@@ -951,6 +972,7 @@ async def club_recruitment_board_fragment(
         region=region,
         eliminate_duplicates=eliminate_duplicates,
         only_joinable=only_joinable,
+        before_id=cursor_id,
     )
 
     fetched_count = len(posts)
@@ -966,7 +988,7 @@ async def club_recruitment_board_fragment(
         "main_account": main_account,
         "posts": posts,
         "blocked_ids": blocked_ids,
-        **_board_pagination_context(page, limit, fetched_count, total_posts),
+        **_board_pagination_context(page, limit, fetched_count, total_posts, after_cursor=bool(cursor_id)),
     }
     await _attach_fragment_notification_badge(context, db, user, page=page)
 
@@ -1102,6 +1124,7 @@ async def _fetch_general_board_posts(
     region: str,
     eliminate_duplicates: bool,
     search: GeneralBoardSearch | None = None,
+    before_id: int | None = None,
 ) -> tuple[dict, dict, int]:
     """なんでも掲示板の投稿一覧とブロックリストを取得する。"""
     user: User | None = getattr(request.state, "current_user", None)
@@ -1163,6 +1186,7 @@ async def _fetch_general_board_posts(
                 author_ip=author_ip,
                 filter=posts_filter,
                 search=search,
+                before_id=before_id,
             )
     except BrawlStarsAPIError:
         posts_data = []
@@ -1218,6 +1242,7 @@ async def general_board_fragment(
     lang: str,
     limit: int = BOARD_POST_LIMIT_QUERY,
     page: int = BOARD_PAGE_QUERY,
+    before_id: int | None = BOARD_BEFORE_ID_QUERY,
     tab: str = Query("latest", description="表示タブ(latest/trending/own/participated/liked)"),
     filter: str = Query(GENERAL_BOARD_DEFAULT_FILTER, description="投稿タイプのカテゴリーフィルター"),
     region: str = Query("all", description="表示する地域"),
@@ -1238,6 +1263,9 @@ async def general_board_fragment(
 
     tab, filter, _, _ = _normalize_general_board_query(filter, tab)
     search = parse_general_board_search(q)
+    # 「さらに表示」は、表示しているいちばん古い投稿より古いものを取る（ページ番号だと上に新着が入ったときに重複する）。
+    # 話題は並びがいいねの数で変わるので、ページ番号のまま（重複はブラウザで除く）
+    cursor_id = before_id if page > 1 and tab != "trending" else None
     posts, blocked_ids, total_posts = await _fetch_general_board_posts(
         db,
         request,
@@ -1248,6 +1276,7 @@ async def general_board_fragment(
         region=region,
         eliminate_duplicates=eliminate_duplicates,
         search=search,
+        before_id=cursor_id,
     )
 
     fetched_count = len(posts)
@@ -1264,7 +1293,7 @@ async def general_board_fragment(
         "posts": posts,
         "blocked_ids": blocked_ids,
         **_general_board_search_context(search),
-        **_board_pagination_context(page, limit, fetched_count, total_posts),
+        **_board_pagination_context(page, limit, fetched_count, total_posts, after_cursor=bool(cursor_id)),
     }
     await _attach_fragment_notification_badge(context, db, user, page=page)
 
@@ -1853,6 +1882,8 @@ async def notifications(
 
     filter = _normalize_notification_filter(filter)
     try:
+        # 開く前に読んだ時刻。これより新しい通知に「まだ見ていない」の印を付ける（既読にする前に取る）
+        unread_since = (await get_notification_settings(db, user.id)).get("notifications_last_read_at")
         await mark_all_notifications_as_read(db, user.id)
         # 既読処理後はナビ／inbox バッジを即時非表示にする（ミドルウェア取得分を上書き）
         request.state.board_notification_context = empty_board_notification_context()
@@ -1866,6 +1897,8 @@ async def notifications(
         "current_page": "board",
         "filter": filter,
         "brawler_guide_notification_message_limit": BRAWLER_GUIDE_PARTICIPATED_THREAD_NOTIFICATION_LIMIT,
+        # 一度も開いていない人は、すべての通知が「まだ見ていない」
+        "unread_since_iso": unread_since.isoformat() if isinstance(unread_since, datetime.datetime) else "",
     }
     await _append_board_notification_context(context, db, user)
     return templates.TemplateResponse("recruitment_board/notifications.html", context)

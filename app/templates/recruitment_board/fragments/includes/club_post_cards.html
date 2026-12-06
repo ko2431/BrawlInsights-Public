@@ -7,7 +7,7 @@
         {# ブロック済みユーザーの投稿はチャットと同様に表示しない #}
         {% if not ((author_user_id and author_user_id in blocked_ids.user_ids) or
                 (author_anonymous_id and author_anonymous_id in blocked_ids.anonymous_ids)) %}
-            <div class="post-card-wrapper">
+            <div class="post-card-wrapper" data-board-item="{{ id }}">
                 <div class="card post-card post-card--club">
                     {# プレイヤー名とn分前テキスト #}
                     <div class="post-card__header">
@@ -167,7 +167,7 @@
                         <a href="{{ url_for('chat_thread', lang=lang, thread_id=id) }}" style="display: flex;">
                             <div class="button post-card__chat-button">
                                 <img src="{{ url_for('static', path='/images/ui/comment.png') }}" alt="チャット" class="post-card__link-button-icon">
-                                {{ post.data.message_count }}
+                                <span class="post-card__chat-count">{{ post.data.message_count }}</span>
                             </div>
                         </a>
                         {% endif %}

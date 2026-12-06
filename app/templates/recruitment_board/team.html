@@ -7,10 +7,13 @@
 
 {% block head_extra %}
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/boards.css') }}?v={{ app_version }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/components/glass_tabs.css') }}?v={{ app_version }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/reactions.css') }}?v={{ app_version }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/board_shell.css') }}?v={{ app_version }}">
 {% endblock %}
 
 {% block content %}
-<div class="board-page__container team-board">
+<div data-board="team" data-lang="{{ lang }}" class="board-page__container team-board">
     {# ^ アップデートのお願い #}
     {% include "components/update_request.html" %}
 
@@ -19,52 +22,40 @@
     {% set board_nav_active = 'team' %}
     {% include "recruitment_board/includes/board_type_tabs.html" %}
 
-    {# フィルター #}
-    <div class="board-filters__container board-filters__container--team">
-        <nav class="sub-tab-nav">
-            <ul class="sub-tab-nav__list">
-                <li class="sub-tab-nav__item">
-                    <a href="?category=all&amp;limit={{ limit }}&amp;mode={{ mode }}&amp;region={{ region | urlencode }}&amp;filter={{ filter | urlencode }}&amp;eliminate_duplicates={{ eliminate_duplicates | string | lower }}&amp;only_joinable={{ only_joinable | string | lower }}" data-board-tab="all" class="sub-tab-nav__link {% if category == 'all' %}sub-tab-nav__link--active{% endif %}">
-                        <img src="{{ url_for('static', path='/images/ui/starrdrop.png') }}" alt="すべて" class="sub-tab-nav__icon sub-tab-nav__icon-big">
-                        <span class="sub-tab-nav__text">{% if lang == "ja" %}すべて{% else %}All{% endif %}</span>
-                    </a>
-                </li>
-                <li class="sub-tab-nav__item">
-                    <a href="?category=trophy&amp;limit={{ limit }}&amp;mode={{ mode }}&amp;region={{ region | urlencode }}&amp;filter={{ filter | urlencode }}&amp;eliminate_duplicates={{ eliminate_duplicates | string | lower }}&amp;only_joinable={{ only_joinable | string | lower }}" data-board-tab="trophy" class="sub-tab-nav__link {% if category == 'trophy' %}sub-tab-nav__link--active{% endif %}">
-                        <img src="{{ url_for('static', path='/images/ui/trophy.png') }}" alt="トロフィー" class="sub-tab-nav__icon">
-                        <span class="sub-tab-nav__text">{% if lang == "ja" %}トロフィー{% else %}Trophy{% endif %}</span>
-                    </a>
-                </li>
-                <li class="sub-tab-nav__item">
-                    <a href="?category=ranked&amp;limit={{ limit }}&amp;mode={{ mode }}&amp;region={{ region | urlencode }}&amp;filter={{ filter | urlencode }}&amp;eliminate_duplicates={{ eliminate_duplicates | string | lower }}&amp;only_joinable={{ only_joinable | string | lower }}" data-board-tab="ranked" class="sub-tab-nav__link {% if category == 'ranked' %}sub-tab-nav__link--active{% endif %}">
-                        <img src="{{ url_for('static', path='/images/ui/ranked.png') }}" alt="ガチバトル" class="sub-tab-nav__icon">
-                        <span class="sub-tab-nav__text">{% if lang == "ja" %}ガチバトル{% else %}Ranked{% endif %}</span>
-                    </a>
-                </li>
-                <li class="sub-tab-nav__item">
-                    <a href="?category=friendly&amp;limit={{ limit }}&amp;mode={{ mode }}&amp;region={{ region | urlencode }}&amp;filter={{ filter | urlencode }}&amp;eliminate_duplicates={{ eliminate_duplicates | string | lower }}&amp;only_joinable={{ only_joinable | string | lower }}" data-board-tab="friendly" class="sub-tab-nav__link {% if category == 'friendly' %}sub-tab-nav__link--active{% endif %}">
-                        <img src="{{ url_for('static', path='/images/mode_icons/friendly.png') }}" alt="フレンドバトル" class="sub-tab-nav__icon">
-                        <span class="sub-tab-nav__text">{% if lang == "ja" %}フレンドバトル{% else %}Friendly{% endif %}</span>
-                    </a>
-                </li>
-                <li class="sub-tab-nav__item">
-                    <a href="?category=event&amp;limit={{ limit }}&amp;mode={{ mode }}&amp;region={{ region | urlencode }}&amp;filter={{ filter | urlencode }}&amp;eliminate_duplicates={{ eliminate_duplicates | string | lower }}&amp;only_joinable={{ only_joinable | string | lower }}" data-board-tab="event" class="sub-tab-nav__link {% if category == 'event' %}sub-tab-nav__link--active{% endif %}">
-                        <img src="{{ url_for('static', path='/images/mode_icons/event.png') }}" alt="特別イベント" class="sub-tab-nav__icon">
-                        <span class="sub-tab-nav__text">{% if lang == "ja" %}特別イベント{% else %}Event{% endif %}</span>
-                    </a>
-                </li>
-            </ul>
+    {# サブタブ（下線。種類のタブと一緒に上に貼り付く） #}
+    {% set team_tabs = [
+        ('all', 'ui/starrdrop.png', 'すべて', 'All', true),
+        ('trophy', 'ui/trophy.png', 'トロフィー', 'Trophy', false),
+        ('ranked', 'ui/ranked.png', 'ガチバトル', 'Ranked', false),
+        ('friendly', 'mode_icons/friendly.png', 'フレンドバトル', 'Friendly', false),
+        ('event', 'mode_icons/event.png', '特別イベント', 'Event', false),
+    ] %}
+    <div class="board-anchor" data-board-anchor="subs"></div>
+    <div class="board-row board-row--subs" data-board-row="subs">
+        <nav class="board-subs" aria-label="{% if lang == 'ja' %}カテゴリー{% else %}Category{% endif %}">
+            <span class="board-ink" aria-hidden="true"></span>
+            {% for key, icon, name_ja, name_en, big in team_tabs %}
+            <a href="?category={{ key }}&amp;limit={{ limit }}&amp;mode={{ mode }}&amp;region={{ region | urlencode }}&amp;filter={{ filter | urlencode }}&amp;eliminate_duplicates={{ eliminate_duplicates | string | lower }}&amp;only_joinable={{ only_joinable | string | lower }}" data-board-tab="{{ key }}" class="board-sub{% if category == key %} is-active{% endif %}">
+                <img src="{{ url_for('static', path='/images/' + icon) }}" alt="" class="board-sub__icon{% if big %} board-sub__icon--big{% endif %}">
+                <span class="board-sub__label">{% if lang == "ja" %}{{ name_ja }}{% else %}{{ name_en }}{% endif %}</span>
+            </a>
+            {% endfor %}
         </nav>
-        <div class="board-filters__filter-row" style="margin-top: 10px;">
-            <form method="get" id="filterForm" class="filter-form" style="margin-top: 0;">
+    </div>
+
+    {# 絞り込み（統計データ・ツールタブのバーにそろえる） #}
+    <div class="board-anchor" data-board-anchor="filters"></div>
+    <div class="board-row board-row--filters" data-board-row="filters">
+        <div class="filters__container gfilters gfilters--compact board-filterbar">
+            <form method="get" id="filterForm" class="filter-form board-filter-select" style="--gf-pad: {{ '5.6em' if lang == 'ja' else '3.9em' }};">
                 <input type="hidden" name="limit" value="{{ limit }}"> {# 現在の値を維持 #}
                 <input type="hidden" name="category" value="{{ category }}">
                 <input type="hidden" name="mode" value="{{ mode }}">
                 <input type="hidden" name="region" value="{{ region }}">
                 <input type="hidden" name="eliminate_duplicates" value="{{ eliminate_duplicates }}">
                 <input type="hidden" name="only_joinable" id="onlyJoinableInput" value="{{ 'true' if only_joinable else 'false' }}">
-                <label for="filterSelect" class="filter-form__label">{% if lang == "ja" %}フィルター:{% else %}Filter:{% endif %}</label>
-                <select name="filter" id="filterSelect" class="filter-form__select" style="max-width: calc(100% - 90px);">
+                <label for="filterSelect" class="filter-form__label">{% if lang == "ja" %}フィルター{% else %}Filter{% endif %}</label>
+                <select name="filter" id="filterSelect" class="filter-form__select">
                     <option value="all" {% if filter == "all" or filter not in ["only_instant_recruitment", "only_later_recruitment", "only_participated_threads", "only_own_posts"] %}selected{% endif %}>{% if lang == "ja" %}すべて表示{% else %}Show All{% endif %}</option>
                     <option value="only_instant_recruitment" {% if filter == "only_instant_recruitment" %}selected{% endif %}>{% if lang == "ja" %}「今すぐ募集」のみ表示{% else %}Only Instant Recruits{% endif %}</option>
                     <option value="only_later_recruitment" {% if filter == "only_later_recruitment" %}selected{% endif %}>{% if lang == "ja" %}「後から募集」のみ表示{% else %}Only Later Recruits{% endif %}</option>
@@ -73,46 +64,43 @@
                 </select>
                 <noscript><button type="submit" class="button button--primary" style="margin-left: 5px; font-size: 13px; padding: 4px 8px;">{% if lang == "ja" %}適用{% else %}Apply{% endif %}</button></noscript>
             </form>
-            <div class="reload-button__container">
-                <p>{% if lang == "ja" %}更新{% else %}Reload{% endif %}</p>
-            </div>
-        </div>
-        <div class="board-filters__joinable-row">
-            <label for="onlyJoinableCheckbox" class="form-checkbox-group board-filters__joinable-label">
-                <input type="checkbox" id="onlyJoinableCheckbox" class="form-checkbox" {% if only_joinable %}checked{% endif %}>
-                <span class="form-checkbox-label">{% if lang == "ja" %}参加可能な募集のみ表示{% else %}Only show joinable posts{% endif %}</span>
+            <label class="filter-form board-switch-item">
+                <span class="board-switch-item__label">{% if lang == "ja" %}参加可能な募集のみ{% else %}Joinable only{% endif %}</span>
+                <input type="checkbox" id="onlyJoinableCheckbox" class="bi-switch bi-switch--sm" {% if only_joinable %}checked{% endif %}>
             </label>
+            <button type="button" class="board-refresh" data-board-reload aria-label="{% if lang == 'ja' %}更新{% else %}Reload{% endif %}">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.2 10a6.2 6.2 0 1 1-1.9-4.47" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M14.9 2.6l.1 3.6-3.6.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span class="board-refresh__label">{% if lang == "ja" %}更新{% else %}Reload{% endif %}</span>
+            </button>
         </div>
     </div>
 
-
-    {# 投稿一覧（フラグメント遅延読み込み） #}
-    <div class="board-shell__posts" id="team-board-posts-root"
-         x-data="teamBoardFragmentLoader({
-            fragmentBaseUrl: '{{ url_for('team_recruitment_board_fragment', lang=lang) }}',
-            lang: '{{ lang }}',
-            category: '{{ category }}',
-            mode: '{{ mode }}',
-            filter: '{{ filter }}',
-            limit: {{ limit }},
-            region: '{{ region }}',
-            eliminateDuplicates: {{ eliminate_duplicates | tojson }},
-            onlyJoinable: {{ only_joinable | tojson }}
-         })"
-         x-init="init()">
-        <template x-if="isLoading">
-            <div class="board-shell__loading">
-                <div class="board-shell__spinner"></div>
-                <p class="board-shell__loading-text">{% if lang == "ja" %}投稿を読み込み中...{% else %}Loading posts...{% endif %}</p>
+    {# 投稿一覧（フラグメント遅延読み込み）。一番上で下へ引くと、一覧だけが下がって更新される #}
+    {% from "recruitment_board/includes/board_list_parts.html" import board_skeleton, board_more_skeleton, board_ptr, board_load_error with context %}
+    <div class="board-pull" data-board-pull>
+        {{ board_ptr() }}
+        <div class="board-pullbody">
+            <div class="board-shell__posts" id="team-board-posts-root"
+                 x-data="teamBoardFragmentLoader({
+                    fragmentBaseUrl: '{{ url_for('team_recruitment_board_fragment', lang=lang) }}',
+                    lang: '{{ lang }}',
+                    category: '{{ category }}',
+                    mode: '{{ mode }}',
+                    filter: '{{ filter }}',
+                    limit: {{ limit }},
+                    region: '{{ region }}',
+                    eliminateDuplicates: {{ eliminate_duplicates | tojson }},
+                    onlyJoinable: {{ only_joinable | tojson }}
+                 })">
+                {# init() は Alpine が自動で呼ぶ（x-init でも呼ぶと一覧を2回取りに行く） #}
+                {# 初回は Alpine の x-if より fetch が先に終わることがあるため、仮のカードは最初から DOM に置く #}
+                <div x-show="isLoading">{{ board_skeleton('recruit') }}</div>
+                <template x-if="hasError">{{ board_load_error(false) }}</template>
+                <div x-show="!isLoading && !hasError" x-ref="content"></div>
             </div>
-        </template>
-        <template x-if="hasError">
-            <div class="board-shell__error">
-                <p>{% if lang == "ja" %}投稿の読み込みに失敗しました。上の「更新」ボタンで再試行できます。{% else %}Failed to load posts. Use the Reload button above to try again.{% endif %}</p>
-            </div>
-        </template>
-        <div x-show="!isLoading && !hasError" x-ref="content"></div>
+        </div>
     </div>
+    {{ board_more_skeleton('recruit') }}
 
 
     {# 募集掲示板についてセクション (説明兼SEO対策) #}
@@ -140,7 +128,7 @@
 {# フローティング投稿ボタン #}
 <button id="fab" class="fab {% if not is_permitted_to_post %}disabled{% endif %}" data-cooldown="{{ cooldown_seconds }}">
     <img src="{{ url_for('static', path='/images/ui/plus.png') }}" alt="+" class="icon--stat fab-icon">
-    {% if lang == "ja" %}投稿{% else %}Post{% endif %}
+    <span class="fab__label">{% if lang == "ja" %}投稿{% else %}Post{% endif %}</span>
 </button>
 
 {# 投稿作成モーダル #}
@@ -384,6 +372,7 @@
 {% block scripts %}
     {{ super() }}
     <script src="{{ url_for('static', path='/js/url_detect.js') }}?v={{ app_version }}"></script>
+    <script src="{{ url_for('static', path='/js/pages/board_shell.js') }}?v={{ app_version }}"></script>
     <script src="{{ url_for('static', path='/js/pages/board_fragment_pagination.js') }}?v={{ app_version }}"></script>
     <script src="{{ url_for('static', path='/js/pages/team_board.js') }}?v={{ app_version }}"></script>
     <script>

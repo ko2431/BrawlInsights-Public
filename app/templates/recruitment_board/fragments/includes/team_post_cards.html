@@ -71,7 +71,7 @@
                     {% set color2 = "#fff1d4" %}
                 {% endif %}
             {% endif %}
-            <div class="post-card-wrapper">
+            <div class="post-card-wrapper" data-board-item="{{ id }}">
                 <div class="card post-card post-card--team post-card--tinted" style="--board-c1: {{ color1 }}; --board-c2: {{ color2 }}; --board-d1: {{ board_dark_color(color1) }}; --board-d2: {{ board_dark_color(color2) }};">
                     {# ゲームモード・募集タイプバッジ・n分前テキスト #}
                     <div class="post-card__header">
@@ -257,7 +257,7 @@
                         <a href="{{ url_for('chat_thread', lang=lang, thread_id=id) }}" style="display: flex;">
                             <div class="button post-card__chat-button">
                                 <img src="{{ url_for('static', path='/images/ui/comment.png') }}" alt="チャット" class="post-card__link-button-icon">
-                                {{ post.data.message_count }}
+                                <span class="post-card__chat-count">{{ post.data.message_count }}</span>
                             </div>
                         </a>
                         {% endif %}
@@ -300,8 +300,9 @@
                             {% set has_conditions = post.data.required_highest_trophies or post.data.required_ranked_highest_rank or post.data.required_solo_pl_rank or post.data.required_prestige or post.data.required_current_trophies or post.data.required_ranked_current_rank or post.data.required_ranked_highest_score or post.data.required_ranked_current_score or post.data.required_max_power_brawlers %}
                             {% if post.is_permitted_to_chat or is_host or (current_user and current_user.has_perm('chat.delete_messages')) %}
                             <a href="{{ url_for('chat_thread', lang=lang, thread_id=id) }}" style="display: flex; flex: 1;">
-                                <div class="button button--primary post-card__link-button">
-                                    {% if lang == "ja" %}チャットに参加{% else %}Join Chat{% endif %}
+                                <div class="button button--primary post-card__link-button board-chatjoin">
+                                    <img src="{{ url_for('static', path='/images/ui/comment.png') }}" alt="" class="board-chatjoin__icon">
+                                    <span class="board-chatjoin__label">{% if lang == "ja" %}チャットに参加{% else %}Join Chat{% endif %}</span>
                                 </div>
                             </a>
                             {% elif current_user and main_account %}

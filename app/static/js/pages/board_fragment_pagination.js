@@ -31,7 +31,14 @@
         const itemsSelector = itemsContainerSelector || POSTS_CONTAINER_SELECTOR;
         const postsContainer = contentRoot.querySelector(itemsSelector);
         if (chunk && postsContainer) {
+            // すでに出ているもの（上に新着が入って順番がずれたときなど）は足さない
+            const shown = new Set(
+                [...postsContainer.querySelectorAll('[data-board-item]')].map((el) => el.dataset.boardItem),
+            );
             [...chunk.children].forEach((child) => {
+                const key = child.dataset ? child.dataset.boardItem : '';
+                if (key && shown.has(key)) return;
+                if (key) shown.add(key);
                 postsContainer.appendChild(document.importNode(child, true));
             });
             // 足した投稿の間の AdSense の広告枠（なんでも掲示板だけ。adsense_units.js）
@@ -54,6 +61,11 @@
 
         if (updatePostAgoTexts && postsContainer) {
             updatePostAgoTexts(postsContainer, lang);
+        }
+        // 足したカードの下ごしらえと、次の「さらに表示」の見張り（board_shell.js）
+        if (window.BoardShell && postsContainer) {
+            window.BoardShell.prepare(postsContainer);
+            window.BoardShell.observeMore(contentRoot);
         }
     }
 
@@ -147,8 +159,9 @@
             return result;
         };
 
+        // 更新（ボタン・引っ張って更新・削除のあとなど）は、一覧を残したまま取り直す
         loader.reloadPosts = function reloadPosts() {
-            return this.load({ updateHistory: false });
+            return this.load({ updateHistory: false, soft: true });
         };
 
         loader.loadMore = async function loadMore() {
@@ -163,13 +176,17 @@
 
             this.isLoadingMore = true;
             button.classList.add('board-load-more--loading');
+            button.classList.remove('is-error');
             button.setAttribute('aria-busy', 'true');
+            window.BoardShell?.moreSkeleton(contentRoot, true);
 
             try {
                 const params = {
                     ...originalGetQueryParams.call(this),
                     page: nextPage,
                 };
+                // 表示しているいちばん古い投稿より古いものを取る（上に新着が入っても重複しない）
+                if (button.dataset.beforeId) params.before_id = button.dataset.beforeId;
                 const response = await fetch(
                     `${fragmentBaseUrl}?${buildQueryString(params)}`,
                     { credentials: 'same-origin' },
@@ -183,11 +200,17 @@
                 this.page = nextPage;
             } catch (error) {
                 console.error('Board load more error:', error);
-                const msg = lang === 'ja'
-                    ? (loadMoreErrorJa || '投稿の読み込みに失敗しました。時間をおいて再試行してください。')
-                    : (loadMoreErrorEn || 'Failed to load more posts. Please try again later.');
-                alert(msg);
+                if (window.BoardShell) {
+                    // 自動で読み込めなかったときだけ、押して読み直せるボタンを出す
+                    window.BoardShell.moreError(contentRoot);
+                } else {
+                    const msg = lang === 'ja'
+                        ? (loadMoreErrorJa || '投稿の読み込みに失敗しました。時間をおいて再試行してください。')
+                        : (loadMoreErrorEn || 'Failed to load more posts. Please try again later.');
+                    alert(msg);
+                }
             } finally {
+                window.BoardShell?.moreSkeleton(contentRoot, false);
                 this.isLoadingMore = false;
                 const updatedButton = contentRoot?.querySelector(LOAD_MORE_SELECTOR);
                 if (updatedButton) {

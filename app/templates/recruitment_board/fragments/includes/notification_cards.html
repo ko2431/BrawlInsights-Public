@@ -1,6 +1,6 @@
 {% from "components/player_icon.html" import player_icon_src with context %}
 {% for notification in notifications %}
-<div class="notification{% if notification.notification_type == 'admin_warning' %} notification--warning{% endif %}">
+<div class="notification{% if notification.notification_type == 'admin_warning' %} notification--warning{% endif %}" data-board-item="{{ notification.dedupe_key }}"{% if notification.unread_at_iso %} data-unread-at="{{ notification.unread_at_iso }}"{% endif %}>
     <div class="notification-type">
         {% if notification.notification_type == "post_like" %}
         <img src="{{ url_for('static', path='/images/ui/thumbs_up.png') }}" alt="{% if lang == 'ja' %}いいね{% else %}Like{% endif %}" class="notification-type__icon">

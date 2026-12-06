@@ -4,7 +4,6 @@
 (function () {
     'use strict';
 
-    const RELOAD_BUTTON_COOLDOWN_MS = 1500;
     const AGO_UPDATE_INTERVAL_MS = 60000;
     const STORAGE_KEY_FILTER = {
         friend: 'friendBoardFilter',
@@ -97,7 +96,10 @@
         if (!root) return;
         root.querySelectorAll('.post-card__ago-text[data-created-at]').forEach((el) => {
             const text = formatPostAgoText(el.dataset.createdAt, lang);
-            if (text) el.textContent = text;
+            if (!text) return;
+            // 変わった数字だけ入れ替える（board_shell.js）
+            if (window.BoardShell) window.BoardShell.setAgo(el, text);
+            else el.textContent = text;
         });
     }
 
@@ -277,13 +279,15 @@
                 );
             },
 
-            async load({ updateHistory = false } = {}) {
+            // soft: 一覧を残したまま取り直す（更新ボタン・引っ張って更新・削除のあとなど）。仮のカードは出さない
+            async load({ updateHistory = false, soft = false } = {}) {
                 if (abortController) abortController.abort();
                 abortController = new AbortController();
                 const signal = abortController.signal;
                 const currentLoadId = ++loadId;
 
-                this.isLoading = true;
+                window.BoardShell?.beforeLoad({ soft });
+                this.isLoading = !soft;
                 this.hasError = false;
                 this.persistPrefs();
 
@@ -301,16 +305,23 @@
                     if (!container) throw new Error('No content container');
 
                     stopAgoUpdater();
+                    const prev = soft ? window.BoardShell?.snapshot(container) : null;
                     container.innerHTML = html;
                     injectFragmentScripts(container);
                     startAgoUpdater(container);
                     this.syncShellUi();
+                    window.BoardShell?.afterRender(container, { soft, prev });
 
                     if (updateHistory) {
                         history.pushState({ [stateKey]: this.getQueryParams() }, '', this.buildShellUrl());
                     }
                 } catch (error) {
                     if (error.name === 'AbortError') return;
+                    // 更新に失敗したときは、今の一覧を残してお知らせだけ出す
+                    if (soft && window.BoardShell) {
+                        window.BoardShell.softError();
+                        return;
+                    }
                     console.error('Recruitment board fragment load error:', error);
                     this.hasError = true;
                     stopAgoUpdater();
@@ -322,7 +333,7 @@
             },
 
             reloadPosts() {
-                return this.load({ updateHistory: false });
+                return this.load({ updateHistory: false, soft: true });
             },
 
             setFilter(selectValue) {
@@ -353,6 +364,7 @@
                     window.recruitmentBoardFragments = {};
                 }
                 window.recruitmentBoardFragments[boardType] = this;
+                window.BoardShell?.attach(this);
 
                 const params = new URLSearchParams(window.location.search);
                 if (!params.has('filter') && !params.has('eliminate_duplicates')) {
@@ -520,23 +532,7 @@
             });
         }
 
-        const reloadButton = document.querySelector('.reload-button__container');
-        if (reloadButton) {
-            reloadButton.addEventListener('click', async () => {
-                if (reloadButton.classList.contains('reload-button__container--disabled')) return;
-                const fragment = getFragment(boardType);
-                if (!fragment) return;
-
-                reloadButton.classList.add('reload-button__container--disabled');
-                try {
-                    await fragment.reloadPosts();
-                } finally {
-                    setTimeout(() => {
-                        reloadButton.classList.remove('reload-button__container--disabled');
-                    }, RELOAD_BUTTON_COOLDOWN_MS);
-                }
-            });
-        }
+        // 更新ボタン・引っ張って更新は board_shell.js（一覧を残したまま reloadPosts で取り直す）
 
         window.addEventListener('popstate', (event) => {
             // モーダルを戻る操作で閉じた場合は一覧を読み込み直さない

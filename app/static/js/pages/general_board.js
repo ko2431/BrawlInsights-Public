@@ -4,7 +4,6 @@
 (function () {
     'use strict';
 
-    const RELOAD_BUTTON_COOLDOWN_MS = 1500;
     const AGO_UPDATE_INTERVAL_MS = 60000;
     const DEFAULT_FILTER = 'all';
     const FILTER_INCLUDE_ALL = 'all';
@@ -168,10 +167,15 @@
         return window.matchMedia?.(MOBILE_MAX_WIDTH_QUERY).matches ?? false;
     }
 
+    function isSearchRowOpen() {
+        return Boolean(document.getElementById('generalSearchForm')?.closest('.gfilters')?.classList.contains('is-search-open'));
+    }
+
     function setSearchRowOpen(open, { focus = false } = {}) {
         const form = document.getElementById('generalSearchForm');
         const toggle = document.getElementById('generalSearchToggle');
-        if (form) form.classList.toggle('general-board-search-form--open', open);
+        // スマホは絞り込みのバーの2段目に検索欄を開く（board_shell.css）
+        form?.closest('.gfilters')?.classList.toggle('is-search-open', open);
         if (toggle) toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
         if (open && focus) {
             document.getElementById('generalSearchInput')?.focus();
@@ -242,7 +246,10 @@
         if (!root) return;
         root.querySelectorAll('.post-card__ago-value[data-created-at]').forEach((el) => {
             const text = formatPostAgoText(el.dataset.createdAt, lang);
-            if (text) el.textContent = text;
+            if (!text) return;
+            // 変わった数字だけ入れ替える（board_shell.js）
+            if (window.BoardShell) window.BoardShell.setAgo(el, text);
+            else el.textContent = text;
         });
         // リポストした投稿は、元の投稿日時をマウスを乗せたときに出す（端末の時刻で）
         root.querySelectorAll('.post-card__ago-text--reposted[data-posted-at]:not([title])').forEach((el) => {
@@ -358,7 +365,7 @@
 
             syncShellUi() {
                 document.querySelectorAll('[data-board-tab]').forEach((link) => {
-                    link.classList.toggle('sub-tab-nav__link--active', link.dataset.boardTab === this.tab);
+                    link.classList.toggle('is-active', link.dataset.boardTab === this.tab);
                 });
 
                 const filterSelect = document.getElementById('filterSelect');
@@ -373,7 +380,7 @@
                 const toggle = document.getElementById('generalSearchToggle');
                 if (searchInput) searchInput.value = this.q;
                 if (clearButton) clearButton.hidden = !(this.q || searchInput?.value);
-                if (toggle) toggle.classList.toggle('general-board-search-toggle--active', Boolean(this.q));
+                if (toggle) toggle.classList.toggle('is-active', Boolean(this.q));
                 if (this.q) setSearchRowOpen(true);
             },
 
@@ -388,13 +395,15 @@
                 writeStoredPrefs(this.tab, this.filter);
             },
 
-            async load({ updateHistory = false } = {}) {
+            // soft: 一覧を残したまま取り直す（更新ボタン・引っ張って更新・削除のあとなど）。仮のカードは出さない
+            async load({ updateHistory = false, soft = false } = {}) {
                 if (abortController) abortController.abort();
                 abortController = new AbortController();
                 const signal = abortController.signal;
                 const currentLoadId = ++loadId;
 
-                this.isLoading = true;
+                window.BoardShell?.beforeLoad({ soft });
+                this.isLoading = !soft;
                 this.hasError = false;
                 this.persistPrefs();
 
@@ -412,6 +421,7 @@
                     if (!container) throw new Error('No content container');
 
                     stopAgoUpdater();
+                    const prev = soft ? window.BoardShell?.snapshot(container) : null;
                     container.innerHTML = html;
                     injectFragmentScripts(container);
                     // 投稿の間の AdSense の広告枠（adsense_units.js）
@@ -419,6 +429,7 @@
                     startAgoUpdater(container);
                     highlightSearchHits(container, this.q);
                     this.syncShellUi();
+                    window.BoardShell?.afterRender(container, { soft, prev });
 
                     if (updateHistory) {
                         history.pushState({ generalBoard: this.getQueryParams() }, '', this.buildShellUrl());
@@ -426,6 +437,11 @@
                 } catch (error) {
                     if (error.name === 'AbortError') return;
                     console.error('Board fragment load error:', error);
+                    // 更新に失敗したときは、今の一覧を残してお知らせだけ出す
+                    if (soft && window.BoardShell) {
+                        window.BoardShell.softError();
+                        return;
+                    }
                     this.hasError = true;
                     stopAgoUpdater();
                 } finally {
@@ -436,7 +452,7 @@
             },
 
             reloadPosts() {
-                return this.load({ updateHistory: false });
+                return this.load({ updateHistory: false, soft: true });
             },
 
             setTab(newTab) {
@@ -486,6 +502,7 @@
 
             init() {
                 window.generalBoardFragment = this;
+                window.BoardShell?.attach(this);
 
                 const params = new URLSearchParams(window.location.search);
                 // 検索状態は URL のみで保持する（localStorage には保存しない）
@@ -536,7 +553,6 @@
             if (!name || !window.generalBoardFragment) return;
             setSearchRowOpen(true);
             window.generalBoardFragment.setSearch(`@${name}`);
-            document.querySelector('.board-filters__container--general')?.scrollIntoView({ block: 'nearest' });
         };
         root.addEventListener('keydown', (event) => {
             if (event.key !== 'Enter' && event.key !== ' ') return;
@@ -627,9 +643,19 @@
                 if (!postId || !countEl) return;
 
                 goodBtn.dataset.processing = '1';
+                // 押した瞬間に見た目を変える（失敗したら戻す）
+                const wasActive = goodBtn.classList.contains('active');
+                const before = Number(countEl.dataset.count ?? countEl.textContent) || 0;
+                const setGood = (active, count) => {
+                    goodBtn.classList.toggle('active', active);
+                    if (window.BoardShell) window.BoardShell.setCount(countEl, count);
+                    else countEl.textContent = String(count);
+                };
+                setGood(!wasActive, Math.max(0, before + (wasActive ? -1 : 1)));
                 try {
                     const response = await fetch(`/${lang}/boards/posts/${postId}/good`, { method: 'POST' });
                     if (!response.ok) {
+                        setGood(wasActive, before);
                         if (response.status === 401) {
                             alert(lang === 'ja'
                                 ? 'この機能を利用するにはログインが必要です。アカウントタブより、メールアドレス不要でログインできます。'
@@ -643,9 +669,9 @@
                     }
 
                     const data = await response.json();
-                    countEl.textContent = String(data.up_vote_count ?? 0);
-                    goodBtn.classList.toggle('active', Boolean(data.is_up_voted_by_current_user));
+                    setGood(Boolean(data.is_up_voted_by_current_user), data.up_vote_count ?? 0);
                 } catch {
+                    setGood(wasActive, before);
                     alert(lang === 'ja' ? 'エラーが発生しました' : 'An error occurred');
                 } finally {
                     goodBtn.dataset.processing = '0';
@@ -709,7 +735,7 @@
         }
         if (searchToggle && searchForm) {
             searchToggle.addEventListener('click', () => {
-                const willOpen = !searchForm.classList.contains('general-board-search-form--open');
+                const willOpen = !isSearchRowOpen();
                 if (willOpen) {
                     setSearchRowOpen(true, { focus: true });
                     return;
@@ -722,22 +748,7 @@
             });
         }
 
-        const reloadButton = document.querySelector('.reload-button__container');
-        if (reloadButton) {
-            reloadButton.addEventListener('click', async () => {
-                if (reloadButton.classList.contains('reload-button__container--disabled')) return;
-                if (!window.generalBoardFragment) return;
-
-                reloadButton.classList.add('reload-button__container--disabled');
-                try {
-                    await window.generalBoardFragment.reloadPosts();
-                } finally {
-                    setTimeout(() => {
-                        reloadButton.classList.remove('reload-button__container--disabled');
-                    }, RELOAD_BUTTON_COOLDOWN_MS);
-                }
-            });
-        }
+        // 更新ボタン・引っ張って更新は board_shell.js（一覧を残したまま reloadPosts で取り直す）
 
         window.addEventListener('popstate', (event) => {
             // モーダルを戻る操作で閉じた場合は一覧を読み込み直さない

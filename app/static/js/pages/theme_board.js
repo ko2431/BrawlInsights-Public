@@ -4,7 +4,6 @@
 (function () {
     'use strict';
 
-    const RELOAD_BUTTON_COOLDOWN_MS = 1500;
     const AGO_UPDATE_INTERVAL_MS = 60000;
     const STORAGE_KEY_TAB = 'themeBoardTab';
     const DEFAULT_TAB = 'latest';
@@ -74,7 +73,10 @@
         if (!root) return;
         root.querySelectorAll('.post-card__ago-text[data-created-at]').forEach((el) => {
             const text = formatPostAgoText(el.dataset.createdAt, lang);
-            if (text) el.textContent = text;
+            if (!text) return;
+            // 変わった数字だけ入れ替える（board_shell.js）
+            if (window.BoardShell) window.BoardShell.setAgo(el, text);
+            else el.textContent = text;
         });
     }
 
@@ -331,12 +333,12 @@
 
     function placeholderForTab(tab, lang) {
         if (tab === 'brawlers') {
-            return lang === 'ja' ? 'キャラクター名で検索...' : 'Search by brawler name...';
+            return lang === 'ja' ? 'キャラクターの名前で探す' : 'Search brawlers';
         }
         if (tab === 'maps') {
-            return lang === 'ja' ? 'マップ名・モード名で検索...' : 'Search by map or mode name...';
+            return lang === 'ja' ? 'マップ・モードの名前で探す' : 'Search maps or modes';
         }
-        return lang === 'ja' ? '掲示板名で検索...' : 'Search by board name...';
+        return lang === 'ja' ? '掲示板の名前で探す' : 'Search boards';
     }
 
     function injectFragmentScripts(container) {
@@ -425,7 +427,7 @@
 
             syncShellUi() {
                 document.querySelectorAll('[data-board-tab]').forEach((link) => {
-                    link.classList.toggle('sub-tab-nav__link--active', link.dataset.boardTab === this.tab);
+                    link.classList.toggle('is-active', link.dataset.boardTab === this.tab);
                 });
                 const tabInput = document.querySelector('#themeSearchForm input[name="tab"]');
                 if (tabInput) tabInput.value = this.tab;
@@ -443,13 +445,15 @@
                 writeStoredTab(this.tab);
             },
 
-            async load({ updateHistory = false } = {}) {
+            // soft: 一覧を残したまま取り直す（更新ボタン・引っ張って更新など）。仮のカードは出さない
+            async load({ updateHistory = false, soft = false } = {}) {
                 if (abortController) abortController.abort();
                 abortController = new AbortController();
                 const signal = abortController.signal;
                 const currentLoadId = ++loadId;
 
-                this.isLoading = true;
+                window.BoardShell?.beforeLoad({ soft });
+                this.isLoading = !soft;
                 this.hasError = false;
                 this.persistPrefs();
                 this.syncShellUi();
@@ -470,14 +474,21 @@
                     const html = await response.text();
                     if (currentLoadId !== loadId) return;
                     if (contentRoot) {
+                        const prev = soft ? window.BoardShell?.snapshot(contentRoot) : null;
                         contentRoot.innerHTML = html;
                         injectFragmentScripts(contentRoot);
                         startAgoUpdater(contentRoot);
+                        applyThemeBoardSearchFilter();
+                        window.BoardShell?.afterRender(contentRoot, { soft, prev });
                     }
-                    applyThemeBoardSearchFilter();
                     this.hasError = false;
                 } catch (error) {
                     if (error?.name === 'AbortError' || currentLoadId !== loadId) return;
+                    // 更新に失敗したときは、今の一覧を残してお知らせだけ出す
+                    if (soft && window.BoardShell) {
+                        window.BoardShell.softError();
+                        return;
+                    }
                     this.hasError = true;
                     if (contentRoot) contentRoot.innerHTML = '';
                     stopAgoUpdater();
@@ -489,7 +500,7 @@
             },
 
             reloadPosts() {
-                return this.load({ updateHistory: false });
+                return this.load({ updateHistory: false, soft: true });
             },
 
             setTab(newTab) {
@@ -505,6 +516,7 @@
 
             init() {
                 window.themeBoardFragment = this;
+                window.BoardShell?.attach(this);
 
                 const params = new URLSearchParams(window.location.search);
                 if (!params.has('tab')) {
@@ -540,9 +552,19 @@
             if (!postId || !countEl) return;
 
             goodBtn.dataset.processing = '1';
+            // 押した瞬間に見た目を変える（失敗したら戻す）
+            const wasActive = goodBtn.classList.contains('active');
+            const before = Number(countEl.dataset.count ?? countEl.textContent) || 0;
+            const setGood = (active, count) => {
+                goodBtn.classList.toggle('active', active);
+                if (window.BoardShell) window.BoardShell.setCount(countEl, count);
+                else countEl.textContent = String(count);
+            };
+            setGood(!wasActive, Math.max(0, before + (wasActive ? -1 : 1)));
             try {
                 const response = await fetch(`/${lang}/boards/posts/${postId}/good`, { method: 'POST' });
                 if (!response.ok) {
+                    setGood(wasActive, before);
                     if (response.status === 401) {
                         alert(lang === 'ja'
                             ? 'この機能を利用するにはログインが必要です。アカウントタブより、メールアドレス不要でログインできます。'
@@ -556,9 +578,9 @@
                 }
 
                 const data = await response.json();
-                countEl.textContent = String(data.up_vote_count ?? 0);
-                goodBtn.classList.toggle('active', Boolean(data.is_up_voted_by_current_user));
+                setGood(Boolean(data.is_up_voted_by_current_user), data.up_vote_count ?? 0);
             } catch {
+                setGood(wasActive, before);
                 alert(lang === 'ja' ? 'エラーが発生しました' : 'An error occurred');
             } finally {
                 goodBtn.dataset.processing = '0';
@@ -580,24 +602,15 @@
         const searchInput = document.getElementById('themeSearchInput');
         if (searchInput) {
             searchInput.addEventListener('input', applyThemeBoardSearchFilter);
-        }
-
-        const reloadButton = document.querySelector('.reload-button__container');
-        if (reloadButton) {
-            reloadButton.addEventListener('click', async () => {
-                if (reloadButton.classList.contains('reload-button__container--disabled')) return;
-                if (!window.themeBoardFragment) return;
-
-                reloadButton.classList.add('reload-button__container--disabled');
-                try {
-                    await window.themeBoardFragment.reloadPosts();
-                } finally {
-                    setTimeout(() => {
-                        reloadButton.classList.remove('reload-button__container--disabled');
-                    }, RELOAD_BUTTON_COOLDOWN_MS);
-                }
+            // ✕ で消す（文字があるときだけ出る）
+            document.getElementById('themeSearchClear')?.addEventListener('click', () => {
+                searchInput.value = '';
+                applyThemeBoardSearchFilter();
+                searchInput.focus({ preventScroll: true });
             });
         }
+
+        // 更新ボタン・引っ張って更新は board_shell.js（一覧を残したまま reloadPosts で取り直す）
 
         window.addEventListener('popstate', (event) => {
             // モーダルを戻る操作で閉じた場合は一覧を読み込み直さない

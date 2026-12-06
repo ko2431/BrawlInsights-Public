@@ -19,7 +19,8 @@
     vertical-align: middle;
     cursor: pointer;
     transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
-    user-select: none; /* テキスト選択を無効化 */
+    -webkit-user-select: none; /* テキスト選択を無効化（iOS の Safari・アプリは接頭辞が要る） */
+    user-select: none;
     white-space: nowrap; /* テキストを改行させない */
 }
 .button:disabled,

@@ -4,7 +4,6 @@
 (function () {
     'use strict';
 
-    const RELOAD_BUTTON_COOLDOWN_MS = 1500;
     const AGO_UPDATE_INTERVAL_MS = 60000;
     const VALID_FILTERS = new Set([
         'all',
@@ -46,7 +45,10 @@
         if (!root) return;
         root.querySelectorAll('.notification-title__text--ago[data-created-at]').forEach((el) => {
             const text = formatNotificationAgoText(el.dataset.createdAt, lang);
-            if (text) el.textContent = `・${text}`;
+            if (!text) return;
+            // 変わった数字だけ入れ替える（board_shell.js）
+            if (window.BoardShell) window.BoardShell.setAgo(el, `・${text}`);
+            else el.textContent = `・${text}`;
         });
     }
 
@@ -128,13 +130,15 @@
                 this.filter = VALID_FILTERS.has(nextFilter) ? nextFilter : 'all';
             },
 
-            async load({ updateHistory = false } = {}) {
+            // soft: 一覧を残したまま取り直す（更新ボタン・引っ張って更新など）。仮の行は出さない
+            async load({ updateHistory = false, soft = false } = {}) {
                 if (abortController) abortController.abort();
                 abortController = new AbortController();
                 const signal = abortController.signal;
                 const currentLoadId = ++loadId;
 
-                this.isLoading = true;
+                window.BoardShell?.beforeLoad({ soft });
+                this.isLoading = !soft;
                 this.hasError = false;
                 this.syncShellUi();
 
@@ -152,9 +156,11 @@
                     if (!container) throw new Error('No content container');
 
                     stopAgoUpdater();
+                    const prev = soft ? window.BoardShell?.snapshot(container) : null;
                     container.innerHTML = html;
                     injectFragmentScripts(container);
                     startAgoUpdater(container);
+                    window.BoardShell?.afterRender(container, { soft, prev });
 
                     if (updateHistory) {
                         history.pushState({ notificationsBoard: this.getQueryParams() }, '', this.buildShellUrl());
@@ -162,6 +168,11 @@
                 } catch (error) {
                     if (error.name === 'AbortError') return;
                     console.error('Notifications fragment load error:', error);
+                    // 更新に失敗したときは、今の一覧を残してお知らせだけ出す
+                    if (soft && window.BoardShell) {
+                        window.BoardShell.softError();
+                        return;
+                    }
                     this.hasError = true;
                     stopAgoUpdater();
                 } finally {
@@ -172,7 +183,7 @@
             },
 
             reloadPosts() {
-                return this.load({ updateHistory: false });
+                return this.load({ updateHistory: false, soft: true });
             },
 
             setFilter(newFilter) {
@@ -184,6 +195,7 @@
 
             init() {
                 window.notificationsFragment = this;
+                window.BoardShell?.attach(this);
                 this.applyStateFromUrl();
                 this.syncShellUi();
                 history.replaceState({ notificationsBoard: this.getQueryParams() }, '', this.buildShellUrl());
@@ -373,22 +385,7 @@
             });
         }
 
-        const reloadButton = document.querySelector('.reload-button__container');
-        if (reloadButton) {
-            reloadButton.addEventListener('click', async () => {
-                if (reloadButton.classList.contains('reload-button__container--disabled')) return;
-                if (!window.notificationsFragment) return;
-
-                reloadButton.classList.add('reload-button__container--disabled');
-                try {
-                    await window.notificationsFragment.reloadPosts();
-                } finally {
-                    setTimeout(() => {
-                        reloadButton.classList.remove('reload-button__container--disabled');
-                    }, RELOAD_BUTTON_COOLDOWN_MS);
-                }
-            });
-        }
+        // 更新ボタン・引っ張って更新は board_shell.js（一覧を残したまま reloadPosts で取り直す）
 
         window.addEventListener('popstate', (event) => {
             if (!window.notificationsFragment) return;

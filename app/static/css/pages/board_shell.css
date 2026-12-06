@@ -1,0 +1,595 @@
+/* 掲示板タブの一覧の画面（チーム・フレンド・クラブ・なんでも・テーマ・通知）の共通の見た目。
+   js/pages/board_shell.js と組で使う。検討メモは docs/plans/board_ui_plan_2026-12-06.md（B-118）。
+   - 種類のタブ（フォルダ）・サブタブ（下線）・絞り込みのバー（統計データ・ツールの .gfilters にそろえる）
+   - スクロールしたら種類のタブ＋サブタブを上に貼り付ける（スマホは下へで隠して上へで出す。PC は隠さない）
+   - 引っ張って更新・読み込み中の仮のカード・自動の「さらに表示」・投稿がないとき／失敗したときの箱
+   - カードを少し整える（角丸・押すと少し縮む）、大会・外部リンク・チャットに参加のボタン、投稿ボタン */
+
+/* 貼り付いた行の帯を画面の端まで伸ばすので、横にはみ出さないようにする */
+html { overflow-x: hidden; }
+:root { --board-accent: #1f7ae0; --board-fab-gap: 12px; }
+.dark { --board-accent: #4a9df0; }
+/* セーフエリア（上）の高さを測る印（board_shell.js） */
+.board-safe-probe { position: fixed; top: 0; left: 0; width: 0; height: env(safe-area-inset-top, 0px); visibility: hidden; pointer-events: none; }
+
+/* ---------------------------------------------------------------- 貼り付く行 */
+.board-anchor { height: 0; }
+.board-row { position: relative; z-index: 30; }
+.board-row.is-sticky { position: sticky; }
+/* スクロールが止まったとき、半分だけ見えている行を出しきる・隠しきる */
+.board-row.is-sticky.is-snapping { transition: top .24s cubic-bezier(.2, .8, .2, 1); }
+.board-row--types { z-index: 34; }
+.board-row--subs { z-index: 33; }
+.board-row--filters { z-index: 32; }
+/* 貼り付いたときは、画面の端から端まですりガラスの帯を敷く（いちばん上の行は画面の上端まで伸ばす） */
+.board-row::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: calc(var(--board-strip-up, 1px) * -1);
+    bottom: 0;
+    left: calc(50% - 50vw);
+    right: calc(50% - 50vw);
+    background: rgba(255, 255, 255, .86);
+    -webkit-backdrop-filter: saturate(1.6) blur(14px);
+    backdrop-filter: saturate(1.6) blur(14px);
+    opacity: 0;
+    transition: opacity .18s ease;
+    pointer-events: none;
+}
+.dark .board-row::before { background: rgba(34, 34, 34, .86); }
+.board-row.is-stuck::before { opacity: 1; }
+.board-row::after {
+    content: "";
+    position: absolute;
+    left: calc(50% - 50vw);
+    right: calc(50% - 50vw);
+    bottom: -1px;
+    height: 1px;
+    background: rgba(0, 0, 0, .09);
+    opacity: 0;
+    transition: opacity .18s ease;
+    pointer-events: none;
+}
+.dark .board-row::after { background: rgba(255, 255, 255, .08); }
+.board-row.is-stuck.is-last::after { opacity: 1; }
+
+/* ---------------------------------------------------------------- 種類のタブ（フォルダ） */
+.board-types {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    gap: 5px;
+    border-bottom: 1px solid var(--color-ccc);
+}
+.board-type {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 0;
+    padding: 10px 20px;
+    border: 1px solid var(--color-ccc);
+    border-bottom: none;
+    border-radius: 14px 14px 0 0;
+    background: var(--bg-f8f8f8);
+    color: #555;
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1;
+    text-decoration: none;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color .2s ease, color .2s ease;
+}
+.dark .board-type { color: #ccc; }
+/* 触って選ぶ端末では、押したあとに色が残らないよう、マウスのときだけ */
+@media (hover: hover) {
+    .board-type:hover { background: #ececec; color: #222; }
+    .dark .board-type:hover { background: #181818; color: #eee; }
+}
+.board-type.is-active { bottom: -1px; background: var(--bg-main, #fff); color: #222; font-weight: 700; cursor: default; }
+.dark .board-type.is-active { background: #222; color: #fff; }
+.board-type__icon { flex: none; height: 22px; width: auto; }
+.board-type__icon--team { height: 28px; margin: -3px 0; }
+.board-type__icon--friend, .board-type__icon--club, .board-type__icon--theme { height: 20px; }
+.board-type--inbox { margin-left: auto; align-self: center; margin-bottom: 4px; padding: 7px 14px; border-bottom: 1px solid var(--color-ccc); border-radius: 14px; }
+.board-type--inbox.is-active { bottom: 0; }
+.board-inbox { position: relative; display: inline-flex; }
+.board-inbox .board-inbox__icon { height: 21px; width: auto; }
+@media (max-width: 839px) {
+    .board-row--types { margin: 0 -5%; }
+    .board-type { flex: 1 1 0; flex-direction: column; gap: 5px; padding: 7px 3px 6px; font-size: 11px; }
+    .board-type__icon { height: 26px; }
+    .board-type__icon--team { height: 32px; margin: -3px 0 -3px; }
+    .board-type__icon--friend, .board-type__icon--club, .board-type__icon--theme { height: 24px; margin: 1px 0; }
+    .board-type--inbox { flex: .6 1 0; margin-left: 0; padding: 8px 6px; }
+    .board-inbox .board-inbox__icon { height: 19px; }
+}
+@media (max-width: 539px) {
+    .board-types { gap: 4px; padding: 0 1.5%; }
+    .board-type { font-size: 10.5px; font-weight: 600; padding: 6px 2px 5px; gap: 4px; }
+    .board-type.is-active { font-weight: 800; }
+    .board-type__icon { height: 24px; }
+    .board-type__icon--team { height: 30px; }
+    .board-type__icon--friend, .board-type__icon--club, .board-type__icon--theme { height: 22px; }
+}
+
+/* ---------------------------------------------------------------- サブタブ（下線） */
+.board-row--subs { margin-top: 10px; }
+.board-subs { position: relative; display: flex; border-bottom: 1px solid rgba(0, 0, 0, .08); }
+.dark .board-subs { border-bottom-color: rgba(255, 255, 255, .08); }
+.board-sub {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 0;
+    padding: 8px 12px 10px;
+    border-radius: 9px 9px 0 0;
+    background: transparent;
+    color: #888;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1;
+    text-decoration: none;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color .2s ease, color .2s ease;
+}
+.dark .board-sub { color: #8d8d8d; }
+@media (hover: hover) {
+    .board-sub:hover { background: rgba(0, 0, 0, .035); color: #333; }
+    .dark .board-sub:hover { background: rgba(255, 255, 255, .05); color: #eee; }
+}
+.board-sub.is-active { color: #111; font-weight: 700; cursor: default; }
+.dark .board-sub.is-active { color: #fff; }
+.board-sub__icon { flex: none; height: 18px; width: auto; }
+.board-sub__icon--big { height: 24px; margin: -3px 0; }
+/* 選んだタブの下に線が滑る（位置は js） */
+.board-ink {
+    position: absolute;
+    left: 0;
+    bottom: -1px;
+    width: 0;
+    height: 2.5px;
+    border-radius: 3px 3px 0 0;
+    background: #1d1d1f;
+    pointer-events: none;
+}
+.dark .board-ink { background: #f2f2f2; }
+.board-ink.is-ready { transition: transform .3s cubic-bezier(.2, .8, .2, 1), width .3s cubic-bezier(.2, .8, .2, 1); }
+@media (max-width: 839px) {
+    .board-sub { flex: 1 1 0; flex-direction: column; gap: 4px; padding: 7px 3px 10px; font-size: 12px; }
+    .board-sub__icon { height: 24px; }
+    .board-sub__icon--big { height: 32px; margin: -4px 0 0; }
+}
+@media (max-width: 539px) {
+    .board-sub { font-size: 10px; font-weight: 600; padding: 5px 2px 8px; letter-spacing: -.02em; }
+    .board-sub.is-active { font-weight: 800; }
+    .board-sub__icon { height: 20px; }
+    .board-sub__icon--big { height: 26px; margin: -3px 0 0; }
+}
+
+/* ---------------------------------------------------------------- 絞り込みのバー */
+.board-row--filters { margin-top: 8px; }
+/* サブタブがない画面（フレンド・クラブ・通知）は、種類のタブのすぐ下 */
+.board-page__container[data-board="friend"] .board-row--filters,
+.board-page__container[data-board="club"] .board-row--filters,
+.board-page__container[data-board="notifications"] .board-row--filters { margin-top: 10px; }
+.board-filterbar { margin-bottom: 8px !important; }
+/* 更新（アイコン。PC は文字も） */
+.board-refresh {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 32px;
+    min-width: 36px;
+    padding: 0 10px;
+    border: none;
+    border-radius: 10px;
+    background: #fff;
+    color: #333;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .08), 0 2px 6px rgba(0, 0, 0, .04);
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color .15s ease, transform .1s ease;
+}
+@media (hover: hover) { .board-refresh:hover { background: #f6f6f6; } }
+.board-refresh:active { transform: scale(.95); }
+.dark .board-refresh { background: #2c2c2c; color: #eee; box-shadow: none; }
+.board-refresh svg { width: 16px; height: 16px; }
+.board-refresh.is-spinning svg { animation: boardSpin .8s linear infinite; }
+@media (max-width: 539px) {
+    .board-refresh { padding: 0; width: 36px; }
+    .board-refresh__label { display: none; }
+}
+/* 検索（なんでも）。スマホは「検索」ボタンで2段目に検索欄を開く。PC・タブレットは1行に並べるのでボタンは出さない */
+.gfilters .board-search-btn { display: none; }
+@media (max-width: 539px) {
+    .gfilters .board-filter-select { flex: 1 1 0; }
+    .gfilters .board-search-btn {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        gap: 5px;
+        height: 32px;
+        padding: 0 10px 0 9px;
+        border: none;
+        color: #222;
+        font: inherit;
+        font-size: 13.5px;
+        font-weight: 700;
+        line-height: 1;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+        transition: background-color .15s ease, color .15s ease, transform .1s ease;
+    }
+    .gfilters .board-search-btn:active { transform: scale(.95); }
+    .dark .gfilters .board-search-btn { color: #eee; }
+    .board-search-btn__icon { width: 14px; height: 14px; color: #888; }
+    .board-search-btn__chev {
+        width: 6px;
+        height: 6px;
+        margin-left: 1px;
+        border-right: 1.8px solid #888;
+        border-bottom: 1.8px solid #888;
+        transform: translateY(-2px) rotate(45deg);
+        transition: transform .25s ease;
+    }
+    .board-search-btn[aria-expanded="true"] .board-search-btn__chev { transform: translateY(1px) rotate(-135deg); }
+    /* 検索中は青 */
+    .gfilters .board-search-btn.is-active { background: #e8f1fd; color: #1a6fd6; }
+    .gfilters .board-search-btn.is-active .board-search-btn__icon { color: #1a6fd6; }
+    .dark .gfilters .board-search-btn.is-active { background: rgba(74, 157, 240, .2); color: #8cc2ff; }
+    .dark .gfilters .board-search-btn.is-active .board-search-btn__icon { color: #8cc2ff; }
+    .gfilters .filter-form.board-search-box { display: none; order: 10; flex: 1 1 100%; }
+    .gfilters.is-search-open .filter-form.board-search-box { display: flex; animation: boardSearchIn .22s cubic-bezier(.2, .8, .2, 1); }
+}
+@keyframes boardSearchIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+/* 検索欄の消すボタンは、何か入っているときだけ */
+.gfilters .board-search-box .gfilters__clear[hidden] { display: none; }
+/* スイッチの項目（参加可能な募集のみ など） */
+.gfilters .board-switch-item { gap: 8px; height: 32px; padding: 0 9px 0 11px; cursor: pointer; }
+.board-switch-item__label { font-size: 13px; font-weight: 600; color: #333; white-space: nowrap; }
+.dark .board-switch-item__label { color: #eee; }
+@media (max-width: 539px) {
+    .gfilters .board-switch-item { flex: none; gap: 6px; padding: 0 7px 0 9px; }
+    .board-switch-item__label { font-size: 12px; }
+}
+
+/* 説明文（フラグメントの先頭） */
+.board-shell__posts > [x-ref="content"] > .board-fragment__content > .info-block:first-child { margin-top: 2px; }
+
+/* ---------------------------------------------------------------- 文字の選択 */
+/* ボタン・タブ・札は選べない（iOS は -webkit- が要る）。本文と名前は選べる */
+.board-row,
+.board-page__container .post-card,
+.board-page__container .notification,
+.fab {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+.board-page__container .post-card .button,
+.board-type,
+.board-sub { -webkit-touch-callout: none; }
+.board-page__container .post-card__comment-text,
+.board-page__container .general-post-card__author-name,
+.board-page__container .post-card__host-info-title,
+.board-page__container .notification-title__text,
+.board-page__container .notification-target__text,
+.board-row input {
+    -webkit-user-select: text;
+    user-select: text;
+    -webkit-touch-callout: default;
+}
+
+/* ---------------------------------------------------------------- カード（少し整える） */
+.board-page__container .post-card { border-radius: 14px; padding: 6px; }
+.board-page__container .post-card__header { min-height: 24px; padding: 0 4px 0 5px; }
+.board-page__container .post-card__ago-text { font-size: 12.5px; color: #6f6f6f; }
+.dark .board-page__container .post-card--tinted .post-card__ago-text { color: rgba(255, 255, 255, .55); }
+.board-page__container .post-card--brand-dark .post-card__ago-text { color: rgba(255, 255, 255, .7); }
+.board-page__container .post-card__host-info,
+.board-page__container .post-card__conditions-box,
+.board-page__container .post-card__comment-container { border-color: rgba(0, 0, 0, .04); border-radius: 10px; }
+/* 下のボタンの高さ・文字は今のまま。角を少し丸め、押したときに少し縮む */
+.board-page__container .post-card__link-container .button {
+    border-radius: 9px;
+    transition: background-color .15s ease, border-color .15s ease, transform .12s ease;
+}
+.board-page__container .post-card__link-container .button:active { transform: scale(.95); }
+.board-page__container .post-card__link-container > a { min-width: 0; }
+.board-page__container .post-card__link-button { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.post-card__good-button-count,
+.post-card__chat-count { font-variant-numeric: tabular-nums; }
+
+/* 「大会ページ」（チャットではなく大会のページへ移る）: 金色・大会のアイコン・右に矢印 */
+.post-card__link-button.board-tour {
+    gap: 5px;
+    background: linear-gradient(135deg, #ffd84d, #f6b400);
+    color: #3b2a00;
+    border-color: #d39a00;
+}
+.post-card__link-button.board-tour:hover { background: linear-gradient(135deg, #ffd23a, #eaa900); }
+.dark .post-card__link-button.board-tour { background: linear-gradient(135deg, #e6bc2e, #d39a00); color: #241a00; border-color: #a87b00; }
+.board-tour::before {
+    content: "";
+    flex: none;
+    width: 19px;
+    height: 19px;
+    margin: -2px -1px;
+    background: url("/static/images/mode_icons/challenge.png") center / contain no-repeat;
+}
+.board-tour::after,
+.board-brand::after {
+    content: "";
+    flex: none;
+    width: 6px;
+    height: 6px;
+    margin: 0 1px;
+    border-top: 2px solid currentColor;
+    border-right: 2px solid currentColor;
+    transform: rotate(45deg);
+    opacity: .85;
+}
+
+/* なんでもの外部リンク: カテゴリーのアイコン＋サービス名（ブロスタ情報は「リンクを開く」）。サービスの色で塗る */
+.post-card__link-button.board-brand { gap: 6px; }
+.board-brand__icon { display: block; flex: none; width: 16px; height: 16px; background: currentColor; }
+.board-brand__name { overflow: hidden; text-overflow: ellipsis; }
+/* 単色のロゴ（Discord・X・TikTok の音符）は形で切り抜いて文字の色で塗る */
+.board-brand--discord .board-brand__icon { width: 18px; -webkit-mask: url("/static/images/ui/discord.svg") center / contain no-repeat; mask: url("/static/images/ui/discord.svg") center / contain no-repeat; }
+.board-brand--x .board-brand__icon { width: 14px; height: 14px; -webkit-mask: url("/static/images/ui/x.png") center / contain no-repeat; mask: url("/static/images/ui/x.png") center / contain no-repeat; }
+.board-brand--tiktok .board-brand__icon { -webkit-mask: url("/static/images/ui/tiktok_white.png") 50% 14% / 190% auto no-repeat; mask: url("/static/images/ui/tiktok_white.png") 50% 14% / 190% auto no-repeat; }
+/* 赤い地では赤いロゴが消えるので、白い角丸に赤い三角（YouTube の白いロゴと同じ形） */
+.board-brand--youtube .board-brand__icon { width: 19px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 20'%3E%3Crect width='28' height='20' rx='5.5' fill='%23fff'/%3E%3Cpath d='M11.2 5.6v8.8l7.6-4.4z' fill='%23ff0033'/%3E%3C/svg%3E") center / contain no-repeat; }
+/* スタードロップは絵の周りに余白があり小さく見えるので、ほかより大きくする */
+.board-brand--info .board-brand__icon { width: 20px; height: 20px; margin: -2px -1px; background: url("/static/images/ui/starrdrop.png") center / contain no-repeat; }
+.post-card__link-button.board-brand--discord { background: #5865f2; color: #fff; border-color: rgba(255, 255, 255, .55); }
+.post-card__link-button.board-brand--discord:hover { background: #4f5bea; }
+.post-card__link-button.board-brand--x { background: #000; color: #fff; border-color: rgba(255, 255, 255, .3); }
+.post-card__link-button.board-brand--youtube { background: #ff0033; color: #fff; border-color: #d4002a; }
+.post-card__link-button.board-brand--youtube:hover { background: #f0002f; }
+.post-card__link-button.board-brand--tiktok { background: #111; color: #fff; border-color: #000; }
+.post-card__link-button.board-brand--info { background: linear-gradient(135deg, #ffb24d, #ff8a1f); color: #3a1d00; border-color: #e07400; }
+.dark .post-card__link-button.board-brand--x,
+.dark .post-card__link-button.board-brand--tiktok { border-color: rgba(255, 255, 255, .35); }
+
+/* 「チャットに参加」は白いボタン（チームの、外部リンクが開く黒い「参加」と見分けやすくする） */
+.post-card__link-button.board-chatjoin {
+    gap: 5px;
+    background: #fff;
+    color: #1d1d1f;
+    border-color: rgba(0, 0, 0, .2);
+}
+.post-card__link-button.board-chatjoin:hover { background: #f4f4f4; }
+.dark .post-card__link-button.board-chatjoin { background: rgba(255, 255, 255, .06); color: #fff; border-color: rgba(255, 255, 255, .45); }
+.dark .post-card__link-button.board-chatjoin:hover { background: rgba(255, 255, 255, .12); }
+.board-chatjoin__icon { display: block; flex: none; height: 14px; width: auto; }
+/* 幅が足りないときはアイコンを省く（board_shell.js が判定） */
+.board-chatjoin.is-narrow .board-chatjoin__icon { display: none; }
+
+/* 数字・「n分前」が変わるとき: 変わった数字だけ下から入れ替わる（css/reactions.css の .bi-react-count と同じ動き） */
+.board-roll { position: relative; display: inline-block; overflow-x: visible; overflow-y: clip; vertical-align: top; white-space: nowrap; }
+.board-roll > .bi-react-count__out { left: auto; right: 0; text-align: right; white-space: nowrap; }
+
+/* ---------------------------------------------------------------- 読み込み中の仮のカード */
+.board-skeleton { margin-top: 10px; }
+.board-skeleton[hidden] { display: none; }
+.board-skel-card { display: flex; flex-direction: column; gap: 5px; padding: 6px; border-radius: 14px; background: #f3f3f3; }
+.dark .board-skel-card { background: #2a2a2a; }
+.board-skel-head { display: flex; align-items: center; gap: 6px; height: 22px; padding: 0 5px; }
+.board-skel-box { display: flex; flex-direction: column; gap: 7px; padding: 7px 6px; border-radius: 10px; background: #fff; }
+.dark .board-skel-box { background: #222; }
+.board-skel-split { display: flex; gap: 5px; }
+.board-skel-split > .board-skel-box { flex: 1; }
+.board-skel-split > .board-skel-box--grow { flex: 2; }
+.board-skel-author { display: flex; align-items: center; gap: 5px; }
+.board-skel-actions { display: flex; gap: 5px; }
+.board-sk { display: block; flex: none; border-radius: 6px; background: #e3e3e3; animation: boardPulse 1.2s ease-in-out infinite; }
+.dark .board-sk { background: #383838; }
+.board-sk--icon { width: 18px; height: 18px; border-radius: 5px; }
+.board-sk--title { height: 14px; }
+.board-sk--ago { width: 40px; height: 11px; margin-left: auto; }
+.board-sk--avatar { width: 16px; height: 16px; border-radius: 50%; }
+.board-sk--name { height: 11px; }
+.board-sk--line { height: 12px; }
+.board-sk--btn { width: 46px; height: 30px; border-radius: 9px; }
+.board-sk--btn-s { width: 40px; }
+.board-sk--main { flex: 1; height: 30px; border-radius: 9px; }
+@keyframes boardPulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+.board-fragment__content.is-fadein { animation: boardFadeIn .28s ease; }
+@keyframes boardFadeIn { from { opacity: 0; } to { opacity: 1; } }
+/* 通知の仮の行 */
+.board-skeleton--noti { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.board-skel-noti { display: flex; gap: 8px; padding: 9px 10px 10px 8px; border-radius: 14px; background: #f3f3f3; }
+.dark .board-skel-noti { background: #2a2a2a; }
+.board-skel-noti__body { flex: 1; display: flex; flex-direction: column; gap: 7px; }
+.board-sk--nicon { width: 28px; height: 28px; border-radius: 8px; }
+.board-skel-noti .board-sk--avatar { width: 28px; height: 28px; }
+.board-sk--quote { height: 26px; border-radius: 8px; }
+
+/* ---------------------------------------------------------------- 引っ張って更新（iOS 風。一覧だけが下へ動き、空いたところに印） */
+.board-pull { position: relative; }
+.board-pullbody { transition: transform .32s cubic-bezier(.2, .8, .2, 1); }
+.board-pull.is-pulling .board-pullbody { transition: none; }
+.board-ptr {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: var(--board-ptr-y, 0px);
+    overflow: hidden;
+    pointer-events: none;
+    opacity: 0;
+}
+.board-ptr.is-on { opacity: 1; }
+.board-ptr.is-settling { transition: height .32s cubic-bezier(.2, .8, .2, 1), opacity .25s ease; }
+.board-ptr__ticks { position: relative; display: block; width: 22px; height: 22px; color: #777; }
+.dark .board-ptr__ticks { color: #aaa; }
+.board-ptr__ticks i {
+    position: absolute;
+    left: 10px;
+    top: 0;
+    width: 2.4px;
+    height: 6.5px;
+    border-radius: 2px;
+    background: currentColor;
+    transform-origin: 1.2px 11px;
+    transform: rotate(calc(var(--i) * 45deg));
+    opacity: calc((var(--board-ptr-p, 0) * 8 - var(--i)) * .9);
+}
+.board-ptr.is-refreshing .board-ptr__ticks { animation: boardSpinTicks .8s steps(8) infinite; }
+.board-ptr.is-refreshing .board-ptr__ticks i { opacity: calc(.25 + var(--i) * .1); }
+@keyframes boardSpinTicks { to { transform: rotate(360deg); } }
+@keyframes boardSpin { to { transform: rotate(360deg); } }
+/* 引いている間は文字を選ばない */
+html.board-dragging, html.board-dragging * { -webkit-user-select: none !important; user-select: none !important; }
+
+/* 更新で上に入った投稿は、少しの間だけ青い縁で示す */
+.post-card-wrapper.board-arrive { animation: boardArrive .5s cubic-bezier(.2, .8, .2, 1) both; }
+.post-card-wrapper.board-arrive .post-card { animation: boardArriveRing 2.2s ease both; }
+.notification.board-arrive { animation: boardArrive .5s cubic-bezier(.2, .8, .2, 1) both, boardArriveRing 2.2s ease both; }
+@keyframes boardArrive { from { opacity: 0; transform: translateY(-12px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes boardArriveRing {
+    0%, 55% { box-shadow: 0 0 0 2px rgba(31, 122, 224, .55); }
+    100% { box-shadow: 0 0 0 2px rgba(31, 122, 224, 0); }
+}
+
+/* ---------------------------------------------------------------- さらに表示（自動） */
+/* ボタンは見せず、下まで来たら仮のカードを出して続きを足す。読み込めなかったときだけボタンを出す */
+.board-page__container .board-load-more {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 1px;
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: transparent;
+    font-size: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+.board-page__container .board-load-more.is-error {
+    height: 40px;
+    margin: 12px 0 6px;
+    border-radius: 12px;
+    background: #fff;
+    color: #333;
+    font-size: 14px;
+    font-weight: 700;
+    visibility: visible;
+    pointer-events: auto;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .08), 0 2px 8px rgba(0, 0, 0, .05), inset 0 0 0 1px rgba(0, 0, 0, .05);
+    transition: transform .12s ease;
+}
+.board-page__container .board-load-more.is-error:active { transform: scale(.98); }
+.dark .board-page__container .board-load-more.is-error { background: #2c2c2c; color: #eee; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06); }
+.board-more-skel { margin-top: 10px; }
+.board-more-skel.board-skeleton--noti { margin-top: 8px; }
+
+/* ---------------------------------------------------------------- 投稿がないとき・見つからないとき・読み込みに失敗したとき */
+.board-state { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 10px 0; padding: 22px 16px 20px; border: 1px solid var(--color-eee); border-radius: 14px; background: var(--bg-f8f8f8); text-align: center; }
+.board-state[hidden] { display: none; }
+/* カードの並び（2・3列）の中に置いたときは、行いっぱいに */
+.posts__container > .board-state { grid-column: 1 / -1; margin: 0; }
+.board-state__icon { width: auto; height: 40px; margin-bottom: 4px; }
+.board-state__title { margin: 0; font-size: 15px; font-weight: 700; color: #222; }
+.dark .board-state__title { color: #eee; }
+.board-state__text { margin: 0; font-size: 13px; line-height: 1.5; color: #777; }
+.dark .board-state__text { color: #aaa; }
+.board-state__text:empty { display: none; }
+.board-state__btn { margin-top: 10px; height: 34px; padding: 0 16px; border: none; border-radius: 10px; background: #2b2b2b; color: #fff; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; transition: transform .12s ease; }
+.board-state__btn:active { transform: scale(.96); }
+.dark .board-state__btn { background: #f0f0f0; color: #111; }
+
+/* 検索結果の件数（なんでも） */
+.board-page__container .general-board-search-summary { margin: 8px 2px; color: #555; font-size: 13.5px; }
+.dark .board-page__container .general-board-search-summary { color: #bbb; }
+
+/* ---------------------------------------------------------------- 通知（角丸の箱） */
+.board-page__container .notifications__container { gap: 8px; margin-top: 12px; background: transparent; }
+.board-page__container .notification {
+    padding: 9px 10px 10px 8px;
+    border-radius: 14px;
+    background: var(--bg-f8f8f8);
+    box-shadow: inset 0 0 0 1px var(--color-eee);
+    transition: background-color .2s ease;
+}
+.board-page__container .notification--warning { background: #fdecea; }
+.dark .board-page__container .notification { background: #262626; box-shadow: inset 0 0 0 1px #303030; }
+.dark .board-page__container .notification--warning { background: #3a1a18; }
+.board-page__container .notification-target__container { border-color: rgba(0, 0, 0, .1); border-radius: 10px; background: #fff; padding: 4px 8px; }
+.dark .board-page__container .notification-target__container { border-color: rgba(255, 255, 255, .1); background: #1e1e1e; }
+/* 送り主のアイコンは1行に収める（入りきらない分は折り返さずに隠す。何人かはタイトルの「他N人」でわかる） */
+.board-page__container .notification-user-icons__container { max-height: 36px; overflow: hidden; }
+@media (max-width: 539px) { .board-page__container .notification-user-icons__container { max-height: 30px; } }
+/* まだ見ていない通知: 左上に青い点、うすい青 */
+.board-page__container .notification.is-unread { position: relative; background: #eef5ff; box-shadow: inset 0 0 0 1px rgba(31, 122, 224, .22); }
+.dark .board-page__container .notification.is-unread { background: #1d2633; }
+.board-page__container .notification.is-unread::before {
+    content: "";
+    position: absolute;
+    left: 5px;
+    top: 9px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--board-accent);
+    box-shadow: 0 0 0 2px #eef5ff;
+}
+.dark .board-page__container .notification.is-unread::before { box-shadow: 0 0 0 2px #1d2633; }
+
+/* ---------------------------------------------------------------- 投稿ボタン（下へスクロール中は＋だけの 52px の丸） */
+.fab { gap: 0; height: 52px; padding: 0 15px; transition: background-color .35s ease, opacity .35s ease, padding .28s cubic-bezier(.2, .8, .2, 1); }
+.fab .fab-icon { flex: none; width: 26px; height: 26px; margin: 0; }
+.fab__label { display: inline-block; max-width: 2.4em; margin-left: 6px; overflow: hidden; white-space: nowrap; transition: max-width .28s cubic-bezier(.2, .8, .2, 1), opacity .18s ease, margin .28s cubic-bezier(.2, .8, .2, 1); }
+html[lang="en"] .fab__label { max-width: 2.8em; }
+.fab.is-mini { padding: 0 13px; }
+.fab.is-mini .fab__label { max-width: 0; margin-left: 0; opacity: 0; }
+@media (max-width: 839px) {
+    .fab { bottom: calc(var(--nav-bar-h) + var(--board-fab-gap) + var(--banner-ad-height, 0px) + env(safe-area-inset-bottom)); }
+}
+
+/* ---------------------------------------------------------------- 小さなお知らせ（更新できなかったときなど） */
+.board-toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(var(--nav-bar-h, 58px) + 92px + env(safe-area-inset-bottom));
+    z-index: 1100;
+    max-width: 88vw;
+    padding: 9px 14px;
+    border-radius: 12px;
+    background: rgba(30, 30, 30, .92);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    opacity: 0;
+    transform: translate(-50%, 8px);
+    transition: opacity .2s ease, transform .25s ease;
+    pointer-events: none;
+}
+.board-toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+@media (min-width: 840px) { .board-toast { bottom: 40px; } }
+
+@media (prefers-reduced-motion: reduce) {
+    .board-row.is-sticky.is-snapping, .board-ink.is-ready, .board-pullbody, .fab, .fab__label { transition: none; }
+    .board-sk, .post-card-wrapper.board-arrive, .post-card-wrapper.board-arrive .post-card, .notification.board-arrive { animation: none !important; }
+}

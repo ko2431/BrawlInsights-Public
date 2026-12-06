@@ -1,8 +1,10 @@
-{# 「さらに表示」ボタン（Phase 3） #}
+{# 「さらに表示」ボタン（Phase 3）。一覧の画面では下まで来たら自動で読み込み、読み込めなかったときだけ見える（board_shell.js）。
+   data-before-id: このページのいちばん古い投稿。次はこれより古いものを取る（上に新着が入っても重複しない） #}
 {% if has_more %}
 <button type="button"
         class="board-load-more"
         data-next-page="{{ page + 1 }}"
+        {% if posts is defined and posts is mapping and posts %}data-before-id="{{ posts.keys() | list | last }}"{% endif %}
         aria-label="{% if lang == 'ja' %}さらに表示{% else %}Load more{% endif %}">
     {% if lang == "ja" %}さらに表示...{% else %}Load more...{% endif %}
 </button>

@@ -1287,7 +1287,7 @@ async def get_posts(db: asyncpg.Connection, page: int = 1, per_page: int = 100, 
                     eliminate_duplicates: bool = False, author_user_id: int | None = None, author_ip: str | None = None,
                     filter: str | None = None, exclude_categories: tuple[str, ...] = (),
                     only_joinable: bool = False, viewer_ip: str | None = None,
-                    search: GeneralBoardSearch | None = None) -> tuple[list[Post], int]:
+                    search: GeneralBoardSearch | None = None, before_id: int | None = None) -> tuple[list[Post], int]:
     """投稿を、条件に合わせて新しい順に取得する。3秒間（検索時は30秒間）のキャッシュを使用する。
 
     Args:
@@ -1310,7 +1310,9 @@ async def get_posts(db: asyncpg.Connection, page: int = 1, per_page: int = 100, 
         only_joinable (bool): Trueの場合、参加可能な投稿のみに絞り込む。filter と同時指定可能。
         viewer_ip (str | None): 未ログインの閲覧者IP。参加可否フィルタで同じIPのゲスト投稿を残すために用いる。
         search (GeneralBoardSearch | None): なんでも掲示板の検索条件（本文 or 投稿者名）。指定時は type='general' に限定される。
-        
+        before_id (int | None): 「さらに表示」用。指定すると、この投稿より並びが後ろ（古い）の投稿だけを返し、page は使わない。
+            総件数もこの投稿より後ろの件数になる（ページ番号で取ると、上に新着が入ったときに同じ投稿がもう一度来るため）。
+
     Raises:
         BrawlStarsAPIError: APIエラー
         DataBaseError: データベースエラー

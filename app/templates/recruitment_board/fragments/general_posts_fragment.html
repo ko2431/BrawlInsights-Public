@@ -1,4 +1,5 @@
 {# /app/templates/recruitment_board/fragments/general_posts_fragment.html #}
+{% from "recruitment_board/includes/board_state.html" import board_state with context %}
 <div class="board-fragment__content" data-notification-badge data-show-notification-badge="{{ 'true' if fragment_show_notification_badge else 'false' }}" data-notification-badge-text="{{ fragment_notification_badge_text }}">
     {% if search_mode and not append_mode %}
     {# 検索結果の件数 #}
@@ -29,15 +30,17 @@
         {% include "recruitment_board/fragments/includes/general_post_cards.html" %}
     </div>
     {% include "recruitment_board/fragments/includes/board_load_more.html" %}
+    {% elif search_mode == "user" %}
+    {{ board_state('ui/search.png', '見つかりませんでした' if lang == 'ja' else 'No posts found', (search_user_name ~ 'さんの投稿は見つかりませんでした。') if lang == 'ja' else ('No posts by ' ~ search_user_name ~ ' were found.')) }}
     {% elif search_mode %}
-    <p class="general-board-search-empty">{% if lang == "ja" %}{% if search_mode == "user" %}<b>{{ search_user_name }}</b>さんの投稿は見つかりませんでした。{% else %}「<b>{{ q }}</b>」を含む投稿は見つかりませんでした。{% endif %}{% else %}{% if search_mode == "user" %}No posts by <b>{{ search_user_name }}</b> were found.{% else %}No posts matched "<b>{{ q }}</b>".{% endif %}{% endif %}</p>
+    {{ board_state('ui/search.png', '見つかりませんでした' if lang == 'ja' else 'No matches', ('「' ~ q ~ '」を含む投稿はありませんでした。') if lang == 'ja' else ('No posts matched "' ~ q ~ '".')) }}
     {% elif tab == "own" %}
-    <p style="margin-top: 20px; font-size: 15px; font-weight: bold;">{% if lang == "ja" %}投稿すると、自分の投稿がここに表示されます。{% else %}When you submit a post, your post will appear here.{% endif %}</p>
+    {{ board_state('ui/battlelog.png', '自分の投稿はまだありません' if lang == 'ja' else 'No posts yet', '投稿すると、ここに表示されます。' if lang == 'ja' else 'Your posts will appear here.') }}
     {% elif tab == "liked" %}
-    <p style="margin-top: 20px; font-size: 15px; font-weight: bold;">{% if lang == "ja" %}現在いいねした投稿はありません。投稿をいいねして、いつでも見返したりチャットしたりできます。{% else %}No liked posts yet. Like posts to revisit them and chat anytime.{% endif %}</p>
+    {{ board_state('ui/thumbs_up.png', 'いいねした投稿はまだありません' if lang == 'ja' else 'No liked posts yet', '投稿にいいねすると、いつでも見返したりチャットしたりできます。' if lang == 'ja' else 'Like posts to revisit them and chat anytime.') }}
     {% elif tab == "participated" %}
-    <p style="margin-top: 20px; font-size: 15px; font-weight: bold;">{% if lang == "ja" %}チャットに参加した投稿がここに表示されます。{% else %}Posts you join in chat will appear here.{% endif %}</p>
+    {{ board_state('ui/comment.png', 'チャットに参加した投稿はまだありません' if lang == 'ja' else 'No joined posts yet', 'チャットに参加した投稿がここに表示されます。' if lang == 'ja' else 'Posts you join in chat will appear here.') }}
     {% else %}
-    <p style="margin-top: 20px; font-size: 15px; font-weight: bold;">{% if lang == "ja" %}現在投稿がありません。最初の投稿者になりましょう！{% else %}No posts yet. Be the first to post!{% endif %}</p>
+    {{ board_state('ui/refresh.png', '投稿はまだありません' if lang == 'ja' else 'No posts yet', '投稿ボタンから、最初の投稿ができます。' if lang == 'ja' else 'Use the Post button to be the first to post.') }}
     {% endif %}
 </div>

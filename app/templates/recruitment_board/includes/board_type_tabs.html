@@ -1,46 +1,32 @@
-{# 掲示板種類選択タブ。呼び出し元で board_nav_active を team/friend/club/general/theme/notifications のいずれかに設定する。 #}
-<nav class="tab-nav board-tab-nav">
-    <ul class="tab-nav__list">
-        <li class="tab-nav__item">
-            <a href="{% if board_nav_active == 'team' %}#{% else %}{{ url_for('team_recruitment_board', lang=lang) }}{% endif %}" class="tab-nav__link{% if board_nav_active == 'team' %} tab-nav__link--active{% endif %}">
-                <img src="{{ url_for('static', path='/images/ui/attack_diffuse.png') }}" alt="{% if lang == 'ja' %}チーム{% else %}Team{% endif %}" class="board-tab-nav__icon board-tab-nav__icon--team">
-                <span class="board-tab-nav__text">{% if lang == "ja" %}チーム{% else %}Team{% endif %}</span>
-            </a>
-        </li>
-        <li class="tab-nav__item">
-            <a href="{% if board_nav_active == 'friend' %}#{% else %}{{ url_for('friend_recruitment_board', lang=lang) }}{% endif %}" class="tab-nav__link{% if board_nav_active == 'friend' %} tab-nav__link--active{% endif %}">
-                <img src="{{ url_for('static', path='/images/ui/friends.png') }}" alt="{% if lang == 'ja' %}フレンド{% else %}Friend{% endif %}" class="board-tab-nav__icon board-tab-nav__icon--friend">
-                <span class="board-tab-nav__text">{% if lang == "ja" %}フレンド{% else %}Friend{% endif %}</span>
-            </a>
-        </li>
-        <li class="tab-nav__item">
-            <a href="{% if board_nav_active == 'club' %}#{% else %}{{ url_for('club_recruitment_board', lang=lang) }}{% endif %}" class="tab-nav__link{% if board_nav_active == 'club' %} tab-nav__link--active{% endif %}">
-                <img src="{{ url_for('static', path='/images/ui/club.webp') }}" alt="{% if lang == 'ja' %}クラブ{% else %}Club{% endif %}" class="board-tab-nav__icon board-tab-nav__icon--club">
-                <span class="board-tab-nav__text">{% if lang == "ja" %}クラブ{% else %}Club{% endif %}</span>
-            </a>
-        </li>
-        <li class="tab-nav__item">
-            <a href="{% if board_nav_active == 'general' %}#{% else %}{{ url_for('general_board', lang=lang) }}{% endif %}" class="tab-nav__link{% if board_nav_active == 'general' %} tab-nav__link--active{% endif %}">
-                <img src="{{ url_for('static', path='/images/ui/gameroom.png') }}" alt="{% if lang == 'ja' %}なんでも{% else %}General{% endif %}" class="board-tab-nav__icon board-tab-nav__icon--general">
-                <span class="board-tab-nav__text">{% if lang == "ja" %}なんでも{% else %}General{% endif %}</span>
-            </a>
-        </li>
-        <li class="tab-nav__item">
-            <a href="{% if board_nav_active == 'theme' %}#{% else %}{{ url_for('theme_board', lang=lang) }}{% endif %}" class="tab-nav__link{% if board_nav_active == 'theme' %} tab-nav__link--active{% endif %}">
-                <img src="{{ url_for('static', path='/images/ui/brawlers.png') }}" alt="{% if lang == 'ja' %}テーマ{% else %}Theme{% endif %}" class="board-tab-nav__icon board-tab-nav__icon--theme">
-                <span class="board-tab-nav__text">{% if lang == "ja" %}テーマ{% else %}Theme{% endif %}</span>
-            </a>
-        </li>
-        <li class="tab-nav__item tab-nav__item--notifications">
-            <a href="{% if board_nav_active == 'notifications' %}#{% else %}{{ url_for('notifications', lang=lang) }}{% endif %}" class="tab-nav__link tab-nav__link--notifications{% if board_nav_active == 'notifications' %} tab-nav__link--active{% endif %}">
-                <span class="notifications-icon-wrapper">
-                    <img src="{{ url_for('static', path='/images/ui/inbox.png') }}" alt="{% if lang == 'ja' %}通知{% else %}Notifications{% endif %}" class="notifications-icon">
-                    {% if board_nav_active != 'notifications' and show_notification_badge %}
-                    <span class="notifications-badge">{{ notification_badge_text }}</span>
-                    {% endif %}
-                </span>
-            </a>
-        </li>
-    </ul>
-</nav>
+{# 掲示板の種類のタブ（フォルダ）。呼び出し元で board_nav_active を team/friend/club/general/theme/notifications のいずれかに設定する。
+   スクロールすると上に貼り付く（js/pages/board_shell.js・css/pages/board_shell.css）。今のタブをもう一度押すと一番上へ戻り、一番上なら更新 #}
+{% set board_types = [
+    ('team', 'team_recruitment_board', 'ui/attack_diffuse.png', 'チーム', 'Team'),
+    ('friend', 'friend_recruitment_board', 'ui/friends.png', 'フレンド', 'Friend'),
+    ('club', 'club_recruitment_board', 'ui/club.webp', 'クラブ', 'Club'),
+    ('general', 'general_board', 'ui/gameroom.png', 'なんでも', 'General'),
+    ('theme', 'theme_board', 'ui/brawlers.png', 'テーマ', 'Theme'),
+] %}
+{# セーフエリア（上）の高さを測る印と、アプリ版で時刻・電池の下をぼかす面（統計データ・ツールタブと同じ） #}
+<div class="board-safe-probe" aria-hidden="true"></div>
+<div class="gtabs-edge board-edge" aria-hidden="true"><i></i><i></i><i></i><i class="gtabs-edge__tint"></i></div>
+<div class="board-anchor" data-board-anchor="types"></div>
+<div class="board-row board-row--types" data-board-row="types">
+    <nav class="board-types" aria-label="{% if lang == 'ja' %}掲示板の種類{% else %}Boards{% endif %}">
+        {% for key, route, icon, name_ja, name_en in board_types %}
+        <a href="{% if board_nav_active == key %}#{% else %}{{ url_for(route, lang=lang) }}{% endif %}" class="board-type{% if board_nav_active == key %} is-active{% endif %}"{% if board_nav_active == key %} aria-current="page"{% endif %}>
+            <img src="{{ url_for('static', path='/images/' + icon) }}" alt="" class="board-type__icon board-type__icon--{{ key }}">
+            <span class="board-type__label">{% if lang == "ja" %}{{ name_ja }}{% else %}{{ name_en }}{% endif %}</span>
+        </a>
+        {% endfor %}
+        <a href="{% if board_nav_active == 'notifications' %}#{% else %}{{ url_for('notifications', lang=lang) }}{% endif %}" class="board-type board-type--inbox tab-nav__link--notifications{% if board_nav_active == 'notifications' %} is-active{% endif %}"{% if board_nav_active == 'notifications' %} aria-current="page"{% endif %} aria-label="{% if lang == 'ja' %}通知{% else %}Notifications{% endif %}">
+            <span class="notifications-icon-wrapper board-inbox">
+                <img src="{{ url_for('static', path='/images/ui/inbox.png') }}" alt="" class="notifications-icon board-inbox__icon">
+                {% if board_nav_active != 'notifications' and show_notification_badge %}
+                <span class="notifications-badge">{{ notification_badge_text }}</span>
+                {% endif %}
+            </span>
+        </a>
+    </nav>
+</div>
 {# [この部分は公開用リポジトリでは非公開にされています] #}

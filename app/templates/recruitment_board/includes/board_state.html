@@ -1,0 +1,10 @@
+{# 投稿がないとき・見つからないときの箱（灰色の角丸に、アイコン・見出し・説明）。css/pages/board_shell.css の .board-state
+   使い方: {% from "recruitment_board/includes/board_state.html" import board_state with context %}
+           {{ board_state('ui/thumbs_up.png', '見出し', '説明') }}  ※ icon は /images/ からのパス。text は空でもよい #}
+{% macro board_state(icon, title, text='') -%}
+<div class="board-state">
+    {% if icon %}<img class="board-state__icon" src="{{ url_for('static', path='/images/' + icon) }}" alt="">{% endif %}
+    <p class="board-state__title">{{ title }}</p>
+    {% if text %}<p class="board-state__text">{{ text }}</p>{% endif %}
+</div>
+{%- endmacro %}

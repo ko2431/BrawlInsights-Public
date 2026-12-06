@@ -1,0 +1,68 @@
+{# 掲示板の一覧の部品（css/pages/board_shell.css・js/pages/board_shell.js）
+   使い方: {% from "recruitment_board/includes/board_list_parts.html" import board_skeleton, board_more_skeleton, board_ptr, board_load_error with context %}
+   kind: 'post'（なんでも・テーマ）／'recruit'（チーム・フレンド・クラブ）／'noti'（通知） #}
+
+{# 読み込み中の仮のカード（最初の読み込みと、タブ・絞り込みの切り替え） #}
+{% macro board_skeleton(kind, count=6) -%}
+{% if kind == 'noti' %}
+<div class="board-skeleton board-skeleton--noti" aria-hidden="true">
+    {% for i in range(7 if count == 6 else count) %}
+    <div class="board-skel-noti">
+        <i class="board-sk board-sk--nicon"></i>
+        <div class="board-skel-noti__body">
+            <div class="board-skel-author"><i class="board-sk board-sk--avatar"></i>{% if i % 3 == 0 %}<i class="board-sk board-sk--avatar"></i>{% endif %}</div>
+            <i class="board-sk board-sk--line" style="width: {{ [88, 72, 94, 66, 80, 70, 90][i % 7] }}%"></i>
+            <i class="board-sk board-sk--quote"></i>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="posts__container view-compact board-skeleton" aria-hidden="true">
+    {% for i in range(count) %}
+    <div class="board-skel-card">
+        <div class="board-skel-head"><i class="board-sk board-sk--icon"></i><i class="board-sk board-sk--title" style="width: {{ [64, 48, 80, 56, 72, 52][i % 6] }}px"></i><i class="board-sk board-sk--ago"></i></div>
+        {% if kind == 'post' %}
+        <div class="board-skel-box">
+            <div class="board-skel-author"><i class="board-sk board-sk--avatar"></i><i class="board-sk board-sk--name" style="width: {{ [58, 72, 46, 64, 52, 70][i % 6] }}px"></i></div>
+            <i class="board-sk board-sk--line" style="width: {{ [92, 78, 96, 64, 88, 70][i % 6] }}%"></i>
+            {% if i % 2 == 0 %}<i class="board-sk board-sk--line" style="width: {{ [54, 40, 66][(i // 2) % 3] }}%"></i>{% endif %}
+        </div>
+        {% else %}
+        <div class="board-skel-split">
+            <div class="board-skel-box board-skel-box--grow"><i class="board-sk board-sk--name" style="width: 60%"></i><i class="board-sk board-sk--line" style="width: 85%"></i><i class="board-sk board-sk--line" style="width: 70%"></i><i class="board-sk board-sk--line" style="width: 78%"></i></div>
+            <div class="board-skel-box"><i class="board-sk board-sk--name" style="width: 40px"></i><i class="board-sk board-sk--line" style="width: 80%"></i></div>
+        </div>
+        <div class="board-skel-box"><i class="board-sk board-sk--line" style="width: {{ [70, 52, 84, 60, 76, 48][i % 6] }}%"></i></div>
+        {% endif %}
+        <div class="board-skel-actions"><i class="board-sk board-sk--btn"></i>{% if kind == 'post' %}<i class="board-sk board-sk--btn"></i>{% endif %}<i class="board-sk board-sk--btn board-sk--btn-s"></i><i class="board-sk board-sk--main"></i></div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+{%- endmacro %}
+
+{# 「さらに表示」の読み込み中に、一覧の下に出す仮のカード（js が複製して使う） #}
+{% macro board_more_skeleton(kind) -%}
+<template id="boardMoreSkeleton">
+    <div class="board-more-skel">{{ board_skeleton(kind, 3) }}</div>
+</template>
+{%- endmacro %}
+
+{# 引っ張って更新の印（iOS 風。一覧が下がって空いたところに出る） #}
+{% macro board_ptr() -%}
+<div class="board-ptr" aria-hidden="true">
+    <span class="board-ptr__ticks">{% for i in range(8) %}<i style="--i: {{ i }}"></i>{% endfor %}</span>
+</div>
+{%- endmacro %}
+
+{# 読み込みに失敗したとき（もう一度読み込むボタンつき）。Alpine の読み込み（hasError）の中で使う #}
+{% macro board_load_error(is_notifications=false) -%}
+<div class="board-state" role="alert">
+    <img class="board-state__icon" src="{{ url_for('static', path='/images/ui/warning.png') }}" alt="">
+    <p class="board-state__title">{% if is_notifications %}{% if lang == "ja" %}通知を読み込めませんでした{% else %}Couldn’t load notifications{% endif %}{% else %}{% if lang == "ja" %}投稿を読み込めませんでした{% else %}Couldn’t load posts{% endif %}{% endif %}</p>
+    <p class="board-state__text">{% if lang == "ja" %}通信の状態を確かめて、もう一度お試しください。{% else %}Check your connection and try again.{% endif %}</p>
+    {# x-if の中からは $refs が届かないので、読み直しは board_shell.js が受け持つ #}
+    <button type="button" class="board-state__btn" data-board-retry>{% if lang == "ja" %}もう一度読み込む{% else %}Try again{% endif %}</button>
+</div>
+{%- endmacro %}

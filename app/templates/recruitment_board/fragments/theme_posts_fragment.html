@@ -1,4 +1,5 @@
 {# /app/templates/recruitment_board/fragments/theme_posts_fragment.html #}
+{% from "recruitment_board/includes/board_state.html" import board_state with context %}
 <div class="board-fragment__content" data-notification-badge data-show-notification-badge="{{ 'true' if fragment_show_notification_badge else 'false' }}" data-notification-badge-text="{{ fragment_notification_badge_text }}">
     <div class="info-block" style="padding: 0;">
         <p class="info-block__text">
@@ -19,30 +20,36 @@
         {% include "recruitment_board/fragments/includes/theme_post_cards.html" %}
     </div>
     {% else %}
-    <p class="theme-board-empty-text" id="themeBoardEmptyText">
+    <div class="board-state" id="themeBoardEmptyText">
+        <img class="board-state__icon" src="{{ url_for('static', path='/images/' + ('mode_icons/48000000.png' if tab == 'maps' else 'ui/brawlers.png')) }}" alt="">
         {% if tab == "maps" %}
-        {% if lang == "ja" %}まだ発言のあるマップ掲示板はありません。上の検索欄からマップを探して、最初の発言をしてみましょう！{% else %}No map boards have posts yet. Search for a map above and be the first to post!{% endif %}
+        <p class="board-state__title">{% if lang == "ja" %}発言のあるマップ掲示板はまだありません{% else %}No map boards have posts yet{% endif %}</p>
+        <p class="board-state__text">{% if lang == "ja" %}上の欄でマップを探すと、最初の発言ができます。{% else %}Search for a map above to be the first to post.{% endif %}</p>
         {% else %}
-        {% if lang == "ja" %}まだ発言のあるテーマ掲示板はありません。{% else %}No theme boards have posts yet.{% endif %}
+        <p class="board-state__title">{% if lang == "ja" %}発言のあるテーマ掲示板はまだありません{% else %}No theme boards have posts yet{% endif %}</p>
         {% endif %}
-    </p>
+    </div>
     {% endif %}
     <div class="posts__container view-compact" id="themeBoardIndexResults" hidden></div>
-    <p id="themeBoardNoResults" class="theme-board-no-results" hidden>
-        {% if lang == "ja" %}該当する掲示板は見つかりませんでした。{% else %}No matching boards were found.{% endif %}
-    </p>
+    <div id="themeBoardNoResults" class="board-state" hidden>
+        <img class="board-state__icon" src="{{ url_for('static', path='/images/ui/search.png') }}" alt="">
+        <p class="board-state__title">{% if lang == "ja" %}見つかりませんでした{% else %}No matches{% endif %}</p>
+        <p class="board-state__text">{% if lang == "ja" %}名前を変えて探せます。{% else %}Try another name.{% endif %}</p>
+    </div>
     {% elif posts %}
     <div class="posts__container view-compact" id="themeBoardPosts">
         {% include "recruitment_board/fragments/includes/theme_post_cards.html" %}
-        <p id="themeBoardNoResults" class="theme-board-no-results" hidden>
-            {% if lang == "ja" %}該当する掲示板は見つかりませんでした。{% else %}No matching boards were found.{% endif %}
-        </p>
+        <div id="themeBoardNoResults" class="board-state" hidden>
+            <img class="board-state__icon" src="{{ url_for('static', path='/images/ui/search.png') }}" alt="">
+            <p class="board-state__title">{% if lang == "ja" %}見つかりませんでした{% else %}No matches{% endif %}</p>
+            <p class="board-state__text">{% if lang == "ja" %}名前を変えて探せます。{% else %}Try another name.{% endif %}</p>
+        </div>
     </div>
     {% elif tab == "liked" %}
-    <p style="margin-top: 20px; font-size: 15px; font-weight: bold;">{% if lang == "ja" %}現在いいねしたテーマ掲示板はありません。掲示板をいいねして、いつでも見返したりチャットしたりできます。{% else %}No liked theme boards yet. Like boards to revisit them and chat anytime.{% endif %}</p>
+    {{ board_state('ui/thumbs_up.png', 'いいねしたテーマ掲示板はまだありません' if lang == 'ja' else 'No liked boards yet', '掲示板にいいねすると、いつでも見返したりチャットしたりできます。' if lang == 'ja' else 'Like boards to revisit them and chat anytime.') }}
     {% elif tab == "participated" %}
-    <p style="margin-top: 20px; font-size: 15px; font-weight: bold;">{% if lang == "ja" %}チャットに参加したテーマ掲示板がここに表示されます。{% else %}Theme boards you join in chat will appear here.{% endif %}</p>
+    {{ board_state('ui/comment.png', 'チャットに参加したテーマ掲示板はまだありません' if lang == 'ja' else 'No joined boards yet', 'チャットに参加したテーマ掲示板がここに表示されます。' if lang == 'ja' else 'Theme boards you join in chat will appear here.') }}
     {% else %}
-    <p style="margin-top: 20px; font-size: 15px; font-weight: bold;">{% if lang == "ja" %}現在表示できるテーマ掲示板はありません。{% else %}No theme boards are available yet.{% endif %}</p>
+    {{ board_state('ui/brawlers.png', '表示できるテーマ掲示板はまだありません' if lang == 'ja' else 'No theme boards yet') }}
     {% endif %}
 </div>

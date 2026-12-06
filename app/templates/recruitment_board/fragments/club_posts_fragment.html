@@ -1,4 +1,5 @@
 {# /app/templates/recruitment_board/fragments/club_posts_fragment.html #}
+{% from "recruitment_board/includes/board_state.html" import board_state with context %}
 <div class="board-fragment__content" data-notification-badge data-show-notification-badge="{{ 'true' if fragment_show_notification_badge else 'false' }}" data-notification-badge-text="{{ fragment_notification_badge_text }}">
     {% if posts %}
     {# フィルター下の説明文 #}
@@ -13,11 +14,13 @@
     {% include "recruitment_board/fragments/includes/board_load_more.html" %}
     {% elif filter == "only_own_posts" %}
     {# postsが空リスト="only_own_posts"の場合は自分の投稿がまだない場合にも発生 #}
-    <p style="margin-top: 20px; font-size: 15px; font-weight: bold;">{% if lang == "ja" %}投稿すると、自分の投稿がここに表示されます。{% else %}When you submit a post, your post will appear here.{% endif %}</p>
+    {{ board_state('ui/battlelog.png', '自分の投稿はまだありません' if lang == 'ja' else 'No posts yet', '投稿すると、ここに表示されます。' if lang == 'ja' else 'Your posts will appear here.') }}
     {% elif filter == "only_participated_threads" %}
-    <p style="margin-top: 20px; font-size: 15px; font-weight: bold;">{% if lang == "ja" %}チャットに参加した投稿がここに表示されます。{% else %}Posts you join in chat will appear here.{% endif %}</p>
+    {{ board_state('ui/comment.png', 'チャットに参加した投稿はまだありません' if lang == 'ja' else 'No joined posts yet', 'チャットに参加した投稿がここに表示されます。' if lang == 'ja' else 'Posts you join in chat will appear here.') }}
+    {% elif only_joinable %}
+    {{ board_state('ui/starrdrop.png', '参加可能な募集はいまありません' if lang == 'ja' else 'No joinable posts right now', '「参加可能な募集のみ」を外すと、すべての募集が表示されます。' if lang == 'ja' else 'Turn off "Joinable only" to see all posts.') }}
     {% else %}
     {# postsが空リスト=filterがその他の場合はブロスタがメンテナンス時に発生 #}
-    <p style="margin-top: 20px; font-size: 15px; font-weight: bold;">{% if lang == "ja" %}現在、ブロスタがメンテナンス中のため、募集掲示板はご利用いただけません。ブロスタのメンテナンスが終了してからご利用ください！{% else %}The recruitment board is currently unavailable due to Brawl Stars maintenance. Please use it after the maintenance is finished!{% endif %}</p>
+    {{ board_state('ui/warning.png', 'ブロスタがメンテナンス中です' if lang == 'ja' else 'Brawl Stars is under maintenance', 'メンテナンスが終わると、募集掲示板が使えるようになります。' if lang == 'ja' else 'The recruitment board will be available again after the maintenance.') }}
     {% endif %}
 </div>

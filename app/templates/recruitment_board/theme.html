@@ -6,10 +6,13 @@
 
 {% block head_extra %}
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/boards.css') }}?v={{ app_version }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/components/glass_tabs.css') }}?v={{ app_version }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/reactions.css') }}?v={{ app_version }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/board_shell.css') }}?v={{ app_version }}">
 {% endblock %}
 
 {% block content %}
-<div class="board-page__container">
+<div class="board-page__container" data-board="theme" data-lang="{{ lang }}">
     {% include "components/update_request.html" %}
 
     {% if platform == "web" %}<h1 class="page-title--main board-page-title--main">{% if lang == "ja" %}テーマ掲示板{% else %}Theme Board{% endif %}</h1>{% endif %}
@@ -17,79 +20,72 @@
     {% set board_nav_active = 'theme' %}
     {% include "recruitment_board/includes/board_type_tabs.html" %}
 
-    <div class="board-filters__container board-filters__container--theme">
-        <nav class="sub-tab-nav">
-            <ul class="sub-tab-nav__list">
-                <li class="sub-tab-nav__item">
-                    <a href="?tab=latest" data-board-tab="latest" class="sub-tab-nav__link {% if tab == 'latest' %}sub-tab-nav__link--active{% endif %}">
-                        <img src="{{ url_for('static', path='/images/ui/refresh.png') }}" alt="{% if lang == 'ja' %}最新{% else %}Latest{% endif %}" class="sub-tab-nav__icon">
-                        <span class="sub-tab-nav__text">{% if lang == "ja" %}最新{% else %}Latest{% endif %}</span>
-                    </a>
-                </li>
-                <li class="sub-tab-nav__item">
-                    <a href="?tab=brawlers" data-board-tab="brawlers" class="sub-tab-nav__link {% if tab == 'brawlers' %}sub-tab-nav__link--active{% endif %}">
-                        <img src="{{ url_for('static', path='/images/ui/brawlers.png') }}" alt="{% if lang == 'ja' %}キャラクター{% else %}Brawlers{% endif %}" class="sub-tab-nav__icon">
-                        <span class="sub-tab-nav__text">{% if lang == "ja" %}キャラクター{% else %}Brawlers{% endif %}</span>
-                    </a>
-                </li>
-                <li class="sub-tab-nav__item">
-                    <a href="?tab=maps" data-board-tab="maps" class="sub-tab-nav__link {% if tab == 'maps' %}sub-tab-nav__link--active{% endif %}">
-                        <img src="{{ url_for('static', path='/images/mode_icons/48000000.png') }}" alt="{% if lang == 'ja' %}マップ{% else %}Maps{% endif %}" class="sub-tab-nav__icon">
-                        <span class="sub-tab-nav__text">{% if lang == "ja" %}マップ{% else %}Maps{% endif %}</span>
-                    </a>
-                </li>
-                <li class="sub-tab-nav__item">
-                    <a href="?tab=participated" data-board-tab="participated" class="sub-tab-nav__link {% if tab == 'participated' %}sub-tab-nav__link--active{% endif %}">
-                        <img src="{{ url_for('static', path='/images/ui/comment.png') }}" alt="{% if lang == 'ja' %}自分が参加{% else %}Joined{% endif %}" class="sub-tab-nav__icon">
-                        <span class="sub-tab-nav__text">{% if lang == "ja" %}自分が参加{% else %}Joined{% endif %}</span>
-                    </a>
-                </li>
-                <li class="sub-tab-nav__item">
-                    <a href="?tab=liked" data-board-tab="liked" class="sub-tab-nav__link {% if tab == 'liked' %}sub-tab-nav__link--active{% endif %}">
-                        <img src="{{ url_for('static', path='/images/ui/thumbs_up.png') }}" alt="{% if lang == 'ja' %}いいね済み{% else %}Liked{% endif %}" class="sub-tab-nav__icon">
-                        <span class="sub-tab-nav__text">{% if lang == "ja" %}いいね済み{% else %}Liked{% endif %}</span>
-                    </a>
-                </li>
-            </ul>
+    {# サブタブ（下線。種類のタブと一緒に上に貼り付く） #}
+    {% set theme_tabs = [
+        ('latest', 'ui/refresh.png', '最新', 'Latest'),
+        ('brawlers', 'ui/brawlers.png', 'キャラクター', 'Brawlers'),
+        ('maps', 'mode_icons/48000000.png', 'マップ', 'Maps'),
+        ('participated', 'ui/comment.png', '自分が参加', 'Joined'),
+        ('liked', 'ui/thumbs_up.png', 'いいね済み', 'Liked'),
+    ] %}
+    <div class="board-anchor" data-board-anchor="subs"></div>
+    <div class="board-row board-row--subs" data-board-row="subs">
+        <nav class="board-subs" aria-label="{% if lang == 'ja' %}表示{% else %}View{% endif %}">
+            <span class="board-ink" aria-hidden="true"></span>
+            {% for key, icon, name_ja, name_en in theme_tabs %}
+            <a href="?tab={{ key }}" data-board-tab="{{ key }}" class="board-sub{% if tab == key %} is-active{% endif %}">
+                <img src="{{ url_for('static', path='/images/' + icon) }}" alt="" class="board-sub__icon">
+                <span class="board-sub__label">{% if lang == "ja" %}{{ name_ja }}{% else %}{{ name_en }}{% endif %}</span>
+            </a>
+            {% endfor %}
         </nav>
-        <div class="board-filters__filter-row" style="margin-top: 10px;">
-            <form method="get" id="themeSearchForm" class="filter-form theme-board-search-form" onsubmit="return false;" style="margin-top: 0;">
+    </div>
+
+    {# 掲示板の名前で探す（打つとすぐ絞り込まれる。タブで案内文が変わる） #}
+    <div class="board-anchor" data-board-anchor="filters"></div>
+    <div class="board-row board-row--filters" data-board-row="filters">
+        <div class="filters__container gfilters gfilters--compact board-filterbar">
+            <form method="get" id="themeSearchForm" class="filter-form filter-form--search" onsubmit="return false;" role="search">
                 <input type="hidden" name="tab" value="{{ tab }}">
-                <label for="themeSearchInput" class="filter-form__label">{% if lang == "ja" %}検索:{% else %}Search:{% endif %}</label>
                 <input type="search"
                        id="themeSearchInput"
-                       class="form-input theme-board-search-input"
-                       placeholder="{% if tab == 'brawlers' %}{% if lang == 'ja' %}キャラクター名で検索...{% else %}Search by brawler name...{% endif %}{% elif tab == 'maps' %}{% if lang == 'ja' %}マップ名・モード名で検索...{% else %}Search by map or mode name...{% endif %}{% else %}{% if lang == 'ja' %}掲示板名で検索...{% else %}Search by board name...{% endif %}{% endif %}"
+                       class="form-input"
+                       maxlength="50"
+                       enterkeyhint="search"
+                       placeholder="{% if tab == 'brawlers' %}{% if lang == 'ja' %}キャラクターの名前で探す{% else %}Search brawlers{% endif %}{% elif tab == 'maps' %}{% if lang == 'ja' %}マップ・モードの名前で探す{% else %}Search maps or modes{% endif %}{% else %}{% if lang == 'ja' %}掲示板の名前で探す{% else %}Search boards{% endif %}{% endif %}"
+                       aria-label="{% if lang == 'ja' %}掲示板を探す{% else %}Search boards{% endif %}"
                        autocomplete="off">
+                <button type="button" id="themeSearchClear" class="gfilters__clear" aria-label="{% if lang == 'ja' %}検索を解除{% else %}Clear search{% endif %}"></button>
             </form>
-            <div class="reload-button__container">
-                <p>{% if lang == "ja" %}更新{% else %}Reload{% endif %}</p>
-            </div>
+            <button type="button" class="board-refresh" data-board-reload aria-label="{% if lang == 'ja' %}更新{% else %}Reload{% endif %}">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.2 10a6.2 6.2 0 1 1-1.9-4.47" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M14.9 2.6l.1 3.6-3.6.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span class="board-refresh__label">{% if lang == "ja" %}更新{% else %}Reload{% endif %}</span>
+            </button>
         </div>
     </div>
 
-    <div class="board-shell__posts" id="theme-board-posts-root"
-         x-data="themeBoardFragmentLoader({
-            fragmentBaseUrl: '{{ url_for('theme_board_fragment', lang=lang) }}',
-            indexUrl: '{{ url_for('theme_board_index', lang=lang) }}',
-            mapBoardBaseUrl: '{{ url_for('theme_board', lang=lang) }}/map/',
-            brawlerBoardBaseUrl: '{{ url_for('theme_board', lang=lang) }}/brawler/',
-            staticPrefix: '{{ url_for('static', path='/') }}',
-            lang: '{{ lang }}',
-            tab: '{{ tab }}'
-         })"
-         x-init="init()">
-        {# 初回は Alpine の x-if フラッシュより fetch が先に終わることがあるため、読み込み表示は最初から DOM に置く #}
-        <div class="board-shell__loading" x-show="isLoading">
-            <div class="board-shell__spinner"></div>
-            <p class="board-shell__loading-text">{% if lang == "ja" %}投稿を読み込み中...{% else %}Loading posts...{% endif %}</p>
-        </div>
-        <template x-if="hasError">
-            <div class="board-shell__error">
-                <p>{% if lang == "ja" %}投稿の読み込みに失敗しました。上の「更新」ボタンで再試行できます。{% else %}Failed to load posts. Use the Reload button above to try again.{% endif %}</p>
+    {# 掲示板の一覧（フラグメント遅延読み込み）。一番上で下へ引くと、一覧だけが下がって更新される #}
+    {% from "recruitment_board/includes/board_list_parts.html" import board_skeleton, board_more_skeleton, board_ptr, board_load_error with context %}
+    <div class="board-pull" data-board-pull>
+        {{ board_ptr() }}
+        <div class="board-pullbody">
+            <div class="board-shell__posts" id="theme-board-posts-root"
+                 x-data="themeBoardFragmentLoader({
+                    fragmentBaseUrl: '{{ url_for('theme_board_fragment', lang=lang) }}',
+                    indexUrl: '{{ url_for('theme_board_index', lang=lang) }}',
+                    mapBoardBaseUrl: '{{ url_for('theme_board', lang=lang) }}/map/',
+                    brawlerBoardBaseUrl: '{{ url_for('theme_board', lang=lang) }}/brawler/',
+                    staticPrefix: '{{ url_for('static', path='/') }}',
+                    lang: '{{ lang }}',
+                    tab: '{{ tab }}'
+                 })">
+                {# init() は Alpine が自動で呼ぶ（x-init でも呼ぶと一覧を2回取りに行く） #}
+                {# 初回は Alpine の x-if より fetch が先に終わることがあるため、仮のカードは最初から DOM に置く #}
+                <div x-show="isLoading">{{ board_skeleton('post') }}</div>
+                <template x-if="hasError">{{ board_load_error(false) }}</template>
+                <div x-show="!isLoading && !hasError" x-ref="content"></div>
             </div>
-        </template>
-        <div x-show="!isLoading && !hasError" x-ref="content"></div>
+        </div>
     </div>
 
     <section class="about-section">
@@ -111,6 +107,7 @@
 
 {% block scripts %}
     {{ super() }}
+    <script src="{{ url_for('static', path='/js/pages/board_shell.js') }}?v={{ app_version }}"></script>
     <script src="{{ url_for('static', path='/js/pages/theme_board.js') }}?v={{ app_version }}"></script>
     <script>
     document.addEventListener('DOMContentLoaded', () => {

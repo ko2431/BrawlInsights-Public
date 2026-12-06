@@ -1,4 +1,5 @@
 {# /app/templates/recruitment_board/fragments/team_posts_fragment.html #}
+{% from "recruitment_board/includes/board_state.html" import board_state with context %}
 <div class="board-fragment__content" data-notification-badge data-show-notification-badge="{{ 'true' if fragment_show_notification_badge else 'false' }}" data-notification-badge-text="{{ fragment_notification_badge_text }}">
     {% if posts %}
     {# フィルター下の説明文 #}
@@ -6,10 +7,8 @@
         <p class="info-block__text">
         {% if lang == "ja" %}
             <b>条件指定</b>&<b>チャット機能</b>付きの募集掲示板です。{% if not current_user %}条件の設定されている募集に参加するには、アカウントタブより<b>ログイン</b>してください。ログインしていない場合は、条件の設定されていない募集にのみ参加できます。{% endif %}
-            <br><span style="color: var(--c-blue);"><b>【New】</b>「後から募集」機能が新登場！招待リンクはすぐに貼らずに、チャット経由で後でやる人を募集できます。</span>
         {% else %}
             This is a recruitment board with condition specification and chat function.{% if not current_user %} To apply for posts with conditions, please <b>log in</b> from the Account tab. If you are not logged in, you can only apply for posts without conditions.{% endif %}
-            <br><span style="color: var(--c-blue);"><b>【New】</b>"Later Recruitment" function has been released! You can invite people to join later via chat without posting the invite link immediately.</span>
         {% endif %}
         </p>
     </div>
@@ -21,11 +20,13 @@
     {% include "recruitment_board/fragments/includes/board_load_more.html" %}
     {% elif filter == "only_own_posts" %}
     {# postsが空リスト="only_own_posts"の場合は自分の投稿がまだない場合に発生 #}
-    <p style="margin-top: 20px; font-size: 15px; font-weight: bold;">{% if lang == "ja" %}投稿すると、自分の投稿がここに表示されます。{% else %}When you submit a post, your post will appear here.{% endif %}</p>
+    {{ board_state('ui/battlelog.png', '自分の投稿はまだありません' if lang == 'ja' else 'No posts yet', '投稿すると、ここに表示されます。' if lang == 'ja' else 'Your posts will appear here.') }}
     {% elif filter == "only_participated_threads" %}
-    <p style="margin-top: 20px; font-size: 15px; font-weight: bold;">{% if lang == "ja" %}チャットに参加した投稿がここに表示されます。{% else %}Posts you join in chat will appear here.{% endif %}</p>
+    {{ board_state('ui/comment.png', 'チャットに参加した投稿はまだありません' if lang == 'ja' else 'No joined posts yet', 'チャットに参加した投稿がここに表示されます。' if lang == 'ja' else 'Posts you join in chat will appear here.') }}
+    {% elif only_joinable %}
+    {{ board_state('ui/starrdrop.png', '参加可能な募集はいまありません' if lang == 'ja' else 'No joinable posts right now', '「参加可能な募集のみ」を外すと、すべての募集が表示されます。' if lang == 'ja' else 'Turn off "Joinable only" to see all posts.') }}
     {% else %}
     {# postsが空リストの場合 #}
-    <p style="margin-top: 20px; font-size: 15px; font-weight: bold;">{% if lang == "ja" %}まだ投稿はありません。投稿ボタンより、募集を投稿できます。{% else %}There are no posts yet. You can post using the Post button.{% endif %}</p>
+    {{ board_state('ui/starrdrop.png', '投稿はまだありません' if lang == 'ja' else 'No posts yet', '投稿ボタンから募集を投稿できます。' if lang == 'ja' else 'Use the Post button to recruit.') }}
     {% endif %}
 </div>
