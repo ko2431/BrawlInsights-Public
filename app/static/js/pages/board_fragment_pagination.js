@@ -136,6 +136,10 @@
 
         loader.page = 1;
         loader.isLoadingMore = false;
+        // 一覧のリアルタイム更新で足したカードの「n分前」を、すぐに今の時刻に合わせる（board_live.js）
+        loader.updateAgoTexts = (root) => {
+            if (updatePostAgoTexts && root) updatePostAgoTexts(root, lang);
+        };
 
         const originalGetQueryParams = loader.getQueryParams;
         const originalLoad = loader.load;
@@ -187,6 +191,8 @@
                 };
                 // 表示しているいちばん古い投稿より古いものを取る（上に新着が入っても重複しない）
                 if (button.dataset.beforeId) params.before_id = button.dataset.beforeId;
+                // その投稿を出したときの並びの時刻（あとでリポストされても、すでに出した投稿をもう一度取らない）
+                if (button.dataset.beforeAt) params.before_at = button.dataset.beforeAt;
                 const response = await fetch(
                     `${fragmentBaseUrl}?${buildQueryString(params)}`,
                     { credentials: 'same-origin' },

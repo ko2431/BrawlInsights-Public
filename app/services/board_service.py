@@ -1288,7 +1288,8 @@ async def get_posts(db: asyncpg.Connection, page: int = 1, per_page: int = 100, 
                     filter: str | None = None, exclude_categories: tuple[str, ...] = (),
                     only_joinable: bool = False, viewer_ip: str | None = None,
                     search: GeneralBoardSearch | None = None, before_id: int | None = None,
-                    only_ids: list[int] | None = None, after_id: int | None = None) -> tuple[list[Post], int]:
+                    only_ids: list[int] | None = None, after_id: int | None = None,
+                    cursor_at: datetime.datetime | None = None) -> tuple[list[Post], int]:
     """投稿を、条件に合わせて新しい順に取得する。3秒間（検索時は30秒間）のキャッシュを使用する。
 
     Args:
@@ -1316,6 +1317,9 @@ async def get_posts(db: asyncpg.Connection, page: int = 1, per_page: int = 100, 
         only_ids (list[int] | None): 一覧のリアルタイム更新用（board_live）。この ID のうち、ほかの条件に合うものだけを返す。page は使わない。
         after_id (int | None): 一覧のリアルタイム更新用（画面に戻ったときの取り直し）。この投稿より並びが前（新しい）の投稿だけを、
             新しい順に per_page 件まで返す。総件数はそれより前の件数（per_page を超えたら、画面は一覧ごと取り直す）。
+        cursor_at (datetime | None): before_id / after_id の投稿を画面に出したときの並びの時刻（秒まで）。
+            その後に基準の投稿がリポストされて並びの時刻が進んでいたら、こちらを基準にする（DB の今の時刻で取ると、
+            after_id は間の新着を取りこぼし、before_id は表示済みの投稿をもう一度取る）。
 
     Raises:
         BrawlStarsAPIError: APIエラー

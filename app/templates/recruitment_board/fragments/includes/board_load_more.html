@@ -1,10 +1,12 @@
 {# 「さらに表示」ボタン（Phase 3）。一覧の画面では下まで来たら自動で読み込み、読み込めなかったときだけ見える（board_shell.js）。
-   data-before-id: このページのいちばん古い投稿。次はこれより古いものを取る（上に新着が入っても重複しない） #}
+   data-before-id: このページのいちばん古い投稿。次はこれより古いものを取る（上に新着が入っても重複しない）。
+   data-before-at: その投稿の並びの時刻（なんでもはリポストした日時。連投を除くときは作成日時）。あとでリポストされても区切りがずれない #}
 {% if has_more %}
+{% set last_post = posts.values() | list | last if posts is defined and posts is mapping and posts else none %}
 <button type="button"
         class="board-load-more"
         data-next-page="{{ page + 1 }}"
-        {% if posts is defined and posts is mapping and posts %}data-before-id="{{ posts.keys() | list | last }}"{% endif %}
+        {% if last_post %}data-before-id="{{ posts.keys() | list | last }}" data-before-at="{{ (last_post.data.activity_at or last_post.data.created_at) if last_post.data.type == 'general' and not (eliminate_duplicates is defined and eliminate_duplicates) else last_post.data.created_at }}"{% endif %}
         aria-label="{% if lang == 'ja' %}さらに表示{% else %}Load more{% endif %}">
     {% if lang == "ja" %}さらに表示...{% else %}Load more...{% endif %}
 </button>

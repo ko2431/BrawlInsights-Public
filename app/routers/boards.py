@@ -360,8 +360,24 @@ BOARD_BEFORE_ID_QUERY = Query(None, ge=1, description="この投稿より古い�
 # 今の絞り込みのままカードにして返す（「さらに表示」と同じ形。ボタンは付けない）
 BOARD_LIVE_IDS_QUERY = Query(None, max_length=400, description="この投稿IDのうち、条件に合うものだけを取得する（カンマ区切り）")
 BOARD_AFTER_ID_QUERY = Query(None, ge=1, description="この投稿より新しいものだけを取得する")
+# before_id / after_id の投稿を画面に出したときの並びの時刻（'2026-12-07 10:00:00Z'。基準の投稿がその後リポストされても区切りがずれない）
+BOARD_BEFORE_AT_QUERY = Query(None, max_length=40, description="before_id の投稿を表示したときの並びの時刻")
+BOARD_AFTER_AT_QUERY = Query(None, max_length=40, description="after_id の投稿を表示したときの並びの時刻")
 BOARD_LIVE_MAX_IDS = 20
 BOARD_LIVE_AFTER_LIMIT = 20
+
+
+def _parse_board_cursor_at(value: str | None) -> datetime.datetime | None:
+    """'2026-12-07 10:00:00Z' などを UTC の日時にする（読めなければ None。区切りは DB の今の時刻で決める）。"""
+    if not value:
+        return None
+    try:
+        parsed = datetime.datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=datetime.timezone.utc)
+    return parsed
 
 
 def _board_live_ids(ids: str | None) -> list[int] | None:
@@ -375,7 +391,8 @@ def _board_live_ids(ids: str | None) -> list[int] | None:
             result.append(int(part))
         if len(result) >= BOARD_LIVE_MAX_IDS:
             break
-    return result
+    # 並びをそろえる（同時に届いた投稿で、人によって順番が違っても get_posts のキャッシュを分け合えるように）
+    return sorted(result)
 
 
 def _board_live_finish(response, *, after_id: int | None, total: int, fetched: int):
@@ -541,6 +558,7 @@ async def _fetch_team_board_posts(
     before_id: int | None = None,
     only_ids: list[int] | None = None,
     after_id: int | None = None,
+    cursor_at: datetime.datetime | None = None,
 ) -> tuple[dict, dict, int]:
     """チーム募集掲示板の投稿一覧とブロックリストを取得する。"""
     user: User | None = getattr(request.state, "current_user", None)
@@ -598,6 +616,7 @@ async def _fetch_team_board_posts(
             before_id=before_id,
             only_ids=only_ids,
             after_id=after_id,
+            cursor_at=cursor_at,
         )
     except BrawlStarsAPIError:
         posts_data = []
@@ -634,6 +653,8 @@ async def team_recruitment_board_fragment(
     only_joinable: bool = Query(False, description="参加可能な募集のみ表示するかどうか"),
     ids: str | None = BOARD_LIVE_IDS_QUERY,
     after_id: int | None = BOARD_AFTER_ID_QUERY,
+    before_at: str | None = BOARD_BEFORE_AT_QUERY,
+    after_at: str | None = BOARD_AFTER_AT_QUERY,
     db: asyncpg.Connection = Depends(get_shared_db),
 ):
     user: User | None = getattr(request.state, "current_user", None)
@@ -670,6 +691,7 @@ async def team_recruitment_board_fragment(
         before_id=cursor_id,
         only_ids=only_ids,
         after_id=after_id if live and only_ids is None else None,
+        cursor_at=_parse_board_cursor_at(after_at if live else before_at) if (cursor_id or (live and only_ids is None)) else None,
     )
 
     fetched_count = len(posts)
@@ -789,6 +811,7 @@ async def _fetch_recruitment_board_posts(
     before_id: int | None = None,
     only_ids: list[int] | None = None,
     after_id: int | None = None,
+    cursor_at: datetime.datetime | None = None,
 ) -> tuple[dict, dict, int]:
     """フレンド/クラブ募集掲示板の投稿一覧とブロックリストを取得する。"""
     user: User | None = getattr(request.state, "current_user", None)
@@ -841,6 +864,7 @@ async def _fetch_recruitment_board_posts(
             before_id=before_id,
             only_ids=only_ids,
             after_id=after_id,
+            cursor_at=cursor_at,
         )
     except BrawlStarsAPIError:
         posts_data = []
@@ -875,6 +899,8 @@ async def friend_recruitment_board_fragment(
     only_joinable: bool = Query(False, description="申請可能な募集のみ表示するかどうか"),
     ids: str | None = BOARD_LIVE_IDS_QUERY,
     after_id: int | None = BOARD_AFTER_ID_QUERY,
+    before_at: str | None = BOARD_BEFORE_AT_QUERY,
+    after_at: str | None = BOARD_AFTER_AT_QUERY,
     db: asyncpg.Connection = Depends(get_shared_db),
 ):
     user: User | None = getattr(request.state, "current_user", None)
@@ -910,6 +936,7 @@ async def friend_recruitment_board_fragment(
         before_id=cursor_id,
         only_ids=only_ids,
         after_id=after_id if live and only_ids is None else None,
+        cursor_at=_parse_board_cursor_at(after_at if live else before_at) if (cursor_id or (live and only_ids is None)) else None,
     )
 
     fetched_count = len(posts)
@@ -1013,6 +1040,8 @@ async def club_recruitment_board_fragment(
     only_joinable: bool = Query(False, description="参加可能な募集のみ表示するかどうか"),
     ids: str | None = BOARD_LIVE_IDS_QUERY,
     after_id: int | None = BOARD_AFTER_ID_QUERY,
+    before_at: str | None = BOARD_BEFORE_AT_QUERY,
+    after_at: str | None = BOARD_AFTER_AT_QUERY,
     db: asyncpg.Connection = Depends(get_shared_db),
 ):
     user: User | None = getattr(request.state, "current_user", None)
@@ -1048,6 +1077,7 @@ async def club_recruitment_board_fragment(
         before_id=cursor_id,
         only_ids=only_ids,
         after_id=after_id if live and only_ids is None else None,
+        cursor_at=_parse_board_cursor_at(after_at if live else before_at) if (cursor_id or (live and only_ids is None)) else None,
     )
 
     fetched_count = len(posts)
@@ -1206,6 +1236,7 @@ async def _fetch_general_board_posts(
     before_id: int | None = None,
     only_ids: list[int] | None = None,
     after_id: int | None = None,
+    cursor_at: datetime.datetime | None = None,
 ) -> tuple[dict, dict, int]:
     """なんでも掲示板の投稿一覧とブロックリストを取得する。"""
     user: User | None = getattr(request.state, "current_user", None)
@@ -1270,6 +1301,7 @@ async def _fetch_general_board_posts(
                 before_id=before_id,
                 only_ids=only_ids,
                 after_id=after_id,
+                cursor_at=cursor_at,
             )
     except BrawlStarsAPIError:
         posts_data = []
@@ -1333,6 +1365,8 @@ async def general_board_fragment(
     q: str = GENERAL_BOARD_SEARCH_QUERY,
     ids: str | None = BOARD_LIVE_IDS_QUERY,
     after_id: int | None = BOARD_AFTER_ID_QUERY,
+    before_at: str | None = BOARD_BEFORE_AT_QUERY,
+    after_at: str | None = BOARD_AFTER_AT_QUERY,
     db: asyncpg.Connection = Depends(get_shared_db),
 ):
     user: User | None = getattr(request.state, "current_user", None)
@@ -1367,6 +1401,7 @@ async def general_board_fragment(
         before_id=cursor_id,
         only_ids=only_ids,
         after_id=after_id if live and only_ids is None else None,
+        cursor_at=_parse_board_cursor_at(after_at if live else before_at) if (cursor_id or (live and only_ids is None)) else None,
     )
 
     fetched_count = len(posts)
@@ -2028,6 +2063,7 @@ async def notifications_fragment(
     lang: str,
     filter: str = Query("all", description="通知フィルター"),
     page: int = BOARD_PAGE_QUERY,
+    peek: bool = Query(False, description="新着の数を数えるだけ（既読にしない。board_live.js）"),
     db: asyncpg.Connection = Depends(get_shared_db),
 ):
     user: User | None = getattr(request.state, "current_user", None)
@@ -2036,7 +2072,8 @@ async def notifications_fragment(
 
     filter = _normalize_notification_filter(filter)
     try:
-        if page <= 1:
+        # 画面の裏で新着を数えるとき（新着のボタンを出す前）は既読にしない。押して取り直したときに既読になる
+        if page <= 1 and not peek:
             await mark_all_notifications_as_read(db, user.id)
             request.state.board_notification_context = empty_board_notification_context()
         notification_items, has_more = await get_notifications_for_display(
@@ -2228,10 +2265,11 @@ async def delete_post(
     if not is_staff_delete and not is_host:
         raise HTTPException(status_code=403, detail="You do not have permission to delete this post")
         
+    was_deleted = bool(post.is_deleted)
     try:
         await post.delete(db)
         await touch_board_campaign_user(post.host_id)
-        if not post.is_deleted:
+        if not was_deleted:
             await board_live.post_deleted(post.type, post_id)
         return {"success": True, "message": "Post deleted successfully"}
     except DataBaseError as e:
@@ -2545,6 +2583,9 @@ async def board_live_websocket(websocket: WebSocket):
         pass
     except RuntimeError as e:
         logger.debug(f"掲示板の一覧のWebSocketが閉じられました: {e}")
+    except Exception as e:
+        # 文字でないフレーム（KeyError）など。クライアントからは何も送らない決まりなので、閉じるだけ
+        logger.debug(f"掲示板の一覧のWebSocketを閉じました: {type(e).__name__}: {e}")
     finally:
         await realtime_hub.leave(websocket)
 
@@ -2823,6 +2864,8 @@ async def create_chat_token_gift(
             await cache_module.delete_cache(f"post:{thread_id}")
         except Exception as e:
             logger.debug(f"キャッシュ更新に失敗しました (thread: {thread_id}): {e}")
+        if is_theme_post_type(post.type):
+            await invalidate_theme_board_posts_cache()
         await _publish_board_live_chat(db, post.type, thread_id, new_message=True)
 
         await create_token_gift_notification(

@@ -1,11 +1,12 @@
 """掲示板の一覧のリアルタイム更新（B-118 段階2）: 配信のまとめ・ids の読み取り・チャネルの振り分け。"""
 import asyncio
+import datetime
 import json
 
 import pytest
 
 from app.core import realtime
-from app.routers.boards import BOARD_LIVE_MAX_IDS, _board_live_ids
+from app.routers.boards import BOARD_LIVE_MAX_IDS, _board_live_ids, _parse_board_cursor_at
 from app.services import board_live
 
 
@@ -20,9 +21,19 @@ class _FakeClient:
 def test_board_live_ids_parses_and_limits():
     assert _board_live_ids(None) is None
     assert _board_live_ids("") == []
-    assert _board_live_ids("3, 1,x,3,0,-2,2") == [3, 1, 2]
+    # 並びをそろえる（人によって届いた順が違っても、get_posts のキャッシュを分け合える）
+    assert _board_live_ids("3, 1,x,3,0,-2,2") == [1, 2, 3]
     many = ",".join(str(i) for i in range(1, 100))
     assert _board_live_ids(many) == list(range(1, BOARD_LIVE_MAX_IDS + 1))
+
+
+def test_parse_board_cursor_at():
+    utc = datetime.timezone.utc
+    assert _parse_board_cursor_at("2026-12-07 10:00:05Z") == datetime.datetime(2026, 12, 7, 10, 0, 5, tzinfo=utc)
+    assert _parse_board_cursor_at("2026-12-07T10:00:05+09:00") == datetime.datetime(2026, 12, 7, 1, 0, 5, tzinfo=utc)
+    assert _parse_board_cursor_at("2026-12-07 10:00:05") == datetime.datetime(2026, 12, 7, 10, 0, 5, tzinfo=utc)
+    assert _parse_board_cursor_at("") is None
+    assert _parse_board_cursor_at("yesterday") is None
 
 
 def test_board_of_groups_theme_boards():

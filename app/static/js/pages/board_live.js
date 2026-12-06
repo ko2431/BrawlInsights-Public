@@ -100,6 +100,11 @@
         const shown = S.findItems(S.itemKey(node))[0];
         return !shown || S.stampOf(shown) !== S.stampOf(node);
     }
+    // ボタンの数・顔を、ためているカードに合わせる（なくなったら隠す）
+    function syncPill() {
+        if (pending.length) S.showPill(pending.length, pending.map(faceOf));
+        else if (!peekCount) S.hidePill();
+    }
     function addPending(nodes) {
         const keys = new Set(nodes.map((n) => S.itemKey(n)));
         pending = nodes.concat(pending.filter((p) => !keys.has(S.itemKey(p))));
@@ -107,7 +112,23 @@
             flushPosts();
             return;
         }
-        S.showPill(pending.length, pending.map(faceOf));
+        syncPill();
+    }
+    // ためているカードにも、いいね・コメントの数を入れておく（足すときに今の数で出る）
+    function setPendingCount(id, kind, n) {
+        const sel = kind === 'like' ? '.post-card__good-button-count' : '.post-card__chat-count';
+        pending.forEach((node) => {
+            if (S.itemKey(node) !== id) return;
+            const c = node.querySelector(sel);
+            if (!c) return;
+            c.textContent = String(n);
+            c.dataset.count = String(n);
+        });
+    }
+    function dropPending(id) {
+        const before = pending.length;
+        pending = pending.filter((p) => S.itemKey(p) !== id);
+        return pending.length !== before;
     }
     async function flushPosts({ scroll = false } = {}) {
         if (!pending.length) return;
@@ -125,7 +146,21 @@
         pending = [];
         if (!nodes.length) return;
         // 投稿がまだ1件もない一覧（箱を出している）は、一覧ごと取り直す
-        if (!S.insertItems(nodes, { dupKeys: Boolean(l && l.eliminateDuplicates) })) S.refresh({ scroll: false });
+        if (!S.insertItems(nodes, { dupKeys: Boolean(l && l.eliminateDuplicates) })) {
+            S.refresh({ scroll: false });
+            return;
+        }
+        // ためていた間に時間がたっているので、「n分前」を今に合わせる
+        if (l && typeof l.updateAgoTexts === 'function') l.updateAgoTexts(nodes[0].parentElement);
+    }
+    // 表示中の最後のカードが消えたら、一覧ごと取り直して「投稿はまだありません」などの箱を出す
+    let emptyTimer = 0;
+    function refreshIfEmpty() {
+        if (!isPostBoard) return;
+        clearTimeout(emptyTimer);
+        emptyTimer = setTimeout(() => {
+            if (loaded() && !S.firstItemKey() && !pending.length) S.refresh({ scroll: false });
+        }, 700);
     }
     let newQueue = new Map(); // 投稿 ID → リポストか
     let newBusy = false;
@@ -162,6 +197,12 @@
     // チーム募集の終了・再開: 表示中のカードだけを取り直して入れ替える（絞り込みで出なくなったら消す）
     async function onUpdated(ids) {
         if (!isPostBoard) return;
+        // まだ足していないカードは、新着として取り直す（終了・再開のあとの形で足す。絞り込みで出なくなれば数えない）
+        const queued = ids.filter((id) => dropPending(id));
+        if (queued.length) {
+            syncPill();
+            onNewPosts(queued.map((id) => ({ id })));
+        }
         const shown = ids.filter((id) => S.findItems(id).length);
         if (!shown.length || !loaded()) return;
         const gen = generation;
@@ -174,29 +215,51 @@
         }
         if (gen !== generation) return;
         const got = new Map(result.nodes.map((n) => [S.itemKey(n), n]));
+        let removed = false;
         shown.forEach((id) => {
             const node = got.get(String(id));
             if (node) S.replaceItem(node);
-            else S.removeItem(id);
+            else removed = S.removeItem(id) || removed;
         });
+        if (removed) refreshIfEmpty();
     }
     // 戻ったとき: 表示中のいちばん新しい投稿より新しいもの
     async function catchUpPosts() {
         if (!loaded() || !eligible()) return;
         const top = S.firstItemKey();
-        if (!top || !/^\d+$/.test(top)) return;
+        if (!top) {
+            // 投稿がない一覧（箱を出している）は、一覧ごと取り直す
+            if (S.atTop()) S.refresh({ scroll: false });
+            return;
+        }
+        if (!/^\d+$/.test(top)) return;
+        const topEl = S.findItems(top)[0];
         const gen = generation;
+        // ためていたカードは、離れていた間に消えた・変わったかもしれないので取り直す
+        const held = pending.map((p) => S.itemKey(p));
         let result;
+        let heldResult = null;
         try {
-            result = await fetchCards({ after_id: top });
+            const params = { after_id: top };
+            // 出したときの並びの時刻（いちばん上の投稿がその後リポストされても、間の新着を取りこぼさない）
+            const at = topEl ? S.stampOf(topEl) : '';
+            if (at) params.after_at = at;
+            [result, heldResult] = await Promise.all([
+                fetchCards(params),
+                held.length ? fetchCards({ ids: held.join(',') }) : Promise.resolve(null),
+            ]);
         } catch (e) {
             return;
         }
         if (gen !== generation) return;
+        if (heldResult) {
+            const keep = new Map(heldResult.nodes.map((n) => [S.itemKey(n), n]));
+            pending = pending.filter((p) => keep.has(S.itemKey(p))).map((p) => keep.get(S.itemKey(p)));
+        }
         const nodes = result.nodes.filter(isFresh);
-        if (!nodes.length) return;
         if (result.more) pendingOverflow = true;
-        addPending(nodes);
+        if (nodes.length) addPending(nodes);
+        else syncPill();
     }
 
     // ------------------------------------------------------------ テーマ掲示板・通知（一覧を取り直して比べる）
@@ -223,7 +286,8 @@
         peekBusy = true;
         const gen = generation;
         try {
-            const res = await fetch(fragmentUrl(), { credentials: 'same-origin' });
+            // 通知は、数えるだけのときは既読にしない（押して取り直したときに既読になる）
+            const res = await fetch(fragmentUrl(board === 'notifications' ? { peek: '1' } : {}), { credentials: 'same-origin' });
             if (!res.ok || gen !== generation) return;
             const items = parseItems(await res.text());
             if (gen !== generation) return;
@@ -296,23 +360,31 @@
         const updated = [];
         let themeMsg = false;
         let noti = false;
+        let pendingChanged = false;
+        let removed = false;
         items.forEach((ev) => {
             if (!ev || typeof ev !== 'object') return;
             const id = ev.id != null ? String(ev.id) : '';
             switch (ev.e) {
                 case 'new': news.push({ id, rp: ev.rp }); break;
                 case 'del':
-                    pending = pending.filter((p) => S.itemKey(p) !== id);
-                    if (isPostBoard) S.removeItem(id);
+                    newQueue.delete(id);
+                    if (dropPending(id)) pendingChanged = true;
+                    if (isPostBoard && S.removeItem(id)) removed = true;
                     break;
                 case 'upd': updated.push(id); break;
-                case 'cnt': S.setItemCount(id, ev.k, ev.n); break;
+                case 'cnt':
+                    S.setItemCount(id, ev.k, ev.n);
+                    setPendingCount(id, ev.k, ev.n);
+                    break;
                 case 'msg': themeMsg = true; break;
                 case 'noti': noti = true; break;
                 default: break;
             }
         });
-        if (pending.length) S.showPill(pending.length, pending.map(faceOf));
+        // ためていた投稿が消されたときだけ、ボタンを合わせる（0件になったら隠す）
+        if (pendingChanged) syncPill();
+        if (removed) refreshIfEmpty();
         if (news.length) onNewPosts(news);
         if (updated.length) onUpdated(updated);
         if (themeMsg && board === 'theme') schedulePeek();
@@ -404,7 +476,8 @@
     };
     S.hooks.onPill = () => {
         if (pending.length) flushPosts({ scroll: true });
-        else flushPeek({ scroll: true });
+        else if (peekCount) flushPeek({ scroll: true });
+        else S.hidePill();
     };
 
     if (!document.hidden) connect();
