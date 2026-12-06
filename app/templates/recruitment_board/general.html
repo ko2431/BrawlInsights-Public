@@ -350,6 +350,8 @@
     {{ super() }}
     <script src="{{ url_for('static', path='/js/url_detect.js') }}?v={{ app_version }}"></script>
     <script src="{{ url_for('static', path='/js/pages/board_shell.js') }}?v={{ app_version }}"></script>
+    {# 一覧のリアルタイム更新（新着のボタン・数の自動更新）。board_shell.js の後 #}
+    <script src="{{ url_for('static', path='/js/pages/board_live.js') }}?v={{ app_version }}"></script>
     <script src="{{ url_for('static', path='/js/pages/board_fragment_pagination.js') }}?v={{ app_version }}"></script>
     <script src="{{ url_for('static', path='/js/board_repost.js') }}?v={{ app_version }}"></script>
     <script src="{{ url_for('static', path='/js/pages/general_board.js') }}?v={{ app_version }}"></script>

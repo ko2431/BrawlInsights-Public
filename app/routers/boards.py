@@ -17,7 +17,7 @@ from app.core.realtime import hub as realtime_hub
 from app.services.brawl_service import Player, get_player, get_player_from_db, get_player_name, get_brawler
 from app.services.user_service import User, get_user, get_blocked_ids, create_user_block, delete_user_block, try_progress_tutorial_board
 from app.services.board_campaign_service import touch_user as touch_board_campaign_user
-from app.services.board_service import get_post, get_posts, get_trending_general_posts, get_messages, get_reactions, check_post_permitted, check_invitation_link, create_post, get_last_post, create_report, create_message, get_message, add_reaction, Reaction, get_player_icon_from_db, get_general_post_vote_summary, toggle_general_post_up_vote, attach_reply_to_previews, TEAM_POST_CLOSE_COOLDOWN_SECONDS, get_theme_board_posts, is_theme_post_type, get_or_create_theme_map_post, get_theme_brawler_board_colors, resolve_theme_map_display, invalidate_theme_board_posts_cache, get_theme_brawler_index_json, get_or_create_theme_brawler_post, THEME_CATEGORY_MAP, resolve_board_mentions, get_cached_board_mention_candidates, GENERAL_TOURNAMENT_CATEGORY, Post
+from app.services.board_service import get_post, get_posts, get_trending_general_posts, get_messages, get_reactions, check_post_permitted, check_invitation_link, create_post, get_last_post, create_report, create_message, get_message, add_reaction, Reaction, get_player_icon_from_db, get_general_post_vote_summary, toggle_general_post_up_vote, attach_reply_to_previews, TEAM_POST_CLOSE_COOLDOWN_SECONDS, get_theme_board_posts, is_theme_post_type, get_or_create_theme_map_post, get_theme_brawler_board_colors, resolve_theme_map_display, invalidate_theme_board_posts_cache, get_theme_brawler_index_json, get_or_create_theme_brawler_post, THEME_CATEGORY_MAP, resolve_board_mentions, get_cached_board_mention_candidates, GENERAL_TOURNAMENT_CATEGORY, Post, get_message_count
 from app.services.tournament_service import board_link_for_post, board_link_targets
 from app.services.board_repost_service import PostRepostError, get_general_post_repost_states, repost_general_post
 from app.services.notification_service import (
@@ -55,7 +55,7 @@ from app.services.token_gift_service import (
 from app.utils.utils import get_icon_path, get_remote_ip
 from app.services.all_maps_service import build_map_board_index_json
 from app.services.map_mode_catalog import ensure_catalog
-from app.services import reaction_rules
+from app.services import board_live, reaction_rules
 from app.exceptions.custom_exceptions import BrawlStarsAPIError, DataBaseError
 
 router = APIRouter(
@@ -356,6 +356,33 @@ BOARD_POST_LIMIT_QUERY = Query(60, ge=1, le=100, description="1回あたりの�
 BOARD_PAGE_QUERY = Query(1, ge=1, description="取得ページ")
 # 「さらに表示」で、表示しているいちばん古い投稿の ID。これより古いものだけを返す（話題・テーマ・通知はページ番号のまま）
 BOARD_BEFORE_ID_QUERY = Query(None, ge=1, description="この投稿より古いものだけを取得する")
+# 一覧のリアルタイム更新（board_live.js）。届いた投稿 ID だけ・画面に戻ったときは表示中のいちばん新しい投稿より新しいものだけを、
+# 今の絞り込みのままカードにして返す（「さらに表示」と同じ形。ボタンは付けない）
+BOARD_LIVE_IDS_QUERY = Query(None, max_length=400, description="この投稿IDのうち、条件に合うものだけを取得する（カンマ区切り）")
+BOARD_AFTER_ID_QUERY = Query(None, ge=1, description="この投稿より新しいものだけを取得する")
+BOARD_LIVE_MAX_IDS = 20
+BOARD_LIVE_AFTER_LIMIT = 20
+
+
+def _board_live_ids(ids: str | None) -> list[int] | None:
+    """ids=1,2,3 を数の並びにする（重複・不正な値は除き、BOARD_LIVE_MAX_IDS まで）。指定がなければ None。"""
+    if ids is None:
+        return None
+    result: list[int] = []
+    for part in ids.split(","):
+        part = part.strip()
+        if part.isdigit() and 0 < int(part) < 2**31 and int(part) not in result:
+            result.append(int(part))
+        if len(result) >= BOARD_LIVE_MAX_IDS:
+            break
+    return result
+
+
+def _board_live_finish(response, *, after_id: int | None, total: int, fetched: int):
+    """画面に戻ったときの取り直しで、新しいものが上限より多ければ知らせる（画面は一覧ごと取り直す）。"""
+    if after_id and total > fetched:
+        response.headers["X-Board-Live-More"] = "1"
+    return response
 
 
 def _board_has_more(page: int, limit: int, fetched_count: int, total: int, *, after_cursor: bool = False) -> bool:
@@ -374,6 +401,20 @@ def _board_pagination_context(page: int, limit: int, fetched_count: int, total: 
         "total_posts": total,
         "append_mode": page > 1,
     }
+
+
+async def _publish_board_live_chat(db: asyncpg.Connection, post_type: str | None, thread_id: int, *, new_message: bool) -> None:
+    """チャットのメッセージが増減したとき、一覧を見ている人のコメントの数を合わせる（テーマ掲示板は発言のあった掲示板が上へ移る）。"""
+    if not board_live.board_of(post_type):
+        return
+    try:
+        count = await get_message_count(db, thread_id)
+    except Exception as e:
+        logger.debug(f"一覧のコメント数の配信を省きました (thread: {thread_id}): {e}")
+        return
+    await board_live.chat_count_changed(post_type, thread_id, count)
+    if new_message:
+        await board_live.theme_message(post_type, thread_id)
 
 
 #* /---*---*---*---*---*---*---*---*/
@@ -498,6 +539,8 @@ async def _fetch_team_board_posts(
     eliminate_duplicates: bool,
     only_joinable: bool = False,
     before_id: int | None = None,
+    only_ids: list[int] | None = None,
+    after_id: int | None = None,
 ) -> tuple[dict, dict, int]:
     """チーム募集掲示板の投稿一覧とブロックリストを取得する。"""
     user: User | None = getattr(request.state, "current_user", None)
@@ -553,6 +596,8 @@ async def _fetch_team_board_posts(
             only_joinable=only_joinable,
             viewer_ip=viewer_ip if only_joinable and not user else None,
             before_id=before_id,
+            only_ids=only_ids,
+            after_id=after_id,
         )
     except BrawlStarsAPIError:
         posts_data = []
@@ -587,6 +632,8 @@ async def team_recruitment_board_fragment(
     filter: str = Query("all", description="フィルター"),
     eliminate_duplicates: bool = Query(False, description="重複を排除するかどうか"),
     only_joinable: bool = Query(False, description="参加可能な募集のみ表示するかどうか"),
+    ids: str | None = BOARD_LIVE_IDS_QUERY,
+    after_id: int | None = BOARD_AFTER_ID_QUERY,
     db: asyncpg.Connection = Depends(get_shared_db),
 ):
     user: User | None = getattr(request.state, "current_user", None)
@@ -606,12 +653,14 @@ async def team_recruitment_board_fragment(
         filter = "all"
 
     # 「さらに表示」は、表示しているいちばん古い投稿より古いものを取る（ページ番号だと上に新着が入ったときに重複する）
-    cursor_id = before_id if page > 1 else None
+    only_ids = _board_live_ids(ids)
+    live = only_ids is not None or bool(after_id)
+    cursor_id = before_id if page > 1 and not live else None
     posts, blocked_ids, total_posts = await _fetch_team_board_posts(
         db,
         request,
-        page=page,
-        limit=limit,
+        page=1 if live else page,
+        limit=(len(only_ids) if only_ids is not None else BOARD_LIVE_AFTER_LIMIT) if live else limit,
         category=category,
         mode=mode,
         filter=filter,
@@ -619,6 +668,8 @@ async def team_recruitment_board_fragment(
         eliminate_duplicates=eliminate_duplicates,
         only_joinable=only_joinable,
         before_id=cursor_id,
+        only_ids=only_ids,
+        after_id=after_id if live and only_ids is None else None,
     )
 
     fetched_count = len(posts)
@@ -639,16 +690,20 @@ async def team_recruitment_board_fragment(
         "team_post_close_cooldown_seconds": TEAM_POST_CLOSE_COOLDOWN_SECONDS,
         **_board_pagination_context(page, limit, fetched_count, total_posts, after_cursor=bool(cursor_id)),
     }
-    await _attach_fragment_notification_badge(context, db, user, page=page)
+    if live:
+        context.update(has_more=False, append_mode=True, board_live=True)
+    else:
+        await _attach_fragment_notification_badge(context, db, user, page=page)
 
     template_name = (
         "recruitment_board/fragments/team_posts_append.html"
-        if page > 1
+        if page > 1 or live
         else "recruitment_board/fragments/team_posts_fragment.html"
     )
 
     try:
-        return templates.TemplateResponse(template_name, context)
+        response = templates.TemplateResponse(template_name, context)
+        return _board_live_finish(response, after_id=after_id if live else None, total=total_posts, fetched=fetched_count)
     except Exception as render_err:
         logger.error(f"Template rendering error: {render_err}", exc_info=True)
         raise HTTPException(status_code=500, detail="Error rendering page") from render_err
@@ -732,6 +787,8 @@ async def _fetch_recruitment_board_posts(
     eliminate_duplicates: bool,
     only_joinable: bool = False,
     before_id: int | None = None,
+    only_ids: list[int] | None = None,
+    after_id: int | None = None,
 ) -> tuple[dict, dict, int]:
     """フレンド/クラブ募集掲示板の投稿一覧とブロックリストを取得する。"""
     user: User | None = getattr(request.state, "current_user", None)
@@ -782,6 +839,8 @@ async def _fetch_recruitment_board_posts(
             only_joinable=only_joinable,
             viewer_ip=viewer_ip if only_joinable and not user else None,
             before_id=before_id,
+            only_ids=only_ids,
+            after_id=after_id,
         )
     except BrawlStarsAPIError:
         posts_data = []
@@ -814,6 +873,8 @@ async def friend_recruitment_board_fragment(
     filter: str = Query("all", description="フィルター"),
     eliminate_duplicates: bool = Query(True, description="重複を排除するかどうか"),
     only_joinable: bool = Query(False, description="申請可能な募集のみ表示するかどうか"),
+    ids: str | None = BOARD_LIVE_IDS_QUERY,
+    after_id: int | None = BOARD_AFTER_ID_QUERY,
     db: asyncpg.Connection = Depends(get_shared_db),
 ):
     user: User | None = getattr(request.state, "current_user", None)
@@ -833,18 +894,22 @@ async def friend_recruitment_board_fragment(
         filter = "all"
 
     # 「さらに表示」は、表示しているいちばん古い投稿より古いものを取る（ページ番号だと上に新着が入ったときに重複する）
-    cursor_id = before_id if page > 1 else None
+    only_ids = _board_live_ids(ids)
+    live = only_ids is not None or bool(after_id)
+    cursor_id = before_id if page > 1 and not live else None
     posts, blocked_ids, total_posts = await _fetch_recruitment_board_posts(
         db,
         request,
         post_type="friend",
-        page=page,
-        limit=limit,
+        page=1 if live else page,
+        limit=(len(only_ids) if only_ids is not None else BOARD_LIVE_AFTER_LIMIT) if live else limit,
         filter=filter,
         region=region,
         eliminate_duplicates=eliminate_duplicates,
         only_joinable=only_joinable,
         before_id=cursor_id,
+        only_ids=only_ids,
+        after_id=after_id if live and only_ids is None else None,
     )
 
     fetched_count = len(posts)
@@ -862,16 +927,20 @@ async def friend_recruitment_board_fragment(
         "blocked_ids": blocked_ids,
         **_board_pagination_context(page, limit, fetched_count, total_posts, after_cursor=bool(cursor_id)),
     }
-    await _attach_fragment_notification_badge(context, db, user, page=page)
+    if live:
+        context.update(has_more=False, append_mode=True, board_live=True)
+    else:
+        await _attach_fragment_notification_badge(context, db, user, page=page)
 
     template_name = (
         "recruitment_board/fragments/friend_posts_append.html"
-        if page > 1
+        if page > 1 or live
         else "recruitment_board/fragments/friend_posts_fragment.html"
     )
 
     try:
-        return templates.TemplateResponse(template_name, context)
+        response = templates.TemplateResponse(template_name, context)
+        return _board_live_finish(response, after_id=after_id if live else None, total=total_posts, fetched=fetched_count)
     except Exception as render_err:
         logger.error(f"Template rendering error: {render_err}", exc_info=True)
         raise HTTPException(status_code=500, detail="Error rendering page") from render_err
@@ -942,6 +1011,8 @@ async def club_recruitment_board_fragment(
     filter: str = Query("all", description="フィルター"),
     eliminate_duplicates: bool = Query(True, description="重複を排除するかどうか"),
     only_joinable: bool = Query(False, description="参加可能な募集のみ表示するかどうか"),
+    ids: str | None = BOARD_LIVE_IDS_QUERY,
+    after_id: int | None = BOARD_AFTER_ID_QUERY,
     db: asyncpg.Connection = Depends(get_shared_db),
 ):
     user: User | None = getattr(request.state, "current_user", None)
@@ -961,18 +1032,22 @@ async def club_recruitment_board_fragment(
         filter = "all"
 
     # 「さらに表示」は、表示しているいちばん古い投稿より古いものを取る（ページ番号だと上に新着が入ったときに重複する）
-    cursor_id = before_id if page > 1 else None
+    only_ids = _board_live_ids(ids)
+    live = only_ids is not None or bool(after_id)
+    cursor_id = before_id if page > 1 and not live else None
     posts, blocked_ids, total_posts = await _fetch_recruitment_board_posts(
         db,
         request,
         post_type="club",
-        page=page,
-        limit=limit,
+        page=1 if live else page,
+        limit=(len(only_ids) if only_ids is not None else BOARD_LIVE_AFTER_LIMIT) if live else limit,
         filter=filter,
         region=region,
         eliminate_duplicates=eliminate_duplicates,
         only_joinable=only_joinable,
         before_id=cursor_id,
+        only_ids=only_ids,
+        after_id=after_id if live and only_ids is None else None,
     )
 
     fetched_count = len(posts)
@@ -990,16 +1065,20 @@ async def club_recruitment_board_fragment(
         "blocked_ids": blocked_ids,
         **_board_pagination_context(page, limit, fetched_count, total_posts, after_cursor=bool(cursor_id)),
     }
-    await _attach_fragment_notification_badge(context, db, user, page=page)
+    if live:
+        context.update(has_more=False, append_mode=True, board_live=True)
+    else:
+        await _attach_fragment_notification_badge(context, db, user, page=page)
 
     template_name = (
         "recruitment_board/fragments/club_posts_append.html"
-        if page > 1
+        if page > 1 or live
         else "recruitment_board/fragments/club_posts_fragment.html"
     )
 
     try:
-        return templates.TemplateResponse(template_name, context)
+        response = templates.TemplateResponse(template_name, context)
+        return _board_live_finish(response, after_id=after_id if live else None, total=total_posts, fetched=fetched_count)
     except Exception as render_err:
         logger.error(f"Template rendering error: {render_err}", exc_info=True)
         raise HTTPException(status_code=500, detail="Error rendering page") from render_err
@@ -1125,6 +1204,8 @@ async def _fetch_general_board_posts(
     eliminate_duplicates: bool,
     search: GeneralBoardSearch | None = None,
     before_id: int | None = None,
+    only_ids: list[int] | None = None,
+    after_id: int | None = None,
 ) -> tuple[dict, dict, int]:
     """なんでも掲示板の投稿一覧とブロックリストを取得する。"""
     user: User | None = getattr(request.state, "current_user", None)
@@ -1187,6 +1268,8 @@ async def _fetch_general_board_posts(
                 filter=posts_filter,
                 search=search,
                 before_id=before_id,
+                only_ids=only_ids,
+                after_id=after_id,
             )
     except BrawlStarsAPIError:
         posts_data = []
@@ -1248,6 +1331,8 @@ async def general_board_fragment(
     region: str = Query("all", description="表示する地域"),
     eliminate_duplicates: bool = Query(False, description="重複を排除するかどうか"),
     q: str = GENERAL_BOARD_SEARCH_QUERY,
+    ids: str | None = BOARD_LIVE_IDS_QUERY,
+    after_id: int | None = BOARD_AFTER_ID_QUERY,
     db: asyncpg.Connection = Depends(get_shared_db),
 ):
     user: User | None = getattr(request.state, "current_user", None)
@@ -1265,18 +1350,23 @@ async def general_board_fragment(
     search = parse_general_board_search(q)
     # 「さらに表示」は、表示しているいちばん古い投稿より古いものを取る（ページ番号だと上に新着が入ったときに重複する）。
     # 話題は並びがいいねの数で変わるので、ページ番号のまま（重複はブラウザで除く）
-    cursor_id = before_id if page > 1 and tab != "trending" else None
+    # 一覧のリアルタイム更新（ids・after_id）は、新しい順に並ぶタブだけ（話題は並びがいいねの数で変わる）
+    only_ids = _board_live_ids(ids) if tab != "trending" else None
+    live = only_ids is not None or (bool(after_id) and tab != "trending")
+    cursor_id = before_id if page > 1 and tab != "trending" and not live else None
     posts, blocked_ids, total_posts = await _fetch_general_board_posts(
         db,
         request,
-        page=page,
-        limit=limit,
+        page=1 if live else page,
+        limit=(len(only_ids) if only_ids is not None else BOARD_LIVE_AFTER_LIMIT) if live else limit,
         tab=tab,
         filter=filter,
         region=region,
         eliminate_duplicates=eliminate_duplicates,
         search=search,
         before_id=cursor_id,
+        only_ids=only_ids,
+        after_id=after_id if live and only_ids is None else None,
     )
 
     fetched_count = len(posts)
@@ -1295,16 +1385,20 @@ async def general_board_fragment(
         **_general_board_search_context(search),
         **_board_pagination_context(page, limit, fetched_count, total_posts, after_cursor=bool(cursor_id)),
     }
-    await _attach_fragment_notification_badge(context, db, user, page=page)
+    if live:
+        context.update(has_more=False, append_mode=True, board_live=True)
+    else:
+        await _attach_fragment_notification_badge(context, db, user, page=page)
 
     template_name = (
         "recruitment_board/fragments/general_posts_append.html"
-        if page > 1
+        if page > 1 or live
         else "recruitment_board/fragments/general_posts_fragment.html"
     )
 
     try:
-        return templates.TemplateResponse(template_name, context)
+        response = templates.TemplateResponse(template_name, context)
+        return _board_live_finish(response, after_id=after_id if live else None, total=total_posts, fetched=fetched_count)
     except Exception as render_err:
         logger.error(f"Template rendering error: {render_err}", exc_info=True)
         raise HTTPException(status_code=500, detail="Error rendering page") from render_err
@@ -1904,6 +1998,30 @@ async def notifications(
     return templates.TemplateResponse("recruitment_board/notifications.html", context)
 
 
+@router.get("/notifications/badge", name="notifications_badge")
+async def notifications_badge(
+    request: Request,
+    lang: str,
+    db: asyncpg.Connection = Depends(get_shared_db),
+):
+    """通知のバッジの数（board_live.js。通知が増えたと届いたときに、掲示板タブのほかの画面で取り直す）。"""
+    user: User | None = getattr(request.state, "current_user", None)
+    badge = empty_board_notification_context()
+    if user:
+        try:
+            badge = await get_board_notification_context(
+                db,
+                user.id,
+                unacked_penalty_count=getattr(user, "unacked_penalty_count", 0),
+            )
+        except Exception as e:
+            logger.warning(f"通知のバッジの取得に失敗しました (User ID: {user.id}): {e}")
+    return JSONResponse(
+        {"show": bool(badge.get("show_notification_badge")), "text": badge.get("notification_badge_text") or ""},
+        headers={"Cache-Control": "no-store"},
+    )
+
+
 @router.get("/notifications/fragment", name="notifications_fragment")
 async def notifications_fragment(
     request: Request,
@@ -2076,6 +2194,8 @@ async def create_new_post(
             is_later_recruitment=post_data.is_later_recruitment,
         )
         await touch_board_campaign_user(user.id if user else None)
+        # 一覧を見ている人に新着として届く（中身はそれぞれの画面が ids= で取り直す）
+        await board_live.post_created(post_data.type, post_id)
         return {"success": True, "post_id": post_id}
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
@@ -2111,6 +2231,8 @@ async def delete_post(
     try:
         await post.delete(db)
         await touch_board_campaign_user(post.host_id)
+        if not post.is_deleted:
+            await board_live.post_deleted(post.type, post_id)
         return {"success": True, "message": "Post deleted successfully"}
     except DataBaseError as e:
         logger.error(f"投稿(ID:{post_id})の削除中にDBエラー: {e}", exc_info=True)
@@ -2148,6 +2270,7 @@ async def close_post(
 
     try:
         await post.close(db)
+        await board_live.post_updated(post.type, post_id)
         return {"success": True, "message": "Post closed successfully"}
     except DataBaseError as e:
         logger.error(f"投稿(ID:{post_id})のクローズ中にDBエラー: {e}", exc_info=True)
@@ -2178,6 +2301,7 @@ async def reopen_post(
 
     try:
         await post.reopen(db)
+        await board_live.post_updated(post.type, post_id)
         return {"success": True, "message": "Post reopened successfully"}
     except DataBaseError as e:
         logger.error(f"投稿(ID:{post_id})の再開中にDBエラー: {e}", exc_info=True)
@@ -2241,6 +2365,8 @@ async def repost_post(
         logger.error(f"投稿(ID:{post_id})のリポスト中にDBエラー: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail="Database error")
 
+    # 「最新」の一番上に移るので、新着として届く
+    await board_live.post_reposted(post_id)
     return {
         "success": True,
         "message": "投稿をリポストしました。" if lang == "ja" else "Your post has been reposted.",
@@ -2271,6 +2397,8 @@ async def toggle_post_good(
             is_liked=bool(result["is_up_voted_by_current_user"]),
         )
         await touch_board_campaign_user(user.id)
+        # 一覧を見ている人のいいねの数が変わる
+        await board_live.like_count_changed(result.get("post_type"), post_id, result["up_vote_count"])
         return {
             "success": True,
             "up_vote_count": result["up_vote_count"],
@@ -2389,6 +2517,38 @@ async def websocket_endpoint(
                 await set_thread_viewing(user_info["id"], thread_id, False)
             await manager.disconnect(websocket, thread_id)
 
+@router.websocket("/ws/live")
+async def board_live_websocket(websocket: WebSocket):
+    """掲示板の一覧のリアルタイム更新（board_live.js）。?board= の一覧のできごとと、ログインしていれば自分あての通知が届く。
+
+    配るのは ID・数だけ（app/services/board_live.py）。クライアントからは何も送らない。画面が隠れたらクライアントが切る。
+    """
+    await websocket.accept()
+    channels: list[str] = []
+    board = websocket.query_params.get("board", "")
+    if board in board_live.LIVE_BOARDS:
+        channels.append(board_live.channel(board))
+    # 通知は「増えた」ことだけを届け、数はクライアントが自分の権限で取り直す（セッションは署名つき）
+    session = websocket.scope.get("session")
+    user_id = str(session.get("user_id") or "") if session else ""
+    if user_id.isdigit():
+        channels.append(board_live.user_channel(int(user_id)))
+    if not channels:
+        await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
+        return
+    try:
+        for channel_name in channels:
+            await realtime_hub.join(websocket, channel_name)
+        while True:
+            await websocket.receive_text()
+    except WebSocketDisconnect:
+        pass
+    except RuntimeError as e:
+        logger.debug(f"掲示板の一覧のWebSocketが閉じられました: {e}")
+    finally:
+        await realtime_hub.leave(websocket)
+
+
 @router.post("/chat/{thread_id}/messages", name="create_chat_message")
 async def create_chat_message(
     request: Request,
@@ -2458,6 +2618,7 @@ async def create_chat_message(
             await cache_module.delete_cache(f"post:{thread_id}")
         except Exception as e:
             logger.debug(f"キャッシュ更新に失敗しました (thread: {thread_id}): {e}")
+        await _publish_board_live_chat(db, post.type, thread_id, new_message=True)
 
         if user:
             await create_message_notifications(
@@ -2662,6 +2823,7 @@ async def create_chat_token_gift(
             await cache_module.delete_cache(f"post:{thread_id}")
         except Exception as e:
             logger.debug(f"キャッシュ更新に失敗しました (thread: {thread_id}): {e}")
+        await _publish_board_live_chat(db, post.type, thread_id, new_message=True)
 
         await create_token_gift_notification(
             db,
@@ -2766,6 +2928,8 @@ async def delete_message(
             await cache_module.delete_cache(f"post:{thread_id}")
         except Exception as e:
             logger.debug(f"キャッシュ更新に失敗しました (thread: {thread_id}): {e}")
+        thread_post_type = await db.fetchval("SELECT type FROM posts WHERE id = $1", thread_id)
+        await _publish_board_live_chat(db, thread_post_type, thread_id, new_message=False)
 
         return {"success": True}
     except DataBaseError as e:

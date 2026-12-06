@@ -8,6 +8,8 @@
   送信は接続ごとのタスクが順に行うので、遅い接続がほかの接続への配信を止めない。
 - Redis の接続が切れたときは、redis-py が再接続して購読し直す。それでも読めないときは pubsub を作り直す。
 - 配信（publish）は今までどおり、どのプロセス・worker からでも Redis に流せばよい（チャネル名も変えていない）。
+- まとめて送るチャネル（BATCH_PREFIXES。掲示板の一覧の新着・数の変化）は、最初の1件から決まった秒数だけためて、
+  {"type": "batch", "items": [...]} の1通にして送る（コメント数などが続けて変わっても、接続ごとの送信は数秒に1回）。
 """
 from __future__ import annotations
 
@@ -23,6 +25,8 @@ SEND_QUEUE_MAX = 200  # 送れずにたまったメッセージの上限（超�
 SEND_TIMEOUT_SECONDS = 10
 READ_TIMEOUT_SECONDS = 5.0
 PING_INTERVAL_SECONDS = 30  # 購読の接続が生きているかを確かめる間隔（何も流れないチャネルでも切断に気づけるように）
+# チャネル名の頭 → ためる秒数（app/services/board_live.py）
+BATCH_PREFIXES: dict[str, float] = {"board_live:": 2.0}
 
 
 class _Client:
@@ -72,6 +76,7 @@ class RealtimeHub:
         self._pubsub = None
         self._reader: asyncio.Task | None = None
         self._lock = asyncio.Lock()
+        self._batches: dict[str, list[str]] = {}  # まとめて送るチャネル → ためている中身（JSON の文字列）
 
     async def join(self, ws: WebSocket, channel: str) -> None:
         """接続をチャネルに加える（このプロセスでそのチャネルの最初の接続なら subscribe する）。"""
@@ -176,6 +181,8 @@ class RealtimeHub:
                 channel = channel.decode() if isinstance(channel, bytes) else channel
                 data = message["data"]
                 data = data.decode() if isinstance(data, bytes) else data
+                if self._batch(channel, data):
+                    continue
                 for client in tuple(self._channels.get(channel, ())):
                     client.push(data)
             except asyncio.CancelledError:
@@ -186,6 +193,28 @@ class RealtimeHub:
                     await self._drop_pubsub()
                 await asyncio.sleep(backoff)
                 backoff = min(backoff * 2, 30.0)
+
+    def _batch(self, channel: str, data: str) -> bool:
+        """まとめて送るチャネルならためる（最初の1件で送る時刻を決める）。ためたら True。"""
+        delay = next((sec for prefix, sec in BATCH_PREFIXES.items() if channel.startswith(prefix)), None)
+        if delay is None:
+            return False
+        pending = self._batches.get(channel)
+        if pending is None:
+            self._batches[channel] = [data]
+            asyncio.get_running_loop().call_later(delay, self._flush_batch, channel)
+        elif len(pending) < SEND_QUEUE_MAX:
+            pending.append(data)
+        return True
+
+    def _flush_batch(self, channel: str) -> None:
+        items = self._batches.pop(channel, None)
+        if not items:
+            return
+        # 中身はどれも JSON なので、解かずにつなげる
+        data = '{"type":"batch","items":[' + ",".join(items) + "]}"
+        for client in tuple(self._channels.get(channel, ())):
+            client.push(data)
 
     @staticmethod
     def _log_error(message: str, e: Exception) -> None:

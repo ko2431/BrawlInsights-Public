@@ -71,7 +71,8 @@
                     {% set color2 = "#fff1d4" %}
                 {% endif %}
             {% endif %}
-            <div class="post-card-wrapper" data-board-item="{{ id }}">
+            {# data-board-face: 新着のボタンに出す顔（投稿した人のアイコン）。data-board-dup: 連投を除くときの同じ人の目印（board_live.js） #}
+            <div class="post-card-wrapper" data-board-item="{{ id }}"{% if post.data.hostplayer or post.data.hostclub %} data-board-dup="{{ post.data.hostplayer.tag if post.data.hostplayer else '' }}|{{ post.data.hostclub.tag if post.data.hostclub else '' }}"{% endif %}{% if post.data.hostplayer and post.data.hostplayer.icon_path %} data-board-face="{{ post.data.hostplayer.icon_path }}"{% endif %}>
                 <div class="card post-card post-card--team post-card--tinted" style="--board-c1: {{ color1 }}; --board-c2: {{ color2 }}; --board-d1: {{ board_dark_color(color1) }}; --board-d2: {{ board_dark_color(color2) }};">
                     {# ゲームモード・募集タイプバッジ・n分前テキスト #}
                     <div class="post-card__header">

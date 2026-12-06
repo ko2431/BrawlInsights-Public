@@ -8,7 +8,7 @@
         {# ブロック済みユーザーの投稿はチャットと同様に表示しない #}
         {% if not ((author_user_id and author_user_id in blocked_ids.user_ids) or
                 (author_anonymous_id and author_anonymous_id in blocked_ids.anonymous_ids)) %}
-            <div class="post-card-wrapper" data-board-item="{{ id }}">
+            <div class="post-card-wrapper" data-board-item="{{ id }}"{% if post.data.hostplayer or post.data.hostclub %} data-board-dup="{{ post.data.hostplayer.tag if post.data.hostplayer else '' }}|{{ post.data.hostclub.tag if post.data.hostclub else '' }}"{% endif %}>
                 <div class="card post-card post-card--friend">
                     {# プレイヤー名とn分前テキスト #}
                     <div class="post-card__header">

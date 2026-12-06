@@ -272,6 +272,7 @@
                 </div>
             </div>
             {% set ad_ns.shown = ad_ns.shown + 1 %}
-            {% if ad_ns.shown in (6, 30, 54) %}{{ adsense_unit('board_feed', extra_class='bi-adsense--grid') }}{% endif %}
+            {# 一覧のリアルタイム更新で足すカード（board_live）には広告を入れない #}
+            {% if ad_ns.shown in (6, 30, 54) and not board_live %}{{ adsense_unit('board_feed', extra_class='bi-adsense--grid') }}{% endif %}
         {% endif %}
         {% endfor %}

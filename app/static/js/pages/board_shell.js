@@ -7,6 +7,7 @@
  * - 更新は一覧を残したまま1ページ目を取り直し、新しく入ったものに青い縁、変わった数は数字を入れ替える
  * - 「さらに表示」は下まで来たら自動で読み込む（失敗したときだけボタンを出す）
  * - 「n分前」・いいねの数は、変わった数字だけ入れ替える
+ * - 新着のボタン（「N件の新しい投稿」）と、届いたカードの出し入れ・数の入れ替え（できごとの受け取りは board_live.js）
  *
  * 各掲示板の読み込み（*_board.js・notifications.js）は、init で BoardShell.attach(loader)、
  * load の始めに BoardShell.beforeLoad、中身を入れたあとに BoardShell.afterRender を呼ぶ。
@@ -166,13 +167,22 @@
 
     // ------------------------------------------------------------ 更新（一覧を残したまま取り直す）
     function itemKey(el) { return el.dataset.boardItem || ''; }
+    // 並びの時刻（なんでものリポスト・テーマの発言・まとめた通知に新しく届いたもので変わる）
+    function stampOf(el) {
+        if (el.dataset.boardStamp) return el.dataset.boardStamp;
+        if (el.dataset.unreadAt) return el.dataset.unreadAt;
+        const t = el.querySelector('[data-created-at]');
+        return t ? t.dataset.createdAt || '' : '';
+    }
     function snapshot(container) {
         const ids = new Set();
         const counts = new Map();
-        if (!container) return { ids, counts, had: false };
+        const stamps = new Map();
+        if (!container) return { ids, counts, stamps, had: false };
         container.querySelectorAll(`${ITEM}[data-board-item]`).forEach((el) => {
             const key = itemKey(el);
             ids.add(key);
+            stamps.set(key, stampOf(el));
             const like = el.querySelector('.post-card__good-button-count');
             const chat = el.querySelector('.post-card__chat-count');
             counts.set(key, {
@@ -180,24 +190,35 @@
                 chat: chat ? (chat.dataset.count ?? chat.textContent.trim()) : null,
             });
         });
-        return { ids, counts, had: ids.size > 0 };
+        return { ids, counts, stamps, had: ids.size > 0 };
+    }
+    function ring(el) {
+        if (reduced()) return;
+        el.classList.remove('board-arrive');
+        void el.offsetWidth;
+        el.classList.add('board-arrive');
+        // 青い縁（2.8秒）が消えてから外す（入ってくる動きは先に終わる）
+        el.addEventListener('animationend', function done(e) {
+            if (e.animationName !== 'boardArriveRing') return;
+            el.classList.remove('board-arrive');
+            el.removeEventListener('animationend', done);
+        });
     }
     function markArrivals(container, prev) {
         if (!prev || !prev.had) return;
-        // 青い縁は、前から出ていたものより上に入ったもの（新着）だけ。削除などで下から繰り上がったものには付けない
+        // 青い縁は、前から出ていたものより上に入ったもの（新着）だけ。削除などで下から繰り上がったものには付けない。
+        // 前から出ていても並びの時刻が変わったもの（リポスト・テーマの発言・まとめた通知）は、上へ移ってきたので付ける
         let reachedOld = false;
         container.querySelectorAll(`${ITEM}[data-board-item]`).forEach((el) => {
             const key = itemKey(el);
             if (!prev.ids.has(key)) {
                 if (reachedOld) return;
-                el.classList.add('board-arrive');
-                // 青い縁（2.2秒）が消えてから外す（入ってくる動きは 0.5 秒で先に終わる）
-                el.addEventListener('animationend', (e) => {
-                    if (e.animationName === 'boardArriveRing') el.classList.remove('board-arrive');
-                });
+                ring(el);
                 return;
             }
             reachedOld = true;
+            const before = prev.stamps ? prev.stamps.get(key) : undefined;
+            if (before !== undefined && before !== stampOf(el)) ring(el);
             // 数が変わったところは、前の数から入れ替える
             const old = prev.counts.get(key);
             if (!old) return;
@@ -301,6 +322,7 @@
             edge.classList.toggle('is-on', safeTop() > 0 && window.scrollY > 2);
             edge.style.setProperty('--gtabs-edge-h', `${Math.round(baseTop + 14)}px`);
         }
+        placePill();
         updateFab(window.scrollY);
     }
     let lastY = window.scrollY;
@@ -330,6 +352,8 @@
             applyTops();
         }
         update();
+        // 新着がたまっているときに一番上まで戻ったら、そのまま足す（board_live.js）
+        if (y <= TOP_SLOP && hooks.onTop) hooks.onTop();
     }
     // スクロールが止まったとき、半分だけ見えている行は、最後に動かした向きに合わせて出しきる・隠しきる
     function snap() {
@@ -426,6 +450,7 @@
     async function refresh({ scroll = true } = {}) {
         if (refreshing || !loader) return;
         refreshing = true;
+        root.classList.add('board-refreshing');
         refreshBtns.forEach((b) => b.classList.add('is-spinning'));
         try {
             // 下へスクロールしていたら、一覧の先頭へ戻してから取り直す（見ている投稿の下で中身が入れ替わらないように）
@@ -436,6 +461,7 @@
             await loader.reloadPosts();
         } finally {
             refreshing = false;
+            root.classList.remove('board-refreshing');
             refreshBtns.forEach((b) => b.classList.remove('is-spinning'));
         }
     }
@@ -635,14 +661,183 @@
         btn.textContent = T('読み込めませんでした。もう一度読み込む', 'Couldn’t load. Try again');
     }
 
+    // ------------------------------------------------------------ 新着のボタンとカードの出し入れ（できごとは board_live.js から）
+    const TOP_SLOP = 8; // これより上なら「一番上を見ている」
+    const hooks = {};   // board_live.js が入れる: onBeforeLoad / onRender / onTop / onPill
+    let pill = null;
+    let pillCount = null;
+    let pillFaces = null;
+    let pillText = null;
+    function ensurePill() {
+        if (pill || !page) return pill;
+        pill = document.createElement('button');
+        pill.type = 'button';
+        pill.className = 'board-newpill';
+        pill.innerHTML = '<span class="board-newpill__arrow" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M6 10V2.5M2.5 5.5L6 2l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>'
+            + '<span class="board-newpill__faces" aria-hidden="true"></span>'
+            + '<span class="board-newpill__label"><span class="board-newpill__count"></span><span class="board-newpill__text"></span></span>';
+        pillCount = pill.querySelector('.board-newpill__count');
+        pillFaces = pill.querySelector('.board-newpill__faces');
+        pillText = pill.querySelector('.board-newpill__text');
+        pill.addEventListener('click', () => { if (hooks.onPill) hooks.onPill(); });
+        document.body.appendChild(pill);
+        return pill;
+    }
+    function pillUnit(n) {
+        const s = n === 1 ? '' : 's';
+        if (board === 'notifications') return T('件の新しい通知', ` new notification${s}`);
+        if (board === 'theme') return T('件の掲示板に新しい発言', ` board${s} with new messages`);
+        return T('件の新しい投稿', ` new post${s}`);
+    }
+    // faces: 顔の画像の URL（新しい人が左。3人まで）
+    function showPill(count, faces = []) {
+        if (!ensurePill()) return;
+        const wasOn = pill.classList.contains('is-on');
+        if (wasOn) setCount(pillCount, count);
+        else { pillCount.dataset.count = String(count); pillCount.textContent = String(count); }
+        pillText.textContent = pillUnit(count);
+        const before = new Set([...pillFaces.querySelectorAll('img')].map((i) => i.dataset.src));
+        pillFaces.textContent = '';
+        [...new Set(faces.filter(Boolean))].slice(0, 3).forEach((src) => {
+            const img = document.createElement('img');
+            img.src = src;
+            img.alt = '';
+            img.dataset.src = src;
+            img.decoding = 'async';
+            img.addEventListener('error', () => img.remove(), { once: true });
+            if (wasOn && !before.has(src)) img.classList.add('is-new');
+            pillFaces.appendChild(img);
+        });
+        placePill();
+        pill.classList.add('is-on');
+    }
+    function hidePill() {
+        if (pill) pill.classList.remove('is-on');
+    }
+    // 一番上を見ているときは一覧の上の端、下へスクロールしているときは見えている貼り付いた行のすぐ下
+    function placePill() {
+        if (!pill || !pullZone) return;
+        const underRows = Math.max(visibleBottom(), baseTop) + 10;
+        const listEdge = pullZone.getBoundingClientRect().top - 2;
+        const anchored = listEdge > underRows;
+        pill.classList.toggle('is-anchored', anchored);
+        pill.style.setProperty('--board-pill-top', `${Math.round(anchored ? listEdge : underRows)}px`);
+    }
+    // 一番上を見ていて、引っ張って更新・更新・モーダルの途中でない
+    function atTop() {
+        return window.scrollY <= TOP_SLOP && !pull && !refreshing && !document.hidden
+            && !document.body.classList.contains('modal-open');
+    }
+    // 一番上へ戻す（新着のボタンを押したとき）。着いたら resolve
+    function scrollToTop() {
+        revealRows();
+        if (window.scrollY <= TOP_SLOP) return Promise.resolve();
+        window.scrollTo({ top: 0, behavior: reduced() ? 'auto' : 'smooth' });
+        return waitScrollTop(0);
+    }
+    function contentRoot() {
+        return page ? page.querySelector('.board-fragment__content') : null;
+    }
+    function listBox() {
+        const c = contentRoot();
+        return c ? c.querySelector('.posts__container') : null;
+    }
+    function findItems(key) {
+        const c = contentRoot();
+        if (!c || !key) return [];
+        return [...c.querySelectorAll(`${ITEM}[data-board-item="${CSS.escape(String(key))}"]`)];
+    }
+    // 投稿の ID から、表示中のカード（テーマ掲示板は掲示板の ID から）
+    function findByPostId(id) {
+        const c = contentRoot();
+        if (!c) return [];
+        if (board === 'theme') return [...c.querySelectorAll(`${ITEM}[data-board-thread="${CSS.escape(String(id))}"]`)];
+        return findItems(id);
+    }
+    function firstItemKey() {
+        const box = listBox();
+        const first = box ? box.querySelector(`${ITEM}[data-board-item]`) : null;
+        return first ? itemKey(first) : '';
+    }
+    // 消すカードが見えている位置より上なら、読んでいるところが動かないようにスクロールを合わせる
+    function keepAnchor(fn) {
+        const box = listBox();
+        const cards = box ? [...box.querySelectorAll(`${ITEM}[data-board-item]`)] : [];
+        const anchor = cards.find((c) => c.getBoundingClientRect().bottom > baseTop + 1);
+        const before = anchor ? anchor.getBoundingClientRect().top : 0;
+        fn();
+        if (anchor && anchor.isConnected && window.scrollY > TOP_SLOP) {
+            const diff = anchor.getBoundingClientRect().top - before;
+            if (Math.abs(diff) > 0.5) window.scrollBy(0, diff);
+        }
+    }
+    // 届いたカードを一覧の上に足す（同じ投稿・連投を除くときは同じ人の前のカードを外す）。足せたら true
+    function insertItems(nodes, { dupKeys = false } = {}) {
+        const box = listBox();
+        if (!box || !nodes.length) return false;
+        const top = box.firstElementChild;
+        nodes.forEach((n) => {
+            findItems(itemKey(n)).forEach((x) => x.remove());
+            // 連投を除く一覧では、同じ人（プレイヤー・クラブ）の前のカードを外す（サーバーの DISTINCT ON と同じ目印）
+            if (dupKeys && n.dataset.boardDup && n.dataset.boardDup !== '|') {
+                box.querySelectorAll(`${ITEM}[data-board-dup="${CSS.escape(n.dataset.boardDup)}"]`).forEach((x) => x.remove());
+            }
+        });
+        const anchor = top && top.isConnected ? top : box.firstElementChild;
+        nodes.forEach((n) => box.insertBefore(n, anchor));
+        nodes.forEach(ring);
+        prepare(box);
+        requestAnimationFrame(() => { measure(); placeInk(false); });
+        return true;
+    }
+    // その場で入れ替える（募集の終了・再開。縁は付けない）
+    function replaceItem(node) {
+        const olds = findItems(itemKey(node));
+        if (!olds.length) return false;
+        olds[0].replaceWith(node);
+        olds.slice(1).forEach((x) => x.remove());
+        prepare(node.parentElement || page);
+        return true;
+    }
+    // 表示中の投稿が削除されたときは、その場でふわっと消す
+    function removeItem(key, { byPostId = false } = {}) {
+        const els = byPostId ? findByPostId(key) : findItems(key);
+        els.forEach((el) => {
+            const r = el.getBoundingClientRect();
+            const offscreen = r.bottom <= baseTop || r.top >= window.innerHeight;
+            if (offscreen || reduced()) {
+                keepAnchor(() => el.remove());
+                return;
+            }
+            el.classList.add('board-leave');
+            setTimeout(() => keepAnchor(() => el.remove()), 520);
+        });
+        return els.length > 0;
+    }
+    // いいね・コメントの数（変わった数字だけ入れ替える）
+    function setItemCount(id, kind, n) {
+        const sel = kind === 'like' ? '.post-card__good-button-count' : '.post-card__chat-count';
+        findByPostId(id).forEach((el) => {
+            const c = el.querySelector(sel);
+            if (!c) return;
+            // 自分が押している途中のいいねは、押した側の結果に任せる
+            const btn = c.closest('.post-card__good-button');
+            if (btn && btn.dataset.processing === '1') return;
+            const cur = c.dataset.count != null ? c.dataset.count : c.textContent.trim();
+            if (cur !== String(n)) setCount(c, n);
+        });
+    }
+
     // ------------------------------------------------------------ 読み込みとのつなぎ
     let firstLoad = true;
     function beforeLoad({ soft = false } = {}) {
+        if (hooks.onBeforeLoad) hooks.onBeforeLoad({ soft });
         // タブ・絞り込みを切り替えたときは、一覧の先頭が貼り付いた行のすぐ下に来るように戻す（最初の読み込みは戻さない）
         if (!soft && !firstLoad) scrollToListTop(false);
     }
     function afterRender(container, { soft = false, prev = null } = {}) {
         firstLoad = false;
+        if (hooks.onRender) hooks.onRender({ soft });
         if (!container) return;
         prepare(container);
         if (soft) {
@@ -687,5 +882,23 @@
         moreError,
         refresh,
         scrollToListTop,
+        // 一覧のリアルタイム更新（board_live.js）
+        hooks,
+        board,
+        item: ITEM,
+        loader: () => loader,
+        itemKey,
+        stampOf,
+        atTop,
+        scrollToTop,
+        showPill,
+        hidePill,
+        findItems,
+        firstItemKey,
+        insertItems,
+        replaceItem,
+        removeItem,
+        setItemCount,
+        isRefreshing: () => refreshing,
     };
 })();

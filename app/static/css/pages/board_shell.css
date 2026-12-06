@@ -598,7 +598,78 @@ html[lang="en"] .fab__label { max-width: 2.8em; }
 .board-toast.is-on { opacity: 1; transform: translate(-50%, 0); }
 @media (min-width: 840px) { .board-toast { bottom: 40px; } }
 
+/* ---------------------------------------------------------------- 新着のボタン（board_shell.js が作る。数と顔は board_live.js） */
+/* 一番上を見ているときは一覧の上の端、下へスクロールしているときは見えている貼り付いた行のすぐ下（--board-pill-top） */
+.board-newpill {
+    position: fixed;
+    left: 50%;
+    top: var(--board-pill-top, 70px);
+    z-index: 40;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    margin: 0;
+    padding: 0 13px 0 9px;
+    border: 0;
+    border-radius: 17px;
+    background: var(--board-accent);
+    color: #fff;
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    box-shadow: 0 6px 18px -6px rgba(31, 122, 224, .65), 0 1px 2px rgba(0, 0, 0, .12);
+    cursor: pointer;
+    opacity: 0;
+    visibility: hidden;
+    transform: translate(-50%, -10px) scale(.94);
+    transition: transform .5s var(--board-ease), opacity .42s var(--board-ease-out), top .45s var(--board-ease), visibility 0s linear .5s;
+    pointer-events: none;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+}
+.board-newpill.is-on {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, 0) scale(1);
+    transition: transform .5s var(--board-ease), opacity .42s var(--board-ease-out), top .45s var(--board-ease), visibility 0s;
+    pointer-events: auto;
+}
+/* 一覧の上の端に付いている間は、スクロールに遅れないよう top を動かさない */
+.board-newpill.is-anchored { transition: transform .5s var(--board-ease), opacity .42s var(--board-ease-out), visibility 0s linear .5s; }
+.board-newpill.is-anchored.is-on { transition: transform .5s var(--board-ease), opacity .42s var(--board-ease-out), visibility 0s; }
+.board-newpill.is-on:active { transform: translate(-50%, 0) scale(.95); }
+html.board-dragging .board-newpill.is-on,
+html.board-refreshing .board-newpill.is-on { opacity: 0; pointer-events: none; }
+.board-newpill:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+.board-newpill__arrow svg { display: block; width: 12px; height: 12px; }
+.board-newpill__faces { display: inline-flex; }
+.board-newpill__faces:empty { display: none; }
+.board-newpill__faces img { width: 22px; height: 22px; border: 1.5px solid var(--board-accent); border-radius: 50%; background: #fff; object-fit: cover; }
+.board-newpill__faces img + img { margin-left: -8px; }
+.board-newpill__faces img.is-new { animation: boardFaceIn .45s var(--board-ease) both; }
+@keyframes boardFaceIn { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: none; } }
+.board-newpill__count { display: inline-block; }
+@media (hover: hover) { .board-newpill.is-on:hover { filter: brightness(1.06); } }
+
+/* 表示中の投稿が削除されたときは、その場でふわっと消す */
+.post-card-wrapper.board-leave {
+    opacity: 0;
+    transform: scale(.97);
+    transition: opacity .42s var(--board-ease-out), transform .5s var(--board-ease);
+    pointer-events: none;
+}
+
+/* 通知が増えたとき、バッジを少し弾ませる */
+.notifications-badge.board-bump,
+.nav-tab-badge.board-bump { animation: boardBadgeBump .5s var(--board-ease) both; }
+@keyframes boardBadgeBump { 0% { transform: scale(.55); } 60% { transform: scale(1.12); } 100% { transform: none; } }
+
 @media (prefers-reduced-motion: reduce) {
-    .board-row.is-sticky.is-snapping, .board-ink.is-ready, .board-pullbody, .fab, .fab__label { transition: none; }
-    .board-sk, .post-card-wrapper.board-arrive, .post-card-wrapper.board-arrive .post-card, .notification.board-arrive { animation: none !important; }
+    .board-row.is-sticky.is-snapping, .board-ink.is-ready, .board-pullbody, .fab, .fab__label, .board-newpill, .post-card-wrapper.board-leave { transition: none; }
+    .board-sk, .post-card-wrapper.board-arrive, .post-card-wrapper.board-arrive .post-card, .notification.board-arrive,
+    .board-newpill__faces img.is-new, .notifications-badge.board-bump, .nav-tab-badge.board-bump { animation: none !important; }
 }

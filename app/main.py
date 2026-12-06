@@ -154,7 +154,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="Brawl Insights",
     description="ブロスタの戦績Webアプリ",
-    version="15.4.66",
+    version="15.4.67",
     lifespan=lifespan, # lifespan を指定
     docs_url=None,    # Swagger UI を無効化
     redoc_url=None    # ReDoc を無効化
@@ -729,7 +729,8 @@ class UserToStateMiddleware(BaseHTTPMiddleware):
         API_PATH_SEGMENTS_TO_EXCLUDE = [
             "/check-permission/",
             "/last-post/",
-            "/api/"
+            "/api/",
+            "/boards/notifications/badge",  # 掲示板の一覧のリアルタイム更新で取り直すバッジ（board_live.js）
             #= その他、PVカウントから除外したいgetメソッドのパスを実装したらここに追加する
         ]
         # 現在のリクエストパスが除外リストのいずれかを含むかチェック

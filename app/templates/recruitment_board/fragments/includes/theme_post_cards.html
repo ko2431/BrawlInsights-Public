@@ -15,6 +15,7 @@
         {% endif %}
             <div class="post-card-wrapper theme-board-card"
                  data-board-item="{{ 'm' if is_map_board else 'b' }}{{ post.map_id if is_map_board else post.brawler_id }}"
+                 {# 一覧のリアルタイム更新で、発言・数の変化が届く先（board_live.js） #}{% if post.id %} data-board-thread="{{ post.id }}"{% endif %}
                  {% if is_map_board %}data-map-id="{{ post.map_id }}"{% else %}data-brawler-id="{{ post.brawler_id }}"{% endif %}
                  data-name-en="{{ search_name_en }}"
                  data-names-ja='{{ search_names_ja | tojson }}'>

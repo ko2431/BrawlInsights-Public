@@ -7,7 +7,7 @@ from app.core.cache import delete_cache, get_cache, get_redis, is_transient_redi
 from app.core.logger import logger
 from app.core.templating import censor_filter
 from app.exceptions.custom_exceptions import DataBaseError
-from app.services import push_service
+from app.services import board_live, push_service
 from app.services.board_service import get_message, get_post, get_player_icon_from_db, is_theme_post_type
 from app.services.user_service import get_blocked_ids, get_user
 from app.utils.utils import get_icon_path
@@ -378,6 +378,8 @@ async def _create_notification(
 
     if not is_read:
         await invalidate_notification_cache(recipient_user_id)
+        # 掲示板タブを見ていれば、通知のバッジ・通知の画面の新着ボタンに届く（board_live.js）
+        await board_live.notification_added(recipient_user_id)
         # プッシュ通知（送るかどうか・まとめるかは worker が決める）
         await push_service.enqueue_board(
             notification_id=notification_id,
