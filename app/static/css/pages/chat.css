@@ -298,39 +298,65 @@ body.has-top-banner .chat-featured-spacer {
     margin-left: auto;
 }
 
+/* 見出しの右の「戻る」（アプリ版）と「メニュー」。components.css の戻るボタンと同じガラスのカプセルで、2段に並ぶので低めにする */
 .back-button__container,
 .menu-button__container {
     margin: 0;
 }
 
-.back-button,
+.chat-header__actions .back-button,
 .menu-button {
-    background-color: rgba(255, 255, 255, 0.3);
-    border: 1px solid #ccc;
-    color: #222;
-    font-weight: bold;
-    padding: 0 10px;
-    text-align: center;
-    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    height: 26px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--glass-btn-bg);
+    -webkit-backdrop-filter: saturate(1.8) blur(12px);
+    backdrop-filter: saturate(1.8) blur(12px);
+    box-shadow: var(--glass-btn-shadow);
+    color: var(--glass-btn-ink);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1;
     cursor: pointer;
-    transition: background-color 0.3s, border-color 0.3s;
-    line-height: inherit;
     appearance: none;
     -webkit-appearance: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.14s cubic-bezier(0.3, 0.7, 0.4, 1), background-color 0.2s;
 }
-.back-button:hover,
-.menu-button:hover {
-    background-color: rgba(255, 255, 255, 0.4);
-    border-color: #bbb;
+.chat-header__actions .back-button {
+    gap: 0;
+    padding: 0 10px 0 5px;
 }
-
-.dark .back-button,
-.dark .menu-button {
-    background-color: #eee;
+.chat-header__actions .back-button__chev {
+    width: 16px;
+    height: 16px;
 }
-.dark .back-button:hover,
-.dark .menu-button:hover {
-    background-color: #ddd;
+.menu-button {
+    gap: 3px;
+    padding: 0 10px 0 7px;
+}
+.menu-button__icon {
+    width: 14px;
+    height: 14px;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+}
+.menu-button:active {
+    transform: scale(0.93);
+    background: var(--glass-btn-bg-press);
+}
+@media (hover: hover) {
+    .menu-button:hover { background: var(--glass-btn-bg-press); }
+}
+.menu-button:focus-visible {
+    outline: 2px solid #0a7aff;
+    outline-offset: 2px;
 }
 
 

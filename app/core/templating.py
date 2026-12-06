@@ -109,8 +109,22 @@ def cached_url_for(context: dict[str, Any], name: str, /, **path_params: Any) ->
     return url_path.make_absolute_url(base_url=request.base_url)
 
 
+_BACK_BUTTON_CHEVRON = (
+    '<svg class="back-button__chev" viewBox="0 0 24 24" aria-hidden="true">'
+    '<path d="M15 5.5 8.5 12l6.5 6.5"/></svg>'
+)
+
+
+@pass_context
+def back_button_inner(context: dict[str, Any]) -> Markup:
+    """アプリ版の戻るボタン（.back-button）の中身。矢印と「戻る」。見た目は components.css、動きは smart_back.js"""
+    label = "Back" if context.get("lang") == "en" else "戻る"
+    return Markup(f'{_BACK_BUTTON_CHEVRON}<span class="back-button__label">{label}</span>')
+
+
 # カスタムグローバル関数を登録
 templates.env.globals['url_for'] = cached_url_for
+templates.env.globals['back_button_inner'] = back_button_inner
 templates.env.globals['format_display_datetime'] = format_display_datetime
 templates.env.globals['format_last_played_time'] = format_last_played_time
 templates.env.globals['mode_icon_candidates'] = mode_icon_candidates

@@ -849,25 +849,73 @@
     line-height: 1.5;
 }
 
+/* --- アプリ版の戻るボタン・ナビゲーションバー（＜ ＞）・チャットのメニュー（chat.css）の共通のガラス --- */
+/* タブバー・ヘッダー（layout.css）と同じ透明めのガラスのカプセル。中身は back_button_inner()（core/templating.py）、動きは smart_back.js */
+:root {
+    --glass-btn-bg: rgba(246, 246, 247, 0.78);
+    --glass-btn-bg-press: rgba(232, 232, 236, 0.9);
+    --glass-btn-rim: rgba(0, 0, 0, 0.07);
+    --glass-btn-ink: #3a3a3c;
+    --glass-btn-shadow: inset 0 0 0 0.5px var(--glass-btn-rim), 0 1px 2px rgba(0, 0, 0, 0.06), 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+.dark {
+    --glass-btn-bg: rgba(44, 44, 46, 0.78);
+    --glass-btn-bg-press: rgba(58, 58, 60, 0.9);
+    --glass-btn-rim: rgba(255, 255, 255, 0.1);
+    --glass-btn-ink: #e5e5ea;
+    --glass-btn-shadow: inset 0 0 0 0.5px var(--glass-btn-rim), 0 1px 2px rgba(0, 0, 0, 0.3), 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    :root { --glass-btn-bg: #f2f2f4; }
+    .dark { --glass-btn-bg: #2c2c2e; }
+}
+
 .back-button__container {
     display: flex;
-    margin-top: 20px;
-    margin-bottom: -5px;
+    margin-top: 10px;
+    margin-bottom: 2px;
 }
 .back-button {
-    background-color: #eee;
-    border: 1px solid #ccc;
-    color: #222;
-    font-weight: bold;
-    padding: 0 10px;
-    text-align: center;
-    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 1px;
+    height: 34px;
+    padding: 0 13px 0 7px;
+    border-radius: 999px;
+    background: var(--glass-btn-bg);
+    -webkit-backdrop-filter: saturate(1.8) blur(12px);
+    backdrop-filter: saturate(1.8) blur(12px);
+    box-shadow: var(--glass-btn-shadow);
+    color: var(--glass-btn-ink);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1;
     cursor: pointer;
-    transition: background-color 0.3s, border-color 0.3s;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.14s cubic-bezier(0.3, 0.7, 0.4, 1), background-color 0.2s;
 }
-.back-button:hover {
-    background-color: #ddd;
-    border-color: #bbb;
+.back-button:active {
+    transform: scale(0.93);
+    background: var(--glass-btn-bg-press);
+}
+@media (hover: hover) {
+    .back-button:hover { background: var(--glass-btn-bg-press); }
+}
+.back-button:focus-visible {
+    outline: 2px solid #0a7aff;
+    outline-offset: 2px;
+}
+.back-button__chev {
+    width: 20px;
+    height: 20px;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
 .reload-button__container {
@@ -967,41 +1015,79 @@
     font-size: 15px;
 }
 
+/* ナビゲーションバー（アカウントタブの設定でオンにしたときの ＜ ＞。base.html）。1つのカプセルを区切り線で分ける */
 .navigation-controls {
     display: flex;
     width: 90%;
     max-width: 1194px;
-    margin: 20px auto 0;
-    gap: 5px;
+    margin: 12px auto 0;
 }
 .navigation-controls__back,
 .navigation-controls__forward {
-    border: 1px solid #e9e9e9;
-    background-color: #fcfcfc;
-    font-weight: bold;
-    border-radius: 8px;
-    color: #444;
-    padding: 0 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 36px;
+    background: var(--glass-btn-bg);
+    -webkit-backdrop-filter: saturate(1.8) blur(12px);
+    backdrop-filter: saturate(1.8) blur(12px);
+    box-shadow: var(--glass-btn-shadow);
+    color: var(--glass-btn-ink);
     cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 0.2s;
 }
-.dark .navigation-controls__back,
-.dark .navigation-controls__forward {
-    border-color: #111;
-    background-color: #181818;
-    color: #ccc;
+.navigation-controls__back {
+    border-radius: 999px 0 0 999px;
+    padding-left: 4px;
+}
+.navigation-controls__forward {
+    position: relative;
+    border-radius: 0 999px 999px 0;
+    padding-right: 4px;
+}
+.navigation-controls__forward::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 9px;
+    bottom: 9px;
+    width: 0.5px;
+    background: var(--glass-btn-rim);
+}
+.navigation-controls__back svg,
+.navigation-controls__forward svg {
+    width: 21px;
+    height: 21px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform 0.14s cubic-bezier(0.3, 0.7, 0.4, 1), opacity 0.2s;
+}
+.navigation-controls__back:not(.disabled):active,
+.navigation-controls__forward:not(.disabled):active {
+    background: var(--glass-btn-bg-press);
+}
+.navigation-controls__back:not(.disabled):active svg,
+.navigation-controls__forward:not(.disabled):active svg {
+    transform: scale(0.85);
 }
 .navigation-controls__back.disabled,
 .navigation-controls__forward.disabled {
-    border-color: #f7f7f7;
-    background-color: #fdfdfd;
-    color: rgba(85, 85, 85, 0.35);
-    cursor: not-allowed;
+    cursor: default;
 }
-.dark .navigation-controls__back.disabled,
-.dark .navigation-controls__forward.disabled {
-    border-color: #181818;
-    background-color: #242424;
-    color: rgba(170, 170, 170, 0.35);
+.navigation-controls .disabled svg {
+    opacity: 0.35;
+}
+.navigation-controls__back:focus-visible,
+.navigation-controls__forward:focus-visible {
+    outline: 2px solid #0a7aff;
+    outline-offset: 2px;
 }
 
 .block {

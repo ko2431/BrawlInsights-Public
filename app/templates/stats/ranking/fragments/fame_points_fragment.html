@@ -75,7 +75,7 @@
 
     {% if platform != "web" %}
     <div class="back-button__container" x-data="{ showManualBackButton: localStorage.getItem('brawlInsightsShowNavBar') !== 'true' }" x-show="showManualBackButton" style="display: none;">
-        <div class="back-button">＜ {% if lang == "ja" %}戻る{% else %}Back{% endif %}</div>
+        <div class="back-button" role="button" tabindex="0">{{ back_button_inner() }}</div>
     </div>
     {% endif %}
 </div>

@@ -82,6 +82,9 @@
         })();
     </script>
 
+    {# 戻るボタン・ナビゲーションバーの動き。ページのスクリプトより先に履歴の記録を始めるため、head で読む #}
+    <script src="{{ url_for('static', path='/js/smart_back.js') }}?v={{ app_version }}"></script>
+
     {# Alpine.js の CDN #}
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.9/dist/cdn.min.js"></script>
     {# HTMX の CDN #}
@@ -298,8 +301,8 @@
              x-data="{ showNav: localStorage.getItem('brawlInsightsShowNavBar') === 'true' }"
              x-show="showNav"
              style="display: none;" {# FOUC(ちらつき)防止のため、最初は非表示にしておく #}>
-            <div id="nav-back" class="navigation-controls__back">＜</div>
-            <div id="nav-forward" class="navigation-controls__forward">＞</div>
+            <div id="nav-back" class="navigation-controls__back" role="button" tabindex="0" aria-label="{{ '戻る' if lang == 'ja' else 'Back' }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5.5 8.5 12l6.5 6.5"/></svg></div>
+            <div id="nav-forward" class="navigation-controls__forward" role="button" tabindex="0" aria-label="{{ '進む' if lang == 'ja' else 'Forward' }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.5l6.5 6.5L9 18.5"/></svg></div>
         </div>
         {% endif %}
 
@@ -965,45 +968,19 @@
                 return;
             }
         
-            const storageKey = 'brawlInsightsNavigationHistory';
-        
             /**
-            * 履歴の状態をチェックし、ボタンの表示を更新するメインの関数
+            * 戻れるか・進めるかで、ボタンの押せる状態を更新する（位置は smart_back.js が履歴ごとに持つ）
             */
             const updateNavigationState = () => {
-                const currentUrl = window.location.href;
-                // ストレージから最新の履歴情報を取得
-                let historyState = JSON.parse(sessionStorage.getItem(storageKey));
-        
-                // 履歴の更新ロジック
-                if (!historyState || !Array.isArray(historyState.stack)) {
-                    historyState = { stack: [currentUrl], index: 0 };
-                } else {
-                    const existingIndex = historyState.stack.indexOf(currentUrl);
-                    if (existingIndex !== -1) {
-                        historyState.index = existingIndex;
-                    } else {
-                        historyState.stack = historyState.stack.slice(0, historyState.index + 1);
-                        historyState.stack.push(currentUrl);
-                        historyState.index = historyState.stack.length - 1;
-                    }
-                }
-                sessionStorage.setItem(storageKey, JSON.stringify(historyState));
-        
-                // ボタンのdisabled状態を更新
-                if (historyState.index > 0) {
-                    backButton.classList.remove('disabled');
-                } else {
-                    backButton.classList.add('disabled');
-                }
-        
-                if (historyState.index < historyState.stack.length - 1) {
-                    forwardButton.classList.remove('disabled');
-                } else {
-                    forwardButton.classList.add('disabled');
-                }
+                const pos = window.BrawlInsightsSmartBack
+                    ? window.BrawlInsightsSmartBack.navPosition()
+                    : { canBack: window.history.length > 1, canForward: false };
+                backButton.classList.toggle('disabled', !pos.canBack);
+                forwardButton.classList.toggle('disabled', !pos.canForward);
+                backButton.setAttribute('aria-disabled', pos.canBack ? 'false' : 'true');
+                forwardButton.setAttribute('aria-disabled', pos.canForward ? 'false' : 'true');
             };
-        
+
             // --- イベントリスナーの登録 (初回読み込み時に一度だけ行う) ---
         
             backButton.addEventListener('click', () => {
@@ -1022,8 +999,19 @@
                 }
             });
         
-            // スワイプ操作など、ブラウザのUIによる履歴移動を検知
+            // Enter・スペースでも押せるように
+            [backButton, forwardButton].forEach((button) => {
+                button.addEventListener('keydown', (event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        button.click();
+                    }
+                });
+            });
+
+            // スワイプ操作など、ブラウザのUIによる履歴移動と、ページの中で履歴を足したとき（smart_back.js が知らせる）
             window.addEventListener('popstate', updateNavigationState);
+            window.addEventListener('bi-history-change', updateNavigationState);
         
             // bfcacheからの復元を検知
             window.addEventListener('pageshow', (event) => {
@@ -1042,7 +1030,6 @@
 
     <script src="{{ url_for('static', path='/js/player_page_defaults.js') }}?v={{ app_version }}"></script>
     <script src="{{ url_for('static', path='/js/player_account_selection.js') }}?v={{ app_version }}"></script>
-    <script src="{{ url_for('static', path='/js/smart_back.js') }}?v={{ app_version }}"></script>
     <script src="{{ url_for('static', path='/js/modal_back.js') }}?v={{ app_version }}"></script>
     <script src="{{ url_for('static', path='/js/visual_viewport_lock.js') }}?v={{ app_version }}"></script>
 

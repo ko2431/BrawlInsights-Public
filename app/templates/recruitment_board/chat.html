@@ -211,11 +211,11 @@
                     {% set chat_back_fallback = url_for('team_recruitment_board', lang=lang) %}
                 {% endif %}
                 <div class="back-button__container" data-back-fallback="{{ chat_back_fallback }}">
-                    <div class="back-button">＜ {% if lang == "ja" %}戻る{% else %}Back{% endif %}</div>
+                    <div class="back-button" role="button" tabindex="0">{{ back_button_inner() }}</div>
                 </div>
                 {% endif %}
                 <div class="menu-button__container">
-                    <button type="button" class="menu-button" id="chat-menu-button">{% if lang == "ja" %}メニュー{% else %}Menu{% endif %}</button>
+                    <button type="button" class="menu-button" id="chat-menu-button"><svg class="menu-button__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg><span>{% if lang == "ja" %}メニュー{% else %}Menu{% endif %}</span></button>
                 </div>
             </div>
         </div>
