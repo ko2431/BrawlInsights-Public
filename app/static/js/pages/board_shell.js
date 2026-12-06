@@ -340,7 +340,7 @@
         snapping = true;
         keys.forEach((k) => rows[k].classList.add('is-snapping'));
         applyTops();
-        const until = performance.now() + 280;
+        const until = performance.now() + 460;
         const tick = () => {
             update();
             if (snapping && performance.now() < until) requestAnimationFrame(tick);
@@ -555,8 +555,8 @@
         if (navigator.vibrate) navigator.vibrate(10);
         const started = performance.now();
         refresh({ scroll: false }).finally(() => {
-            // すぐ終わっても、印が一瞬で消えないようにする
-            const wait = Math.max(0, 450 - (performance.now() - started));
+            // すぐ終わっても、印が一瞬で消えないようにする（くるくるを少し見せてから戻す）
+            const wait = Math.max(0, 800 - (performance.now() - started));
             setTimeout(() => {
                 ptr.classList.remove('is-refreshing');
                 setPull(0);
