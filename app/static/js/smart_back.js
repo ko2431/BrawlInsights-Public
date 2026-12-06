@@ -8,6 +8,9 @@
  *
  * ナビゲーションバー: 履歴の中の位置（history.state.biNav.i）と、進める先の最後（sessionStorage）で、押せるかを決める。
  *
+ * 戻り先の名前のある戻るボタン（a[data-back-link]。components/back_link.html）: 直前のページが戻り先と同じページ（パスが同じ）なら、
+ * 開き直さずに history.back() で戻る（スクロールの位置・開いていたタブなどが残る）。それ以外はリンクのとおりに開く。
+ *
  * <head> で読む（ページのスクリプトより先に pushState・replaceState を包むため）。document.body は関数の中でだけ見る。
  */
 (function () {
@@ -80,7 +83,7 @@
         const fresh = last && typeof last.t === 'number' && Date.now() - last.t < LAST_TTL_MS;
         const index = fresh && typeof last.i === 'number' ? last.i + 1 : 0;
         const extra = { biNav: { i: index } };
-        if (fresh) extra.biBack = { tab: last.tab || '' };
+        if (fresh) extra.biBack = { tab: last.tab || '', url: last.url || '' };
         nativeReplace(Object.assign({}, history.state, extra), '');
         storageSet(MAX_KEY, index);
     }
@@ -234,6 +237,26 @@
         return { canBack: nav.i > 0, canForward: typeof max === 'number' && nav.i < max };
     }
 
+    // 戻り先の名前のある戻るボタン: 直前のページが戻り先と同じなら履歴で戻る
+    function onBackLinkClick(event) {
+        const link = event.target.closest('a[data-back-link]');
+        if (!link || event.defaultPrevented) return;
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        const { back, nav } = currentEntry();
+        if (!back || back.sameDoc || !back.url || !(nav && nav.i > 0)) return;
+        let target;
+        let previous;
+        try {
+            target = new URL(link.href, window.location.href);
+            previous = new URL(back.url, window.location.href);
+        } catch (e) {
+            return;
+        }
+        if (target.origin !== previous.origin || target.pathname !== previous.pathname) return;
+        event.preventDefault();
+        history.back();
+    }
+
     function onBackButtonClick(event) {
         const button = event.target.closest('.back-button');
         if (!button) return;
@@ -251,6 +274,7 @@
     }
 
     document.addEventListener('click', onBackButtonClick, true);
+    document.addEventListener('click', onBackLinkClick);
     document.addEventListener('keydown', onBackButtonKeydown, true);
 
     window.BrawlInsightsSmartBack = {

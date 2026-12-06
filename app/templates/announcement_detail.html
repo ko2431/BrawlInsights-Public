@@ -1,5 +1,6 @@
 {# /app/templates/announcement_detail.html #}
 {% extends "base.html" %}
+{% from "components/back_link.html" import back_link_inner %}
 
 {% block title %}{% if state == "ok" %}{{ item.title_text }} - {% endif %}{% if lang == "ja" %}お知らせ{% else %}News{% endif %} - Brawl Insights{% endblock %}
 {% block og_description %}{% if state == "ok" and item.description %}{{ item.description }}{% elif lang == "ja" %}このサイトのお知らせを掲載しています。{% else %}This page contains news about this site.{% endif %}{% endblock %}
@@ -13,8 +14,8 @@
 {% block content %}
 {% set ja = lang == "ja" %}
 <div class="announcements-page__container ann-detail">
-    {# アプリ版の汎用の戻るボタンは、すぐ下の一覧へのリンクと重なるので上には出さない（下には出す） #}
-    <a class="ann-detail__list-link" href="{{ url_for('announcements', lang=lang) }}">{% if ja %}お知らせ一覧{% else %}All news{% endif %}</a>
+    {# アプリ版の汎用の戻るボタンは出さず、上と下（アプリ版だけ）に「お知らせ一覧」を置く #}
+    <a class="back-link ann-detail__list-link" href="{{ url_for('announcements', lang=lang) }}" data-back-link data-back-link-top>{{ back_link_inner('お知らせ一覧' if ja else 'All news') }}</a>
 
     {% if admin_preview %}
     {% set preview_state = "削除済み" if admin_preview.deleted_at else ("下書き" if admin_preview.status == "draft" else "予約") %}
@@ -68,7 +69,7 @@
          x-data="{ showManualBackButton: localStorage.getItem('brawlInsightsShowNavBar') !== 'true' }"
          x-show="showManualBackButton"
          style="display: none;" {# FOUC(ちらつき)防止 #}>
-        <div class="back-button" role="button" tabindex="0">{{ back_button_inner() }}</div>
+        <a class="back-link" href="{{ url_for('announcements', lang=lang) }}" data-back-link>{{ back_link_inner('お知らせ一覧' if ja else 'All news') }}</a>
     </div>
     {% endif %}
 </div>

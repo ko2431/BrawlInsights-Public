@@ -1015,12 +1015,84 @@
     font-size: 15px;
 }
 
+/* 戻り先の名前のある戻るボタン（components/back_link.html。大会開催ツール・お知らせなど、Web 版にも出す）。.back-button と同じガラス */
+.back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 1px;
+    max-width: 100%;
+    height: 34px;
+    padding: 0 14px 0 7px;
+    border-radius: 999px;
+    background: var(--glass-btn-bg);
+    -webkit-backdrop-filter: saturate(1.8) blur(12px);
+    backdrop-filter: saturate(1.8) blur(12px);
+    box-shadow: var(--glass-btn-shadow);
+    color: var(--glass-btn-ink);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    vertical-align: middle;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.14s cubic-bezier(0.3, 0.7, 0.4, 1), background-color 0.2s;
+}
+.back-link:active {
+    transform: scale(0.95);
+    background: var(--glass-btn-bg-press);
+}
+@media (hover: hover) {
+    .back-link:hover {
+        background: var(--glass-btn-bg-press);
+        color: var(--glass-btn-ink);
+        text-decoration: none;
+    }
+}
+.back-link:focus-visible {
+    outline: 2px solid #0a7aff;
+    outline-offset: 2px;
+}
+.back-link__chev {
+    width: 20px;
+    height: 20px;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.back-link__label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+/* 管理画面の上の帯の中など、小さめ */
+.back-link--sm {
+    height: 28px;
+    padding: 0 11px 0 5px;
+    font-size: 13px;
+}
+.back-link--sm .back-link__chev {
+    width: 17px;
+    height: 17px;
+}
+
 /* ナビゲーションバー（アカウントタブの設定でオンにしたときの ＜ ＞。base.html）。1つのカプセルを区切り線で分ける */
 .navigation-controls {
     display: flex;
     width: 90%;
     max-width: 1194px;
     margin: 12px auto 0;
+}
+/* ページの上の戻り先のボタン（data-back-link-top）を、バーの右に並べる（base.html が移す） */
+.navigation-controls {
+    align-items: center;
+}
+.navigation-controls > .back-link {
+    min-width: 0;
+    margin: 0 0 0 8px;
 }
 .navigation-controls__back,
 .navigation-controls__forward {

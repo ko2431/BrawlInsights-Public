@@ -968,6 +968,12 @@
                 return;
             }
         
+            // ページの上の戻り先のボタン（components/back_link.html の data-back-link-top）は、バーの右に並べる
+            if (localStorage.getItem('brawlInsightsShowNavBar') === 'true') {
+                const topBackLink = document.querySelector('[data-back-link-top]');
+                if (topBackLink) navControls.appendChild(topBackLink);
+            }
+
             /**
             * 戻れるか・進めるかで、ボタンの押せる状態を更新する（位置は smart_back.js が履歴ごとに持つ）
             */

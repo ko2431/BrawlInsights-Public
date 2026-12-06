@@ -22,22 +22,7 @@
 
 /* --- 共通の小さい部品 --- */
 .aa-back {
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
-    color: var(--color-666);
-    font-size: 13px;
-    font-weight: bold;
-    text-decoration: none;
-    white-space: nowrap;
-}
-.aa-back::before {
-    content: "‹";
-    font-size: 18px;
-    line-height: 1;
-}
-.aa-back:hover {
-    color: var(--color-222);
+    flex: none;
 }
 .aa-icon-button {
     display: inline-flex;

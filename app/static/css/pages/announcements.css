@@ -149,22 +149,7 @@
 
 /* --- 個別ページ --- */
 .ann-detail__list-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    margin-bottom: 8px;
-    color: var(--color-666);
-    font-size: 14px;
-    font-weight: bold;
-    text-decoration: none;
-}
-.ann-detail__list-link::before {
-    content: "‹";
-    font-size: 18px;
-    line-height: 1;
-}
-.ann-detail__list-link:hover {
-    color: var(--color-333);
+    margin: 2px 0 10px;
 }
 .ann-detail__admin-note {
     display: flex;
