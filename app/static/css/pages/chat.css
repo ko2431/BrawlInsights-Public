@@ -383,36 +383,155 @@ body.has-top-banner .chat-featured-spacer {
     font-size: 12.5px;
 }
 
-.post-comment__container {
-    background-color: var(--color-eee);
-    border-radius: 14px;
-    padding: 10px;
-    margin-bottom: 5px;
+/* 投稿の箱（B-119 段階3）。アイコン・名前・n分前・右上のいいね／募集の終了・再開の1行と、本文（4行まで。続きを読む） */
+.chat-head {
     flex-shrink: 0;
     min-width: 0;
+    margin-bottom: 5px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background-color: var(--color-eee);
 }
-.post-comment {
-    font-size: 13.5px;
+.chat-head__top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    min-height: 30px;
+}
+/* アイコンを押すと、その人のメニュー（メッセージのアイコンと同じ。.post-comment__host-name を chat.html が拾う） */
+.chat-head__iconbtn {
+    display: inline-flex;
+    flex: none;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform .2s cubic-bezier(.22, .61, .36, 1);
+}
+span.chat-head__iconbtn { cursor: default; }
+button.chat-head__iconbtn:active { transform: scale(.92); }
+.chat-head__icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #ddd;
+    object-fit: cover;
+}
+.chat-head__name {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--color-111, #111);
+    font-size: 14px;
+    font-weight: 800;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.chat-head__time {
+    flex: none;
+    color: var(--color-888);
+    font-size: 12px;
+    white-space: nowrap;
+}
+.chat-head__act {
+    display: inline-flex;
+    flex: none;
+    margin-left: auto;
+}
+.chat-head__body {
+    margin: 6px 0 0;
+    color: var(--color-222);
+    font-size: 14px;
+    line-height: 1.5;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     word-break: break-word;
-    color: var(--color-222);
 }
-.post-comment__host-name {
-    text-decoration: underline;
-    cursor: pointer;
-    background: none;
-    border: none;
+.chat-head__body.is-clamp {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+}
+.chat-head__body--empty {
+    color: var(--color-888);
+    font-size: 13px;
+}
+.chat-head__more {
+    margin-top: 2px;
     padding: 0;
+    border: 0;
+    background: none;
+    color: #1f7ae0;
     font: inherit;
-    color: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
 }
-.post-comment__profile-link {
-    text-decoration: underline;
-    font-weight: normal;
-    color: inherit;
+.dark .chat-head__more { color: #4a9df0; }
+.chat-head__more[hidden] { display: none; }
+/* なんでもの大会ページ・外部リンク（掲示板のカードと同じ色のボタン。boards.css） */
+.chat-head__links {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
 }
-
+.chat-head__links > a {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    text-decoration: none;
+}
+.chat-head__links .post-card__link-button {
+    flex: 1;
+    min-width: 0;
+    height: 34px;
+    border-radius: 9px;
+    font-size: 14px;
+    transition: background-color .2s ease, border-color .2s ease, transform .22s cubic-bezier(.22, .61, .36, 1);
+}
+.chat-head__links .post-card__link-button:active { transform: scale(.97); }
+/* テーマ掲示板: 投稿者はいないので、説明文の右上にいいねだけ */
+.chat-head--theme .chat-head__act {
+    float: right;
+    margin: -2px -2px 4px 10px;
+}
+.chat-head__body--theme {
+    margin-top: 0;
+    color: var(--color-333, #333);
+    font-size: 13.5px;
+}
+/* 右上のいいね・募集の終了と再開（色は掲示板のカードと同じ。形だけ丸く、弾まない） */
+.chat-head__pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    height: 28px;
+    padding: 0 11px 0 8px;
+    border-radius: 999px;
+    font-size: 13.5px;
+    line-height: 1;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color .2s ease, border-color .2s ease, color .2s ease, transform .2s cubic-bezier(.22, .61, .36, 1);
+}
+.chat-head__pill:active { transform: scale(.94); }
+.chat-head__pill img {
+    width: 17px;
+    height: 17px;
+    object-fit: contain;
+}
+.chat-head__pill.post-card__close-button,
+.chat-head__pill.post-card__reopen-button {
+    padding: 0 12px;
+    font-size: 12.5px;
+}
+.chat-head__pill .post-card__good-button-count { font-variant-numeric: tabular-nums; }
+/* 数字の入れ替わりは掲示板の一覧のカードと同じ速さ（board_shell.css の .board-page__container .bi-react-count） */
+.chat-head .bi-react-count .bi-react-count__in,
+.chat-head .bi-react-count .bi-react-count__out { animation-duration: .42s; }
 .older-messages-loader {
     display: flex;
     justify-content: center;

@@ -318,57 +318,7 @@ html { overflow-x: hidden; }
 .post-card__good-button-count,
 .post-card__chat-count { font-variant-numeric: tabular-nums; }
 
-/* 「大会ページ」（チャットではなく大会のページへ移る）: 金色・大会のアイコン・右に矢印 */
-.post-card__link-button.board-tour {
-    gap: 5px;
-    background: linear-gradient(135deg, #ffd84d, #f6b400);
-    color: #3b2a00;
-    border-color: #d39a00;
-}
-.post-card__link-button.board-tour:hover { background: linear-gradient(135deg, #ffd23a, #eaa900); }
-.dark .post-card__link-button.board-tour { background: linear-gradient(135deg, #e6bc2e, #d39a00); color: #241a00; border-color: #a87b00; }
-.board-tour::before {
-    content: "";
-    flex: none;
-    width: 19px;
-    height: 19px;
-    margin: -2px -1px;
-    background: url("/static/images/mode_icons/challenge.png") center / contain no-repeat;
-}
-.board-tour::after,
-.board-brand::after {
-    content: "";
-    flex: none;
-    width: 6px;
-    height: 6px;
-    margin: 0 1px;
-    border-top: 2px solid currentColor;
-    border-right: 2px solid currentColor;
-    transform: rotate(45deg);
-    opacity: .85;
-}
-
-/* なんでもの外部リンク: カテゴリーのアイコン＋サービス名（ブロスタ情報は「リンクを開く」）。サービスの色で塗る */
-.post-card__link-button.board-brand { gap: 6px; }
-.board-brand__icon { display: block; flex: none; width: 16px; height: 16px; background: currentColor; }
-.board-brand__name { overflow: hidden; text-overflow: ellipsis; }
-/* 単色のロゴ（Discord・X・TikTok の音符）は形で切り抜いて文字の色で塗る */
-.board-brand--discord .board-brand__icon { width: 18px; -webkit-mask: url("/static/images/ui/discord.svg") center / contain no-repeat; mask: url("/static/images/ui/discord.svg") center / contain no-repeat; }
-.board-brand--x .board-brand__icon { width: 14px; height: 14px; -webkit-mask: url("/static/images/ui/x.png") center / contain no-repeat; mask: url("/static/images/ui/x.png") center / contain no-repeat; }
-.board-brand--tiktok .board-brand__icon { -webkit-mask: url("/static/images/ui/tiktok_white.png") 50% 14% / 190% auto no-repeat; mask: url("/static/images/ui/tiktok_white.png") 50% 14% / 190% auto no-repeat; }
-/* 赤い地では赤いロゴが消えるので、白い角丸に赤い三角（YouTube の白いロゴと同じ形） */
-.board-brand--youtube .board-brand__icon { width: 19px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 20'%3E%3Crect width='28' height='20' rx='5.5' fill='%23fff'/%3E%3Cpath d='M11.2 5.6v8.8l7.6-4.4z' fill='%23ff0033'/%3E%3C/svg%3E") center / contain no-repeat; }
-/* スタードロップは絵の周りに余白があり小さく見えるので、ほかより大きくする */
-.board-brand--info .board-brand__icon { width: 20px; height: 20px; margin: -2px -1px; background: url("/static/images/ui/starrdrop.png") center / contain no-repeat; }
-.post-card__link-button.board-brand--discord { background: #5865f2; color: #fff; border-color: rgba(255, 255, 255, .55); }
-.post-card__link-button.board-brand--discord:hover { background: #4f5bea; }
-.post-card__link-button.board-brand--x { background: #000; color: #fff; border-color: rgba(255, 255, 255, .3); }
-.post-card__link-button.board-brand--youtube { background: #ff0033; color: #fff; border-color: #d4002a; }
-.post-card__link-button.board-brand--youtube:hover { background: #f0002f; }
-.post-card__link-button.board-brand--tiktok { background: #111; color: #fff; border-color: #000; }
-.post-card__link-button.board-brand--info { background: linear-gradient(135deg, #ffb24d, #ff8a1f); color: #3a1d00; border-color: #e07400; }
-.dark .post-card__link-button.board-brand--x,
-.dark .post-card__link-button.board-brand--tiktok { border-color: rgba(255, 255, 255, .35); }
+/* 「大会ページ」・なんでもの外部リンクのボタンの色は boards.css（チャットの上の箱でも使う） */
 
 /* 「チャットに参加」は白いボタン（チームの、外部リンクが開く黒い「参加」と見分けやすくする） */
 .post-card__link-button.board-chatjoin {

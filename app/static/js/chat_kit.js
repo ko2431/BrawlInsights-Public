@@ -29,6 +29,29 @@
         const md = `${d.getMonth() + 1}/${d.getDate()}`;
         return d.getFullYear() === now.getFullYear() ? `${md} ${time}` : `${d.getFullYear()}/${md} ${time}`;
     }
+    // 投稿がどれくらい前か（掲示板のカードの「n分前」と同じ書き方。general_board.js の formatPostAgoText）
+    function agoText(value, lang) {
+        const d = value instanceof Date ? value : parseTime(value);
+        if (!d) return '';
+        const seconds = Math.floor((Date.now() - d.getTime()) / 1000);
+        const days = Math.floor(seconds / 86400);
+        const hours = Math.floor(seconds / 3600);
+        const minutes = Math.floor(seconds / 60);
+        if (lang === 'ja') {
+            if (days >= 10) return `${days}日前`;
+            if (days) return `${days}日 ${hours - days * 24}時間前`;
+            if (hours >= 10) return `${hours}時間前`;
+            if (hours) return `${hours}時間 ${minutes - hours * 60}分前`;
+            if (minutes) return `${minutes}分前`;
+            return 'たった今';
+        }
+        if (days >= 10) return `${days}d ago`;
+        if (days) return `${days}d ${hours - days * 24}h ago`;
+        if (hours >= 10) return `${hours}h ago`;
+        if (hours) return `${hours}h ${minutes - hours * 60}m ago`;
+        if (minutes) return `${minutes}m ago`;
+        return 'Just Now';
+    }
     // サーバーが書いた時刻（<time data-chat-time="...">）を、端末の時刻で書き直す
     function localizeTimes(root, lang) {
         (root || document).querySelectorAll('time[data-chat-time]').forEach((el) => {
@@ -237,5 +260,5 @@
         return { add, check, clear, get count() { return unread.length; } };
     }
 
-    window.BIChatKit = { formatTime, localizeTimes, parseTime, icons: ICONS, iconHtml, prepareMenu, popMenu, isRetap, newPill };
+    window.BIChatKit = { formatTime, agoText, localizeTimes, parseTime, icons: ICONS, iconHtml, prepareMenu, popMenu, isRetap, newPill };
 })();

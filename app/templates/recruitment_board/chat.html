@@ -247,14 +247,90 @@
                 <p>{% if lang == "ja" %}ユーザーのアイコンをタップすると、その人の<b>メインアカウント</b>のプロフィールを見ることができます。<br>ここでブロスタの招待リンクなどを共有することも可能です。{% else %}When you tap a user's icon, you can view that person's <b>main account</b> profile. You can also share the invitation link here.{% endif %}</p>
             {% endif %}
         </div>
-        {# まず、Postのコメントを表示 #}
-        <div class="post-comment__container">
-            {% if is_theme_post and theme_map %}
-                <p class="post-comment">{% if lang == "ja" %}このマップについて、自由に発言や質問ができます！マップに関係ない発言やスパム、ミッション達成目的の無意味な発言は禁止されています。そのような発言は利用制限の対象となることがあります。{% else %}Feel free to comment or ask questions about this map! Comments unrelated to the map, spam, and meaningless posts for mission completion are prohibited. Such posts may result in usage restrictions.{% endif %}</p>
-            {% elif is_theme_post %}
-                <p class="post-comment">{% if lang == "ja" %}このキャラクターについて、自由に発言や質問ができます！キャラクターに関係ない発言やスパム、ミッション達成目的の無意味な発言は禁止されています。そのような発言は利用制限の対象となることがあります。{% else %}Feel free to comment or ask questions about this brawler! Comments unrelated to the brawler, spam, and meaningless posts for mission completion are prohibited. Such posts may result in usage restrictions.{% endif %}</p>
+        {# 投稿の箱（B-119 段階3）。アイコン（押すとその人のメニュー）・名前・n分前・右上のいいね／募集の終了・再開・本文。
+           なんでもの大会ページ・外部リンクのボタンは本文の下。状態は開いたときのもの（自分の操作では変わる。chat_head の script） #}
+        {% set default_icon = url_for('static', path='/images/player_icon/0.png') %}
+        {% macro head_like_button() -%}
+            {%- if head_like -%}
+            <button type="button" class="button post-card__good-button chat-head__pill{% if head_like.mine %} active{% endif %}{% if not current_user %} disabled{% endif %}" data-chat-head-like data-post-id="{{ post.id }}" aria-pressed="{{ 'true' if head_like.mine else 'false' }}" aria-label="{% if lang == 'ja' %}いいね{% else %}Like{% endif %}">
+                <img src="{{ url_for('static', path='/images/ui/thumbs_up.png') }}" alt="" class="post-card__good-button-icon">
+                <span class="post-card__good-button-count">{{ head_like.count }}</span>
+            </button>
+            {%- endif -%}
+        {%- endmacro %}
+        <div class="chat-head{% if is_theme_post %} chat-head--theme{% endif %}">
+            {% if is_theme_post %}
+                {% if head_like %}<div class="chat-head__act">{{ head_like_button() }}</div>{% endif %}
+                <p class="chat-head__body chat-head__body--theme">{% if theme_map %}{% if lang == "ja" %}このマップについて、自由に発言や質問ができます！マップに関係ない発言やスパム、ミッション達成目的の無意味な発言は禁止されています。そのような発言は利用制限の対象となることがあります。{% else %}Feel free to comment or ask questions about this map! Comments unrelated to the map, spam, and meaningless posts for mission completion are prohibited. Such posts may result in usage restrictions.{% endif %}{% else %}{% if lang == "ja" %}このキャラクターについて、自由に発言や質問ができます！キャラクターに関係ない発言やスパム、ミッション達成目的の無意味な発言は禁止されています。そのような発言は利用制限の対象となることがあります。{% else %}Feel free to comment or ask questions about this brawler! Comments unrelated to the brawler, spam, and meaningless posts for mission completion are prohibited. Such posts may result in usage restrictions.{% endif %}{% endif %}</p>
             {% else %}
-                <p class="post-comment"><b>{% if lang == "ja" %}投稿者{% else %}Poster{% endif %}:</b> {% if post.host_id %}<button type="button" class="post-comment__host-name" data-user-id="{{ post.host_id }}" data-user-name="{{ post.host_user_name or '' }}" data-main-account-tag="{{ host_main_account_tag or '' }}" data-main-account-name="{{ host_main_account_name or '' }}">{{ post.host_user_name or ('ゲスト' if lang == 'ja' else 'Guest') }}</button>{% else %}{{ post.host_user_name or ('ゲスト' if lang == 'ja' else 'Guest') }}{% endif %}{%- if post.comment -%}<br><b>{% if lang == "ja" %}コメント{% else %}Comment{% endif %}:</b> {{ post.comment|censor }}{%- else -%}<br><span style="color: #888;"><i>({% if lang == "ja" %}コメントはありません{% else %}No comment{% endif %})</i></span>{%- endif -%}{%- if post.type in ['team', 'friend', 'general'] and post.hostplayer -%}<br><b>{% if lang == "ja" %}投稿者のプロフィール{% else %}Profile{% endif %}: </b> <a href="{{ url_for('get_player_profile', lang=lang, tag=post.hostplayer.tag[1:]) }}" class="post-comment__profile-link">{{ post.hostplayer.name }} ({{ post.hostplayer.tag }})</a>{%- elif post.type == 'club' and host_main_account_tag and host_main_account_name -%}<br><b>{% if lang == "ja" %}投稿者のプロフィール{% else %}Profile{% endif %}: </b> <a href="{{ url_for('get_player_profile', lang=lang, tag=host_main_account_tag[1:]) }}" class="post-comment__profile-link">{{ host_main_account_name }} ({{ host_main_account_tag }})</a>{%- endif -%}{%- if general_tournament -%}<br><b>{% if lang == "ja" %}大会{% else %}Tournament{% endif %}: </b> <a href="{{ url_for('tournament_detail', lang=lang, public_id=general_tournament.public_id) }}" class="post-comment__profile-link">{{ general_tournament.title }}</a>{%- endif -%}</p>
+                {% set host_name = post.host_user_name or ('ゲスト' if lang == 'ja' else 'Guest') %}
+                <div class="chat-head__top">
+                    {% if post.host_id %}
+                    <button type="button" class="chat-head__iconbtn post-comment__host-name" data-user-id="{{ post.host_id }}" data-user-name="{{ post.host_user_name or '' }}" data-main-account-tag="{{ host_main_account_tag or '' }}" data-main-account-name="{{ host_main_account_name or '' }}" aria-label="{% if lang == 'ja' %}{{ host_name }}のメニュー{% else %}{{ host_name }} menu{% endif %}">
+                        <img class="chat-head__icon" src="{{ post.host_user_icon_path or default_icon }}" alt="" onerror="this.onerror=null;this.src='{{ default_icon }}';">
+                    </button>
+                    {% else %}
+                    <span class="chat-head__iconbtn"><img class="chat-head__icon" src="{{ default_icon }}" alt=""></span>
+                    {% endif %}
+                    <span class="chat-head__name">{{ host_name }}</span>
+                    {% if head_time %}<span class="chat-head__time">· <span data-chat-ago="{{ head_time }}">{{ post.ago_ja if lang == "ja" else post.ago_en }}</span></span>{% endif %}
+                    {% if head_like %}
+                    <span class="chat-head__act">{{ head_like_button() }}</span>
+                    {% elif head_recruit %}
+                    <span class="chat-head__act">
+                        <button type="button" class="button chat-head__pill {{ 'post-card__reopen-button' if head_recruit.closed else 'post-card__close-button' }}" data-chat-head-recruit data-post-id="{{ post.id }}" data-closed="{{ '1' if head_recruit.closed else '0' }}" data-created-at="{{ head_recruit.created_at }}" data-close-cooldown-seconds="{{ head_recruit.cooldown }}">{% if head_recruit.closed %}{% if lang == "ja" %}募集再開{% else %}Reopen{% endif %}{% else %}{% if lang == "ja" %}募集終了{% else %}Close{% endif %}{% endif %}</button>
+                    </span>
+                    {% endif %}
+                </div>
+                {% if post.comment %}
+                <p class="chat-head__body is-clamp">{{ post.comment|censor }}</p>
+                <button type="button" class="chat-head__more" hidden>{% if lang == "ja" %}続きを読む{% else %}Read more{% endif %}</button>
+                {% else %}
+                <p class="chat-head__body chat-head__body--empty">{% if lang == "ja" %}（コメントはありません）{% else %}(No comment){% endif %}</p>
+                {% endif %}
+                {% if general_tournament or head_link or head_join %}
+                <div class="chat-head__links">
+                    {% if general_tournament %}
+                    {# 大会ページ（内部リンクなので同じタブで開く。掲示板のカードと同じ金色のボタン） #}
+                    <a href="{{ url_for('tournament_detail', lang=lang, public_id=general_tournament.public_id) }}" title="{{ general_tournament.title }}">
+                        <span class="button button--primary post-card__link-button board-tour">{% if lang == "ja" %}大会ページ{% else %}Tournament{% endif %}</span>
+                    </a>
+                    {% elif head_link and head_link.permitted %}
+                    <a href="{{ head_link.url }}" target="_blank" rel="noopener noreferrer">
+                        <span class="button button--primary post-card__link-button board-brand board-brand--{{ 'info' if post.category == 'brawl_info' else post.category }}">
+                            <i class="board-brand__icon" aria-hidden="true"></i>
+                            <span class="board-brand__name">{% if post.category == 'brawl_info' %}{% if lang == "ja" %}リンクを開く{% else %}Open Link{% endif %}{% else %}{{ {'x': 'X', 'discord': 'Discord', 'youtube': 'YouTube', 'tiktok': 'TikTok'}[post.category] }}{% endif %}</span>
+                        </span>
+                    </a>
+                    {% elif head_link %}
+                    <button type="button" class="button button--primary post-card__link-button disabled" data-chat-head-alert="{% if current_user %}{% if lang == 'ja' %}あなたのメインアカウントの情報が条件を満たしていないため、このリンクを開けません。
+なお、メインアカウントを変更したい場合はアカウントタブから行えます。{% else %}You cannot open this link because your main account does not meet the conditions.
+If you want to change your main account, you can do so from the Account tab.{% endif %}{% else %}{% if lang == 'ja' %}条件付きの投稿のリンクを開くには、条件判定のためアカウントタブよりログインしてください。
+アカウント作成にメールアドレス等は不要です。{% else %}To open links on posts with conditions, please log in from the Account tab.
+No email address is required to create an account.{% endif %}{% endif %}">{% if current_user %}{% if lang == "ja" %}条件未達成{% else %}Conditions Not Met{% endif %}{% else %}{% if lang == "ja" %}ログインして条件判定{% else %}Log In to Apply{% endif %}{% endif %}</button>
+                    {% elif head_join %}
+                    {# チーム（今すぐ募集）・フレンド・クラブの参加（カードの「参加」「フレンド申請」と同じ。押せないときはグレーにして理由を出す） #}
+                    {% set join_label = ('フレンド申請' if post.type == 'friend' else '参加') if lang == 'ja' else ('Request' if post.type == 'friend' else 'Join') %}
+                    {% if head_join.closed %}
+                    <button type="button" class="button button--primary post-card__link-button disabled" data-chat-head-alert="{% if lang == 'ja' %}この募集は終了しました。{% else %}This recruitment has ended.{% endif %}">{% if lang == "ja" %}募集は終了しました{% else %}Ended{% endif %}</button>
+                    {% elif head_join.permitted %}
+                    <a href="{{ head_join.url }}"{% if post.type != 'team' and platform != 'web' %} target="_blank"{% endif %}>
+                        <span class="button button--primary post-card__link-button">{{ join_label }}</span>
+                    </a>
+                    {% elif current_user and head_join.main_account_name %}
+                    {% set what_ja = {'team': '参加できません', 'friend': 'フレンド申請できません', 'club': 'このクラブには参加できません'}[post.type] %}
+                    {% set what_en = {'team': 'You cannot join the team', 'friend': 'You cannot send a friend request', 'club': 'You cannot join the club'}[post.type] %}
+                    <button type="button" class="button button--primary post-card__link-button disabled" data-chat-head-alert="{% if lang == 'ja' %}あなたのメインアカウント(&quot;{{ head_join.main_account_name }}&quot;)の情報が条件を満たしていないため、{{ what_ja }}。
+なお、メインアカウントを変更したい場合はアカウントタブから行えます。{% else %}{{ what_en }} because your main account (&quot;{{ head_join.main_account_name }}&quot;) does not meet the conditions.
+If you want to change your main account, you can do so from the Account tab.{% endif %}">{% if lang == "ja" %}条件を満たしていません{% else %}Conditions Not Met{% endif %}</button>
+                    {% else %}
+                    <button type="button" class="button button--primary post-card__link-button disabled" data-chat-head-alert="{% if lang == 'ja' %}{{ '条件付きのクラブ募集に参加するには' if post.type == 'club' else ('条件付きの募集に申請するには' if post.type == 'friend' else '条件付きの募集に参加するには') }}、条件判定のためアカウントタブよりログインしてください。
+アカウント作成にメールアドレス等は不要です。{% else %}To apply for posts with conditions, please log in from the Account tab to verify the conditions.
+No email address is required to create an account.{% endif %}">{% if lang == "ja" %}ログインして条件判定{% else %}Log In to Apply{% endif %}</button>
+                    {% endif %}
+                    {% endif %}
+                </div>
+                {% endif %}
             {% endif %}
         </div>
         <div id="older-messages-loader" class="older-messages-loader" hidden aria-hidden="true">
@@ -2808,6 +2884,127 @@
                 maybeLoadOlderMessages();
                 maybeLoadNewerMessages();
             });
+
+            // --- 投稿の箱（B-119 段階3）: いいね・募集の終了と再開・続きを読む・n分前 ---
+            // 状態は開いたときのもの（リアルタイムでは更新しない）。自分で押したときだけ変わる
+            const chatHead = document.querySelector('.chat-head');
+            if (chatHead) {
+                const headBody = chatHead.querySelector('.chat-head__body.is-clamp');
+                const headMore = chatHead.querySelector('.chat-head__more');
+                // 4行に入りきらないコメントだけ「続きを読む」を出す
+                if (headBody && headMore && headBody.scrollHeight > headBody.clientHeight + 2) {
+                    headMore.hidden = false;
+                    headMore.addEventListener('click', () => {
+                        headBody.classList.remove('is-clamp');
+                        headMore.remove();
+                    });
+                }
+                // n分前（掲示板のカードと同じ書き方。1分ごとに書き直す）
+                const headAgo = chatHead.querySelector('[data-chat-ago]');
+                if (headAgo) {
+                    const updateAgo = () => {
+                        const text = BIChatKit.agoText(headAgo.dataset.chatAgo, lang);
+                        if (text && headAgo.textContent !== text) headAgo.textContent = text;
+                    };
+                    updateAgo();
+                    setInterval(updateAgo, 60000);
+                }
+                // いいね（掲示板のカードと同じ /boards/posts/{id}/good。押した瞬間に変え、失敗したら戻す）
+                const likeButton = chatHead.querySelector('[data-chat-head-like]');
+                if (likeButton) {
+                    const likeCount = likeButton.querySelector('.post-card__good-button-count');
+                    const setLike = (active, count) => {
+                        likeButton.classList.toggle('active', active);
+                        likeButton.setAttribute('aria-pressed', active ? 'true' : 'false');
+                        BIReactions.setCount(likeCount, Math.max(0, count));
+                    };
+                    let likeBusy = false;
+                    likeButton.addEventListener('click', async () => {
+                        if (!currentUserId) {
+                            alert(lang === 'ja'
+                                ? 'この機能を利用するにはログインが必要です。アカウントタブより、メールアドレス不要でログインできます。'
+                                : 'You need to log in to use this feature. You can log in from the Account tab without an email address.');
+                            return;
+                        }
+                        if (likeBusy) return;
+                        likeBusy = true;
+                        const wasActive = likeButton.classList.contains('active');
+                        const before = Number(likeCount.dataset.count ?? likeCount.textContent) || 0;
+                        setLike(!wasActive, before + (wasActive ? -1 : 1));
+                        try {
+                            const response = await fetch(`/${lang}/boards/posts/${likeButton.dataset.postId}/good`, { method: 'POST' });
+                            if (!response.ok) throw new Error(`good ${response.status}`);
+                            const data = await response.json();
+                            setLike(Boolean(data.is_up_voted_by_current_user), Number(data.up_vote_count) || 0);
+                        } catch (error) {
+                            console.error('Failed to toggle like:', error);
+                            setLike(wasActive, before);
+                        } finally {
+                            likeBusy = false;
+                        }
+                    });
+                }
+                // 募集の終了・再開（チーム募集の自分の投稿。確認・投稿直後の待ち時間は掲示板のカードと同じ）
+                const recruitButton = chatHead.querySelector('[data-chat-head-recruit]');
+                if (recruitButton) {
+                    const closeWaitSeconds = () => {
+                        const created = BIChatKit.parseTime(recruitButton.dataset.createdAt);
+                        if (!created) return 0;
+                        const cooldown = parseInt(recruitButton.dataset.closeCooldownSeconds || '120', 10);
+                        return Math.max(0, Math.ceil(cooldown - (Date.now() - created.getTime()) / 1000));
+                    };
+                    const renderRecruit = () => {
+                        const closed = recruitButton.dataset.closed === '1';
+                        recruitButton.classList.toggle('post-card__reopen-button', closed);
+                        recruitButton.classList.toggle('post-card__close-button', !closed);
+                        recruitButton.textContent = closed
+                            ? (lang === 'ja' ? '募集再開' : 'Reopen')
+                            : (lang === 'ja' ? '募集終了' : 'Close');
+                        const wait = closed ? 0 : closeWaitSeconds();
+                        recruitButton.classList.toggle('disabled', wait > 0);
+                        if (wait > 0) setTimeout(renderRecruit, wait * 1000);
+                    };
+                    renderRecruit();
+                    let recruitBusy = false;
+                    recruitButton.addEventListener('click', async () => {
+                        if (recruitBusy) return;
+                        const closed = recruitButton.dataset.closed === '1';
+                        if (!closed && closeWaitSeconds() > 0) {
+                            alert(lang === 'ja'
+                                ? '投稿直後は募集を終了できません。しばらくお待ちください。'
+                                : "You can't close a post right after posting. Please wait.");
+                            return;
+                        }
+                        if (!confirm(closed
+                            ? (lang === 'ja' ? 'この募集を再開しますか？' : 'Reopen this recruitment?')
+                            : (lang === 'ja' ? 'この募集を終了しますか？' : 'End this recruitment?'))) return;
+                        recruitBusy = true;
+                        try {
+                            const response = await fetch(`/${lang}/boards/posts/${recruitButton.dataset.postId}/${closed ? 'reopen' : 'close'}`, { method: 'POST' });
+                            if (!response.ok) {
+                                const errorData = await response.json().catch(() => ({}));
+                                alert(closed
+                                    ? (lang === 'ja' ? `募集再開に失敗しました: ${errorData.detail || ''}` : `Failed to reopen: ${errorData.detail || ''}`)
+                                    : (lang === 'ja' ? `募集終了に失敗しました: ${errorData.detail || ''}` : `Failed to close: ${errorData.detail || ''}`));
+                                return;
+                            }
+                            recruitButton.dataset.closed = closed ? '0' : '1';
+                            renderRecruit();
+                        } catch (error) {
+                            console.error('Failed to change recruitment state:', error);
+                            alert(closed
+                                ? (lang === 'ja' ? '募集再開中にエラーが発生しました。' : 'An error occurred while reopening.')
+                                : (lang === 'ja' ? '募集終了中にエラーが発生しました。' : 'An error occurred while closing.'));
+                        } finally {
+                            recruitBusy = false;
+                        }
+                    });
+                }
+                // 押せないボタン（募集の終了・条件を満たしていない・ログインしていない）は、押すと理由を出す（掲示板のカードと同じ案内）
+                chatHead.querySelectorAll('[data-chat-head-alert]').forEach((button) => {
+                    button.addEventListener('click', () => alert(button.dataset.chatHeadAlert));
+                });
+            }
 
             // --- メンションの候補（「@」を打つと、スレッド主と最近書いた人を出す。成立はサーバーが本文で決める） ---
             const mentionPop = document.getElementById('mention-pop');

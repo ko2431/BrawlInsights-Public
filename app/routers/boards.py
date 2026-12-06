@@ -58,6 +58,10 @@ from app.services.map_mode_catalog import ensure_catalog
 from app.services import board_live, reaction_rules
 from app.exceptions.custom_exceptions import BrawlStarsAPIError, DataBaseError
 
+
+# なんでも掲示板で、リンクを開くボタンを出すカテゴリー（general_post_cards.html の link_categories と同じ）
+GENERAL_LINK_CATEGORIES = frozenset({"brawl_info", "x", "discord", "youtube", "tiktok"})
+
 router = APIRouter(
     prefix="/{lang}/boards",
     tags=["Boards"]
@@ -1853,6 +1857,53 @@ async def chat_thread(
     # なんでも掲示板の自分の投稿: メニューの「この投稿をリポスト」の状態
     repost_state = (await get_general_post_repost_states(db, user, [post])).get(post.id)
 
+    # チャットの上の箱（B-119 段階3）。開いたときの状態だけを描き、リアルタイムには更新しない
+    # - なんでも・テーマ掲示板: 右上にいいね（数と、自分が押したか。掲示板の一覧と同じ集計のキャッシュ）
+    # - チーム募集の自分の投稿: 右上に募集の終了・再開（掲示板のカードと同じく、投稿直後は終了できない）
+    # - なんでもの外部リンク: 本文の下にリンクのボタン（条件付きの投稿は、条件を満たした人と投稿者だけが開ける）
+    viewer_user_id = user.id if user else None
+    is_post_host = post.is_owned_by(user_id=viewer_user_id, ip=get_ip(request))
+    head_like = None
+    if not post.is_deleted and (post.type == "general" or is_theme_post_type(post.type)):
+        vote = (await get_general_post_vote_summary(db, [post.id], user_id=viewer_user_id)).get(post.id) or {}
+        head_like = {
+            "count": int(vote.get("up_vote_count", 0)),
+            "mine": bool(vote.get("is_up_voted_by_current_user", False)),
+        }
+    head_recruit = None
+    if post.type == "team" and not post.is_deleted and is_post_host:
+        head_recruit = {
+            "closed": post.is_effectively_closed,
+            "created_at": post.created_at.astimezone(datetime.timezone.utc).isoformat() if post.created_at else "",
+            "cooldown": TEAM_POST_CLOSE_COOLDOWN_SECONDS,
+        }
+    head_link = None
+    if post.type == "general" and not post.is_deleted and post.link and post.category in GENERAL_LINK_CATEGORIES:
+        head_link = {
+            "url": post.link,
+            "permitted": is_post_host or await post.is_permitted_to_click_link(db, user_id=viewer_user_id),
+        }
+    # チーム（今すぐ募集）・フレンド・クラブのほかの人の投稿: 本文の下に参加（フレンド申請）のボタン。
+    # 押せないとき（募集の終了・条件を満たしていない・ログインしていない）も、グレーにして押すと理由を出す（カードと同じ）。自分の投稿には何も出さない
+    head_join = None
+    if (
+        post.type in ("team", "friend", "club") and not post.is_deleted and post.link and not is_post_host
+        and not (post.type == "team" and post.is_later_recruitment)
+    ):
+        join_closed = post.type == "team" and post.is_effectively_closed
+        join_permitted = not join_closed and await post.is_permitted_to_click_link(db, user_id=viewer_user_id)
+        main_account_name = None
+        if not join_closed and not join_permitted and user and user.main_account:
+            main_account_name = await get_player_name(user.main_account, db)
+        head_join = {
+            "url": post.link,
+            "closed": join_closed,
+            "permitted": join_permitted,
+            "main_account_name": main_account_name,
+        }
+    activity_at = post.activity_at
+    head_time = activity_at.astimezone(datetime.timezone.utc).isoformat() if activity_at else ""
+
     context = {
         "request": request,
         "lang": lang,
@@ -1883,6 +1934,11 @@ async def chat_thread(
         "host_main_account_name": host_main_account_name,
         "general_tournament": general_tournament,
         "repost_state": repost_state,
+        "head_like": head_like,
+        "head_recruit": head_recruit,
+        "head_link": head_link,
+        "head_join": head_join,
+        "head_time": head_time,
     }
 
     try:
