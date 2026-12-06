@@ -487,9 +487,30 @@
     const THRESHOLD = 72;
     const HOLD = 52;
     let pull = null;
+    // 一覧の下にあるもの（「〜について」・バナーなど）も一緒に下げる。
+    // 投稿がないとき・失敗したときは一覧が短いので、一覧だけを下げると下のものに重なる
+    function followers() {
+        const list = [];
+        for (let el = pullZone.nextElementSibling; el; el = el.nextElementSibling) {
+            if (el.tagName !== 'TEMPLATE' && el.tagName !== 'SCRIPT') list.push(el);
+        }
+        return list;
+    }
+    let settleTimer = 0;
     function setPull(dist) {
         const p = Math.min(dist / THRESHOLD, 1);
-        pullBody.style.transform = dist > 0 ? `translateY(${dist}px)` : '';
+        const y = dist > 0 ? `translateY(${dist}px)` : '';
+        pullBody.style.transform = y;
+        // 引いている間は指に付いてくる。離したあとは一覧と同じ速さ・動きで戻る（ほかの transition は消さないよう、動く間だけ付ける）
+        const pulling = pullZone.classList.contains('is-pulling');
+        clearTimeout(settleTimer);
+        followers().forEach((el) => {
+            el.style.transition = pulling ? 'none' : 'transform .55s var(--board-ease)';
+            el.style.transform = y;
+        });
+        if (!pulling && !dist) {
+            settleTimer = setTimeout(() => followers().forEach((el) => { el.style.transition = ''; }), 600);
+        }
         ptr.style.setProperty('--board-ptr-y', `${dist}px`);
         ptr.style.setProperty('--board-ptr-p', p.toFixed(3));
         ptr.classList.toggle('is-on', dist > 4 || ptr.classList.contains('is-refreshing'));
