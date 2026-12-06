@@ -1,0 +1,300 @@
+/* /app/static/css/components/chat_kit.css
+   チャットまわりの共通の見た目（B-119 段階2。動きは js/chat_kit.js）。
+   - メニュー: 掲示板のチャット・通知（.chat-menu）と、大会のチャット・お知らせ・アイコンのメニュー（.tn-chat-menu）。
+     わずかに透けたすりガラス、行の左に線のアイコン、見えている行の間に細い線、グループの間は太い区切り、押した所から広がる
+   - 「N件の新着メッセージ」（掲示板の新着のボタンと同じ形）と「ここから新着メッセージ」の線 */
+:root {
+    --chat-ease: cubic-bezier(.32, .72, 0, 1);
+    --chat-ease-out: cubic-bezier(.22, .61, .36, 1);
+    --chat-accent: #1f7ae0;
+    --chat-menu-glass: rgba(250, 250, 252, .8);
+    --chat-menu-edge: rgba(0, 0, 0, .08);
+    --chat-menu-line: rgba(60, 60, 67, .14);
+    --chat-menu-sub: #8a8a8e;
+}
+.dark {
+    --chat-accent: #4a9df0;
+    --chat-menu-glass: rgba(44, 44, 46, .78);
+    --chat-menu-edge: rgba(255, 255, 255, .09);
+    --chat-menu-line: rgba(235, 235, 245, .12);
+    --chat-menu-sub: #98989f;
+}
+
+/* ================================================================ メニュー */
+.chat-menu,
+.tn-chat-menu {
+    box-sizing: border-box;
+    padding: 4px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--chat-menu-glass);
+    -webkit-backdrop-filter: saturate(1.8) blur(20px);
+    backdrop-filter: saturate(1.8) blur(20px);
+    box-shadow: 0 14px 40px -10px rgba(0, 0, 0, .32), 0 2px 6px rgba(0, 0, 0, .06), inset 0 0 0 .5px var(--chat-menu-edge);
+    color: #111;
+    -webkit-user-select: none;
+    user-select: none;
+}
+.dark .chat-menu,
+.dark .tn-chat-menu {
+    box-shadow: 0 14px 40px -10px rgba(0, 0, 0, .7), inset 0 0 0 .5px var(--chat-menu-edge);
+    color: #f2f2f2;
+}
+.chat-menu__actions,
+.tn-chat-menu__actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+}
+/* 行（左はアイコンの場所として最初から空けておく。あとから中身が変わっても幅がずれない） */
+.chat-menu__action-btn,
+.tn-chat-menu__action {
+    position: relative;
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 34px;
+    margin: 0;
+    padding: 7px 10px 7px 34px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.28;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color .2s ease;
+}
+a.chat-menu__action-btn,
+a.tn-chat-menu__action {
+    text-decoration: none;
+}
+/* 文字と名前を1つにまとめた span（名前の途中でも折り返せる） */
+.bi-menu-label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.bi-menu-label b {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: normal;
+}
+.bi-menu-icon {
+    position: absolute;
+    top: 50%;
+    left: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 17px;
+    height: 17px;
+    margin-top: -8.5px;
+}
+.bi-menu-icon svg {
+    width: 17px;
+    height: 17px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+/* 行の間の細い線（見えている行の間だけ。JS が .has-line を付ける） */
+.chat-menu__action-btn.has-line::before,
+.tn-chat-menu__action.has-line::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 34px;
+    right: 10px;
+    height: .5px;
+    background: var(--chat-menu-line);
+    pointer-events: none;
+}
+.chat-menu__action-btn:hover::before,
+.tn-chat-menu__action:hover::before,
+.chat-menu__action-btn:hover + .has-line::before,
+.tn-chat-menu__action:hover + .has-line::before {
+    opacity: 0;
+}
+@media (hover: hover) {
+    .chat-menu__action-btn:hover,
+    .tn-chat-menu__action:hover { background: rgba(0, 0, 0, .05); }
+    .dark .chat-menu__action-btn:hover,
+    .dark .tn-chat-menu__action:hover { background: rgba(255, 255, 255, .07); }
+}
+.chat-menu__action-btn:active,
+.tn-chat-menu__action:active { background: rgba(0, 0, 0, .09); }
+.dark .chat-menu__action-btn:active,
+.dark .tn-chat-menu__action:active { background: rgba(255, 255, 255, .11); }
+.chat-menu__action-btn:disabled,
+.chat-menu__action-btn:disabled:hover {
+    background: transparent;
+    color: #a8a8ad;
+    cursor: default;
+}
+.dark .chat-menu__action-btn:disabled { color: #6e6e73; }
+/* グループの間の太い区切り */
+.chat-menu__separator,
+.tn-chat-menu__sep {
+    height: 5px;
+    margin: 2px -4px;
+    background: rgba(0, 0, 0, .045);
+}
+.dark .chat-menu__separator,
+.dark .tn-chat-menu__sep { background: rgba(0, 0, 0, .25); }
+/* 色（意味は今までと同じ） */
+.chat-menu__action-btn--danger,
+.tn-chat-menu__action--delete { color: #e5352b; }
+.dark .chat-menu__action-btn--danger,
+.dark .tn-chat-menu__action--delete { color: #ff6b61; }
+.chat-menu__action-btn--report,
+.tn-chat-menu__action--report { color: #c2186b; }
+.dark .chat-menu__action-btn--report,
+.dark .tn-chat-menu__action--report { color: #d6408a; }
+.chat-menu__action-btn--reply,
+.chat-menu__action-btn--gift,
+.tn-chat-menu__action--reply { color: var(--chat-accent); }
+.chat-menu__action-btn--permit { color: #12a150; }
+.dark .chat-menu__action-btn--permit { color: #3fd27a; }
+.chat-menu__action-btn--muted { color: #a8a8ad; }
+.dark .chat-menu__action-btn--muted { color: #7c7c82; }
+/* 絵文字の列 */
+.chat-menu__emojis,
+.tn-chat-menu__emojis { padding: 2px 2px 4px; }
+@media (hover: hover) {
+    .chat-menu__emoji-btn:not(.chat-menu__emoji-btn--selected):hover,
+    .tn-chat-menu__emoji:not(.is-selected):not(:disabled):hover { background: rgba(0, 0, 0, .06); }
+    .dark .chat-menu__emoji-btn:not(.chat-menu__emoji-btn--selected):hover,
+    .dark .tn-chat-menu__emoji:not(.is-selected):not(:disabled):hover { background: rgba(255, 255, 255, .08); }
+}
+/* 大会のアイコンのメニューの「Brawl Insightsのユーザー名」（押せない行。ホバーで色を付けない） */
+.tn-chat-menu__info {
+    padding: 6px 10px 4px;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--chat-menu-sub);
+    font-size: 12.5px;
+    font-weight: 500;
+    line-height: 1.3;
+    cursor: default;
+    -webkit-user-select: text;
+    user-select: text;
+}
+.tn-chat-menu__info b {
+    color: #111;
+    overflow-wrap: anywhere;
+}
+.dark .tn-chat-menu__info b { color: #f2f2f2; }
+/* 出方: 押した所から広がる。閉じるときは少し縮みながら消える */
+.chat-menu.is-pop,
+.tn-chat-menu.is-pop { animation: chatMenuPop .42s var(--chat-ease) both; }
+@keyframes chatMenuPop {
+    from { opacity: 0; transform: scale(.9); }
+    60% { opacity: 1; }
+    to { opacity: 1; transform: none; }
+}
+.chat-menu.chat-menu--hiding,
+.tn-chat-menu.is-hiding { animation: chatMenuOut .2s var(--chat-ease-out) forwards; }
+@keyframes chatMenuOut {
+    from { opacity: 1; }
+    to { opacity: 0; transform: scale(.94); }
+}
+
+/* ================================================================ 新着メッセージ */
+.chat-newpill {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 12px);
+    z-index: 25;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    width: max-content;
+    height: 34px;
+    margin: 0;
+    padding: 0 14px 0 10px;
+    border: 0;
+    border-radius: 17px;
+    background: var(--chat-accent);
+    color: #fff;
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    box-shadow: 0 6px 18px -6px rgba(31, 122, 224, .65), 0 1px 2px rgba(0, 0, 0, .12);
+    cursor: pointer;
+    opacity: 0;
+    visibility: hidden;
+    transform: translate(-50%, 10px) scale(.94);
+    transition: transform .5s var(--chat-ease), opacity .42s var(--chat-ease-out), visibility 0s linear .5s;
+    pointer-events: none;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+}
+.chat-newpill.is-on {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, 0) scale(1);
+    transition: transform .5s var(--chat-ease), opacity .42s var(--chat-ease-out), visibility 0s;
+    pointer-events: auto;
+}
+.chat-newpill.is-on:active { transform: translate(-50%, 0) scale(.95); }
+.chat-newpill:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+@media (hover: hover) { .chat-newpill.is-on:hover { filter: brightness(1.06); } }
+.chat-newpill__arrow svg { display: block; width: 12px; height: 12px; }
+.chat-newpill__faces { display: inline-flex; flex: none; }
+.chat-newpill__faces:empty { display: none; }
+.chat-newpill__faces img {
+    flex: none;
+    width: 22px;
+    max-width: none;
+    height: 22px;
+    border: 1.5px solid var(--chat-accent);
+    border-radius: 50%;
+    background: #fff;
+    object-fit: cover;
+}
+.chat-newpill__faces img + img { margin-left: -8px; }
+.chat-newpill__faces img.is-new { animation: chatFaceIn .45s var(--chat-ease) both; }
+@keyframes chatFaceIn { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: none; } }
+.chat-newpill__count { display: inline-block; }
+/* ここから新着メッセージ（読み終えて少しすると消える） */
+.chat-newline {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 8px;
+    max-height: 30px;
+    margin: 6px 4px 2px;
+    overflow: hidden;
+    color: var(--chat-accent);
+    font-size: 11.5px;
+    font-weight: 700;
+    line-height: 1.4;
+    -webkit-user-select: none;
+    user-select: none;
+    transition: opacity .6s ease, margin .6s var(--chat-ease), max-height .6s var(--chat-ease);
+}
+.chat-newline::before,
+.chat-newline::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: currentColor;
+    opacity: .45;
+}
+.chat-newline.is-gone { max-height: 0; margin: 0 4px; opacity: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+    .chat-menu.is-pop, .tn-chat-menu.is-pop, .chat-newpill__faces img.is-new { animation: none; }
+    .chat-newpill, .chat-newline { transition: none; }
+}

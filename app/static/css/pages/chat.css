@@ -639,6 +639,14 @@ body.has-top-banner .chat-featured-spacer {
 .message-bubble--self .message-bubble__timestamp {
     align-self: flex-end; /* タイムスタンプを右寄せ */
 }
+/* 吹き出しと時刻の間: リアクションがなく時刻が出ているメッセージでは、空のリアクションの箱（余白 3px＋上下 1px）を畳む。
+   連結の上の段（時刻なし）とリアクションがあるときは今までどおり */
+.message-bubble:not(.message-bubble--hide-timestamp) .reactions__container:empty {
+    display: none;
+}
+.message-bubble:not(.message-bubble--hide-timestamp) .reactions__container:empty + .message-bubble__timestamp {
+    margin-top: 2px;
+}
 .message-bubble--self .message-bubble__icon,
 .message-bubble--self .message-bubble__user-name {
     display: none; /* 自分のアイコンと名前は非表示 */
@@ -1136,31 +1144,7 @@ body.has-top-banner .chat-featured-spacer {
     }
 }
 
-/* 上スクロール中の新着案内 */
-.new-messages-indicator {
-    position: absolute;
-    left: 50%;
-    bottom: calc(100% + 12px);
-    transform: translateX(-50%);
-    z-index: 20;
-    padding: 8px 16px;
-    border: none;
-    border-radius: 16px;
-    background-color: #319fe3;
-    color: #fff;
-    font-size: 13px;
-    font-weight: 600;
-    line-height: 1.3;
-    cursor: pointer;
-    white-space: nowrap;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
-}
-.new-messages-indicator:hover {
-    background-color: #2b8fcc;
-}
-.dark .new-messages-indicator {
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
-}
+/* 上へスクロールしている間の「N件の新着メッセージ」は components/chat_kit.css（.chat-newpill） */
 /* 通知・管理画面から開いたメッセージが削除済みだったときの案内（新着の案内と同じ位置に、落ち着いた色で） */
 .chat-focus-notice {
     position: absolute;
@@ -1306,22 +1290,9 @@ body.has-top-banner .chat-featured-spacer {
 .chat-menu {
     position: absolute; /* JSで位置を計算 */
     display: none;      /* デフォルトは非表示 */
-    background-color: #f0f0f0;
-    border: 1px solid #dcdcdc;
-    border-radius: 16px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
     z-index: 100;
-    padding: 5px;
-    color: #111;
-    user-select: none;
 }
-/* ダークモードでは、吹き出し（#333）より一段明るい面にして浮いて見えるように */
-.dark .chat-menu {
-    background-color: #2e2e2e;
-    border-color: #464646;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
-    color: #ececec;
-}
+/* すりガラスの見た目・行・区切り・出方は components/chat_kit.css（大会のメニューと共通） */
 
 /* 絵文字パレット */
 .chat-menu__emojis {
@@ -1336,16 +1307,6 @@ body.has-top-banner .chat-featured-spacer {
     background-color: transparent;
     border: 2px solid transparent;
     transition: background-color 0.2s ease, border-color 0.2s ease;
-}
-.chat-menu__emoji-btn:hover {
-    background-color: #e0e0e0;
-}
-.dark .chat-menu__emoji-btn:hover {
-    background-color: #3d3d3d;
-}
-.chat-menu__emoji-btn--selected {
-    background-color: #d0e8f8;
-    border-color: #a0c8e4;
 }
 /* 自分がつけたリアクションを強調表示するスタイル */
 .chat-menu__emoji-btn--selected {
@@ -1364,120 +1325,6 @@ body.has-top-banner .chat-featured-spacer {
 .dark .chat-menu__emoji-btn--selected:hover {
     background-color: #575757;
     border-color: #777;
-}
-
-/* メニュー内の区切り線 */
-.chat-menu__separator {
-    height: 1px;
-    background-color: #dcdcdc;
-    margin: 5px 2px;
-}
-.dark .chat-menu__separator {
-    background-color: #464646;
-}
-
-/* メニュー内のアクションボタン領域 */
-.chat-menu__actions {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-}
-.chat-menu__action-btn {
-    width: 100%;
-    padding: 6px 12px;
-    font-size: 14px;
-    font-weight: 500;
-    line-height: 1.3;
-    border: none;
-    background-color: transparent;
-    border-radius: 12px;
-    cursor: pointer;
-    text-align: left;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    color: inherit;
-}
-a.chat-menu__action-btn {
-    text-decoration: none;
-    box-sizing: border-box;
-}
-.chat-menu__action-btn:hover {
-    background-color: #e0e0e0;
-}
-.dark .chat-menu__action-btn:hover {
-    background-color: #3d3d3d;
-}
-.chat-menu__action-btn:disabled {
-    color: #999;
-    cursor: default;
-}
-.dark .chat-menu__action-btn:disabled {
-    color: #777;
-}
-.chat-menu__action-btn:disabled:hover {
-    background-color: transparent;
-}
-.chat-menu__action-btn--muted {
-    color: #999;
-    cursor: pointer;
-}
-.dark .chat-menu__action-btn--muted {
-    color: #888;
-}
-/* 削除・ブロック・個別許可の取り消し */
-.chat-menu__action-btn--danger {
-    color: #c90808;
-}
-.dark .chat-menu__action-btn--danger {
-    color: #ff6b6b;
-}
-.chat-menu__action-btn--report {
-    color: #9d0759;
-}
-.dark .chat-menu__action-btn--report {
-    color: #f472b6;
-}
-/* リンクのクリックの個別許可 */
-.chat-menu__action-btn--permit {
-    color: #01b43f;
-}
-.dark .chat-menu__action-btn--permit {
-    color: #3fd27a;
-}
-.chat-menu__action-btn--gift {
-    color: #319fe3;
-}
-.dark .chat-menu__action-btn--gift {
-    color: #5cb8eb;
-}
-.chat-menu__action-btn--reply {
-    color: #319fe3;
-}
-.dark .chat-menu__action-btn--reply {
-    color: #5cb8eb;
-}
-.chat-menu__action-btn img {
-    width: 16px;
-    height: 16px;
-    opacity: 0.7;
-}
-
-/* メニュー退場時のアニメーション定義 */
-@keyframes fadeOutMenu {
-    from {
-        opacity: 1;
-        transform: scale(1); /* 最初は元のサイズ */
-    }
-    to {
-        opacity: 0;
-        transform: scale(0.975); /* 少し縮小しながら消える */
-    }
-}
-
-/* アニメーションを適用するためのクラス */
-.chat-menu--hiding {
-    animation: fadeOutMenu 0.2s ease-out forwards;
 }
 
 /* モーダルの共通スタイル --- */

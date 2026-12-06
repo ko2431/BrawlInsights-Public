@@ -235,8 +235,11 @@
         const availableWidth = window.innerWidth - (screenMargin * 2);
         menuElement.style.maxWidth = `${availableWidth}px`;
 
+        const wasOpen = menuElement.style.display === 'block' && menuElement.style.visibility !== 'hidden';
         menuElement.style.visibility = 'hidden';
         menuElement.style.display = 'block';
+        // アイコン・行の線を入れてから測る（chat_kit.js）
+        window.BIChatKit?.prepareMenu(menuElement);
 
         const menuRect = menuElement.getBoundingClientRect();
         const targetRect = targetElement.getBoundingClientRect();
@@ -256,6 +259,7 @@
         menuElement.style.top = `${top}px`;
         menuElement.style.left = `${left}px`;
         menuElement.style.visibility = 'visible';
+        window.BIChatKit?.popMenu(menuElement, targetElement, !wasOpen);
     }
 
     function bindUserMenuDelegation(config) {
@@ -284,15 +288,10 @@
                 const profileButton = document.createElement('button');
                 profileButton.type = 'button';
                 profileButton.className = 'chat-menu__action-btn';
-                profileButton.style.gap = '0';
-                profileButton.style.display = 'flex';
-                profileButton.style.flexWrap = 'wrap';
-                profileButton.style.alignItems = 'center';
+                profileButton.dataset.icon = 'person';
                 // プレイヤー名は利用者が付けたものなので、HTMLにせずテキストとして入れる
+                // （文字と名前は chat_kit.js が1つの span にまとめ、名前の前で改行されないようにする）
                 const accountName = document.createElement('b');
-                accountName.style.whiteSpace = 'normal';
-                accountName.style.overflowWrap = 'normal';
-                accountName.style.wordBreak = 'keep-all';
                 accountName.textContent = actorData.mainAccountName;
                 profileButton.append(
                     lang === 'ja' ? 'このユーザーのメインアカウント("' : 'View main account ("',
@@ -313,6 +312,7 @@
                 const blockButton = document.createElement('button');
                 blockButton.type = 'button';
                 blockButton.className = 'chat-menu__action-btn chat-menu__action-btn--danger';
+                blockButton.dataset.icon = 'block';
                 blockButton.textContent = lang === 'ja' ? 'このユーザーをブロック' : 'Block this user';
                 blockButton.addEventListener('click', async () => {
                     const msg = lang === 'ja'
@@ -352,6 +352,12 @@
             if (!icon) return;
             event.preventDefault();
             event.stopPropagation();
+            // 開いているメニューを同じアイコンでもう一度押したら閉じる
+            const open = userMenu.style.display === 'block' && !userMenu.classList.contains('chat-menu--hiding');
+            if (window.BIChatKit?.isRetap(userMenu, icon, open)) {
+                hideUserMenu(userMenu);
+                return;
+            }
             showUserMenu(icon, {
                 userId: Number.isFinite(parseInt(icon.dataset.userId, 10))
                     ? parseInt(icon.dataset.userId, 10)

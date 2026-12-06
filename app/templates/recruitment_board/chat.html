@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/boards.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/chat.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/reactions.css') }}?v={{ app_version }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/components/chat_kit.css') }}?v={{ app_version }}">
 {% endblock %}
 
 {% block content %}
@@ -342,7 +343,7 @@
                             {%- endif -%}<div class="message-bubble__text">{{ message.message|censor }}</div></div>
                         {# リアクション表示エリア (JSで実装) #}
                         <div class="reactions__container" id="reactions-for-{{ message.id }}"></div>
-                        <span class="message-bubble__timestamp">{{ message.created_at_text_ja if lang == "ja" else message.created_at_text_en }}{% if loop.last %}<span class="reaction-prompt"> - {% if lang == 'ja' %}メッセージをタップしてリアクション{% else %}Tap message to react{% endif %}</span>{% endif %}</span>
+                        <span class="message-bubble__timestamp"><time data-chat-time="{{ message.created_at }}">{{ message.created_at_text_ja if lang == "ja" else message.created_at_text_en }}</time>{% if loop.last %}<span class="reaction-prompt"> - {% if lang == 'ja' %}メッセージをタップしてリアクション{% else %}Tap message to react{% endif %}</span>{% endif %}</span>
                     </div>
                 </div>
             {% endif %}
@@ -366,9 +367,7 @@
     
     {# フッター (メッセージ入力など) #}
     <footer class="chat-footer">
-        <button type="button" id="new-messages-indicator" class="new-messages-indicator" hidden>
-            {% if lang == "ja" %}新着メッセージ{% else %}New messages{% endif %}
-        </button>
+        {# 上へスクロールしている間に届いた新着（「N件の新着メッセージ」）は chat_kit.js の newPill がここに置く #}
         {# 通知・管理画面から開いたメッセージが削除済みだったときの案内（少しして消える。タップでも消える） #}
         <button type="button" id="chat-focus-notice" class="chat-focus-notice" hidden></button>
         {# 入力中ユーザー表示エリア #}
@@ -497,6 +496,7 @@
 {% block scripts %}
     {{ super() }}
     <script src="{{ url_for('static', path='/js/reactions.js') }}?v={{ app_version }}" data-emoji-data-version="{{ reaction_emoji_data_version }}"></script>
+    <script src="{{ url_for('static', path='/js/chat_kit.js') }}?v={{ app_version }}"></script>
     <script src="{{ url_for('static', path='/js/mentions.js') }}?v={{ app_version }}"></script>
     <script src="{{ url_for('static', path='/js/url_detect.js') }}?v={{ app_version }}"></script>
     {% if repost_state %}<script src="{{ url_for('static', path='/js/board_repost.js') }}?v={{ app_version }}"></script>{% endif %}
@@ -528,7 +528,7 @@
 
             const reactionListMenu = document.getElementById('reaction-list-menu');
             const reactionListBody = document.getElementById('reaction-list-body');
-            const newMessagesIndicator = document.getElementById('new-messages-indicator');
+            let newPill = null; // 「N件の新着メッセージ」（下で作る）
             const chatFocusNotice = document.getElementById('chat-focus-notice');
             let chatFocusNoticeTimer = null;
             const olderMessagesLoader = document.getElementById('older-messages-loader');
@@ -572,6 +572,19 @@
             const platform = "{{ platform }}";
             const isWebPlatform = platform === 'web';
             const threadId = {{ post.id }};
+            // 上へスクロールしている間に届いた、自分以外のメッセージを数える（下の端が見えたら既読として減らす。chat_kit.js）
+            if (messagesContainer && window.BIChatKit) {
+                newPill = BIChatKit.newPill({
+                    lang,
+                    list: messagesContainer,
+                    foot: document.querySelector('.chat-footer'),
+                    find: (id) => document.getElementById(`message-${id}`),
+                    // 最新まで読み込んでいない（通知から古いメッセージを開いた）ときは、最新を開き直す
+                    openLatest: () => { window.location.href = latestChatUrl(); },
+                    onChange: (count) => { if (count) hideFocusNotice(); },
+                });
+                BIChatKit.localizeTimes(messagesContainer, lang);
+            }
             const defaultPlayerIconPath = "{{ url_for('static', path='/images/player_icon/0.png') }}";
             let currentUserTokens = {{ current_user_tokens | tojson }};
             let tokenGiftRemainingGiveCount = {{ token_gift_remaining_give_count | tojson }};
@@ -1161,10 +1174,10 @@
                 setMessagesScrollTop(messagesContainer.scrollHeight);
             }
 
-            function showNewMessagesIndicator() {
-                if (!newMessagesIndicator) return;
-                hideFocusNotice();
-                newMessagesIndicator.hidden = false;
+            // 自分以外のメッセージ（トークンの進呈・管理者の警告も）を、まだ読んでいない新着として数える
+            function countNewMessage(message) {
+                if (!newPill || !message || (currentUserId && message.user_id === currentUserId)) return;
+                newPill.add(message.id, message.user_icon_path || '');
             }
 
             function showFocusNotice(side) {
@@ -1198,11 +1211,6 @@
                 params.delete('message_id');
                 const query = params.toString();
                 return `/${lang}/boards/chat/${threadId}${query ? `?${query}` : ''}`;
-            }
-
-            function hideNewMessagesIndicator() {
-                if (!newMessagesIndicator) return;
-                newMessagesIndicator.hidden = true;
             }
 
             function getOldestLoadedMessageId() {
@@ -1342,7 +1350,7 @@
 
             function clearMessageBubbles() {
                 if (!messagesContainer) return;
-                messagesContainer.querySelectorAll('.message-bubble, .token-gift-event').forEach((el) => el.remove());
+                messagesContainer.querySelectorAll('.message-bubble, .token-gift-event, .chat-newline').forEach((el) => el.remove());
             }
 
             function replaceMessagesView(messagesPayload) {
@@ -1521,15 +1529,14 @@
                     userNameHtml = `<span class="message-bubble__user-name"><span class="message-bubble__warning-badge">${lang === 'ja' ? '警告' : 'Warning'}</span></span>`;
                 }
 
-                const timestampText = lang === 'ja' ? message.created_at_text_ja : message.created_at_text_en;
+                // 時刻は見ている人の端末の時刻（chat_kit.js）。読めなければサーバーが書いたもの
+                const timestampText = BIChatKit.formatTime(message.created_at, lang)
+                    || (lang === 'ja' ? message.created_at_text_ja : message.created_at_text_en);
                 const reactionPromptHtml = includeReactionPrompt
                     ? `<span class="reaction-prompt"> - ${lang === 'ja' ? 'メッセージをタップしてリアクション' : 'Tap message to react'}</span>`
                     : '';
                 const timestampHtml = `
-                    <span class="message-bubble__timestamp">
-                        ${timestampText}
-                        ${reactionPromptHtml}
-                    </span>
+                    <span class="message-bubble__timestamp"><time data-chat-time="${escapeHtml(message.created_at || '')}">${escapeHtml(timestampText || '')}</time>${reactionPromptHtml}</span>
                 `;
                 const replyPreviewHtml = buildReplyPreviewHtml(message.reply_to);
 
@@ -1642,9 +1649,8 @@
                     appendNewerMessages(data.messages || []);
                     hasMoreNewerMessages = Boolean(data.has_more_newer);
                     isAtLiveTip = !hasMoreNewerMessages;
-                    if (isAtLiveTip) {
-                        hideNewMessagesIndicator();
-                    }
+                    // 読み込んだ中に、まだ読んでいない新着があれば線を入れ、見えているものは既読にする
+                    if (newPill) newPill.check();
                 } catch (error) {
                     console.error('Error loading newer messages:', error);
                 } finally {
@@ -1677,7 +1683,7 @@
                     if (isSelf) {
                         window.location.href = latestChatUrl();
                     } else {
-                        showNewMessagesIndicator();
+                        countNewMessage(message);
                     }
                     return;
                 }
@@ -1697,16 +1703,15 @@
                 updateMessageGrouping();
 
                 if (stickToBottom && !isSelf && isAnyChatMenuOpen()) {
-                    // メニュー操作中はスクロールせず、閉じた後に最下部へ送る
+                    // メニュー操作中はスクロールせず、閉じた後に最下部へ送る（送ったときに既読になる）
                     pendingStickToBottom = true;
-                    showNewMessagesIndicator();
+                    countNewMessage(message);
                 } else if (stickToBottom) {
-                    hideNewMessagesIndicator();
                     setTimeout(() => {
                         scrollMessagesToBottom();
                     }, 0);
                 } else {
-                    showNewMessagesIndicator();
+                    countNewMessage(message);
                 }
             }
 
@@ -1744,6 +1749,7 @@
                 if (isPermittedToChat) {
                     const replyButton = document.createElement('button');
                     replyButton.className = 'chat-menu__action-btn chat-menu__action-btn--reply';
+                    replyButton.dataset.icon = 'reply';
                     replyButton.textContent = lang === 'ja' ? 'メッセージにリプライ' : 'Reply to Message';
                     replyButton.onclick = () => startReplyToMessage(messageId);
                     messageMenuActions.appendChild(replyButton);
@@ -1756,6 +1762,7 @@
                     const copyButton = document.createElement('button');
                     copyButton.type = 'button';
                     copyButton.className = 'chat-menu__action-btn';
+                    copyButton.dataset.icon = 'copy';
                     copyButton.textContent = lang === 'ja' ? 'メッセージをコピー' : 'Copy Message';
                     copyButton.onclick = () => copyGiftComment(giftEvent);
                     messageMenuActions.appendChild(copyButton);
@@ -1767,12 +1774,14 @@
                     if (canDeleteMessages || isOwnGift) {
                         const deleteButton = document.createElement('button');
                         deleteButton.className = 'chat-menu__action-btn chat-menu__action-btn--danger';
+                        deleteButton.dataset.icon = 'trash';
                         deleteButton.textContent = lang === 'ja' ? 'メッセージを削除' : 'Delete Message';
                         deleteButton.onclick = () => handleDeleteGiftComment(messageId);
                         messageMenuActions.appendChild(deleteButton);
                     } else if (currentUserId) {
                         const reportButton = document.createElement('button');
                         reportButton.className = 'chat-menu__action-btn chat-menu__action-btn--report';
+                        reportButton.dataset.icon = 'flag';
                         reportButton.textContent = lang === 'ja' ? 'メッセージを通報' : 'Report Message';
                         reportButton.onclick = () => { openReportModal(messageId); hideMessageMenu(); };
                         messageMenuActions.appendChild(reportButton);
@@ -1976,7 +1985,6 @@
             function flushPendingStickToBottom() {
                 if (!pendingStickToBottom || isAnyChatMenuOpen()) return;
                 pendingStickToBottom = false;
-                hideNewMessagesIndicator();
                 scrollMessagesToBottom();
             }
 
@@ -2030,9 +2038,11 @@
                 // 1. まず、メニューが取りうる最大の幅をチャットコンテナに合わせて制限する
                 menuElement.style.maxWidth = `${availableWidth}px`;
 
-                // 2. 一時的に表示して、ブラウザに寸法を計算させる
+                // 2. 一時的に表示して、ブラウザに寸法を計算させる（アイコン・行の線を入れてから。chat_kit.js）
+                const wasOpen = menuElement.style.display === 'block' && menuElement.style.visibility !== 'hidden';
                 menuElement.style.visibility = 'hidden';
                 menuElement.style.display = 'block';
+                BIChatKit.prepareMenu(menuElement);
                 
                 const menuRect = menuElement.getBoundingClientRect();
                 const targetRect = targetElement.getBoundingClientRect();
@@ -2099,6 +2109,16 @@
                 menuElement.style.top = `${top}px`;
                 menuElement.style.left = `${left}px`;
                 menuElement.style.visibility = 'visible';
+                // 閉じていたときだけ、押した所から広がる（開いたまま中身を差し替えたときは動かさない）
+                BIChatKit.popMenu(menuElement, targetElement, !wasOpen);
+            }
+
+            // 開いているメニューを、開いたときと同じもの（メッセージ・アイコン・名前）でもう一度押したら閉じる
+            function closeIfRetap(menu, trigger, hide) {
+                const open = menu.style.display === 'block' && !menu.classList.contains('chat-menu--hiding');
+                if (!BIChatKit.isRetap(menu, trigger, open)) return false;
+                hide();
+                return true;
             }
 
             // --- ホストアクションを実行する (共通関数) ---
@@ -2148,6 +2168,7 @@
                 const isOwnMessage = currentUserId === parseInt(messageUserId, 10);
                 const replyButton = document.createElement('button');
                 replyButton.className = 'chat-menu__action-btn chat-menu__action-btn--reply';
+                replyButton.dataset.icon = 'reply';
                 replyButton.textContent = lang === 'ja' ? 'メッセージにリプライ' : 'Reply to Message';
                 replyButton.onclick = () => startReplyToMessage(messageId);
                 messageMenuActions.appendChild(replyButton);
@@ -2155,6 +2176,7 @@
                 const copyButton = document.createElement('button');
                 copyButton.type = 'button';
                 copyButton.className = 'chat-menu__action-btn';
+                copyButton.dataset.icon = 'copy';
                 copyButton.textContent = lang === 'ja' ? 'メッセージをコピー' : 'Copy Message';
                 copyButton.onclick = () => copyMessageText(messageId);
                 messageMenuActions.appendChild(copyButton);
@@ -2164,12 +2186,14 @@
                 if (canDeleteMessages || isOwnMessage) {
                     const deleteButton = document.createElement('button');
                     deleteButton.className = 'chat-menu__action-btn chat-menu__action-btn--danger';
+                    deleteButton.dataset.icon = 'trash';
                     deleteButton.textContent = lang === 'ja' ? 'メッセージを削除' : 'Delete Message';
                     deleteButton.onclick = () => handleDeleteMessage(messageId);
                     messageMenuActions.appendChild(deleteButton);
                 } else if (targetElement?.dataset?.messageType !== 'warning') {
                     const reportButton = document.createElement('button');
                     reportButton.className = 'chat-menu__action-btn chat-menu__action-btn--report';
+                    reportButton.dataset.icon = 'flag';
                     reportButton.textContent = lang === 'ja' ? 'メッセージを通報' : 'Report Message';
                     reportButton.onclick = () => { openReportModal(messageId); hideMessageMenu(); };
                     messageMenuActions.appendChild(reportButton);
@@ -2234,12 +2258,10 @@
                     profileLink.href = `/${lang}/player/profile/${messageData.mainAccountTag.substring(1)}`;
                     const profileButton = document.createElement('button');
                     profileButton.className = 'chat-menu__action-btn';
-                    profileButton.style.gap = '0';
-                    profileButton.style.display = 'flex';      // ボタンをFlexコンテナ化
-                    profileButton.style.flexWrap = 'wrap';     // 中身が長ければ自然に折り返す
-                    profileButton.style.alignItems = 'center'; // 折り返した際の垂直位置を中央に
+                    profileButton.dataset.icon = 'person';
+                    // 文字と名前は chat_kit.js が1つの span にまとめる（名前の前で改行されず、長い名前は途中で折り返す）
                     const mainAccountNameHtml = escapeHtml(messageData.mainAccountName);
-                    profileButton.innerHTML = lang === 'ja' ? `このユーザーのメインアカウント("<b style="white-space: normal; overflow-wrap: normal; word-break: keep-all;">${mainAccountNameHtml}</b>")の情報を見る` : `View main account ("<b style="white-space: normal; overflow-wrap: normal; word-break: keep-all;">${mainAccountNameHtml}</b>") profile`;
+                    profileButton.innerHTML = lang === 'ja' ? `このユーザーのメインアカウント("<b>${mainAccountNameHtml}</b>")の情報を見る` : `View main account ("<b>${mainAccountNameHtml}</b>") profile`;
                     profileLink.appendChild(profileButton);
                     hostMenuActions.appendChild(profileLink);
                 }
@@ -2253,6 +2275,7 @@
                     const giftButton = document.createElement('button');
                     giftButton.type = 'button';
                     giftButton.className = 'chat-menu__action-btn chat-menu__action-btn--gift';
+                    giftButton.dataset.icon = 'gift';
                     giftButton.textContent = lang === 'ja' ? 'このユーザーにトークンを贈る' : 'Gift tokens to this user';
                     if (!currentUserId) {
                         giftButton.classList.remove('chat-menu__action-btn--gift');
@@ -2297,6 +2320,7 @@
                     const mentionButton = document.createElement('button');
                     mentionButton.type = 'button';
                     mentionButton.className = 'chat-menu__action-btn chat-menu__action-btn--reply';
+                    mentionButton.dataset.icon = 'at';
                     mentionButton.textContent = lang === 'ja' ? 'このユーザーをメンション' : 'Mention This User';
                     mentionButton.onclick = () => {
                         hideHostMenu();
@@ -2312,6 +2336,7 @@
 
                     const globalBlockButton = document.createElement('button');
                     globalBlockButton.className = 'chat-menu__action-btn chat-menu__action-btn--danger';
+                    globalBlockButton.dataset.icon = 'block';
                     globalBlockButton.textContent = lang === 'ja' ? 'このユーザーをブロック' : 'Block this user';
                     globalBlockButton.onclick = () => {
                         handleGlobalBlockUser(messageData.userId);
@@ -2328,10 +2353,12 @@
                     const permitButton = document.createElement('button');
                     permitButton.className = 'chat-menu__action-btn';
                     if (isPermitted) {
+                        permitButton.dataset.icon = 'x';
                         permitButton.classList.add('chat-menu__action-btn--danger');
                         permitButton.textContent = lang === 'ja' ? `このユーザーの${linkType}クリックの個別許可を取り消し` : `Revoke individual permission for this user's ${linkType}`;
                         permitButton.onclick = () => hostAction('unpermit', targetUserId, messageData.userName);
                     } else {
+                        permitButton.dataset.icon = 'ok';
                         permitButton.classList.add('chat-menu__action-btn--permit');
                         permitButton.textContent = lang === 'ja' ? `このユーザーの${linkType}クリックを個別に許可` : `Individually permit this user to click the ${linkType}`;
                         permitButton.onclick = () => hostAction('permit', targetUserId, messageData.userName);
@@ -2671,6 +2698,7 @@
                 // 本文の「@名前」は、メッセージのメニューではなく、その人のメニュー（アイコンを押したときと同じ）
                 const mentionEl = event.target.closest('.message-bubble__mention');
                 if (mentionEl && event.currentTarget.contains(mentionEl)) {
+                    if (closeIfRetap(hostMenu, mentionEl, hideHostMenu)) return;
                     setupAndShowHostMenu(mentionEl, mentionEl.dataset);
                     return;
                 }
@@ -2678,6 +2706,7 @@
                 const userMenuTrigger = event.target.closest('.token-gift-event__user, .post-comment__host-name');
                 if (userMenuTrigger && event.currentTarget.contains(userMenuTrigger)) {
                     if (!userMenuTrigger.classList.contains('token-gift-event__user--blocked')) {
+                        if (closeIfRetap(hostMenu, userMenuTrigger, hideHostMenu)) return;
                         setupAndShowHostMenu(userMenuTrigger, userMenuTrigger.dataset);
                     }
                     return;
@@ -2696,6 +2725,7 @@
                         ) {
                             return;
                         }
+                        if (closeIfRetap(messageMenu, giftBox, hideMessageMenu)) return;
                         setupAndShowGiftCommentMenu(giftBox, giftEvent);
                     }
                     return;
@@ -2721,6 +2751,7 @@
                     }
                     const messageBubble = messageText.closest('.message-bubble');
                     if (messageBubble && isPermittedToChat) {
+                        if (closeIfRetap(messageMenu, messageBubble, hideMessageMenu)) return;
                         setupAndShowMenu(messageBubble, messageBubble.dataset.messageId, messageBubble.dataset.userId);
                     }
                     return; 
@@ -2728,6 +2759,7 @@
                 if (iconWrapper && iconWrapper.classList.contains('message-bubble__icon-wrapper--clickable')) {
                     const messageBubble = iconWrapper.closest('.message-bubble');
                     if (messageBubble) {
+                        if (closeIfRetap(hostMenu, iconWrapper, hideHostMenu)) return;
                         setupAndShowHostMenu(iconWrapper, messageBubble.dataset);
                     }
                     return;
@@ -2775,21 +2807,7 @@
                 }
                 maybeLoadOlderMessages();
                 maybeLoadNewerMessages();
-                if (isNearBottom()) {
-                    hideNewMessagesIndicator();
-                }
             });
-
-            if (newMessagesIndicator) {
-                newMessagesIndicator.addEventListener('click', () => {
-                    hideNewMessagesIndicator();
-                    if (!isAtLiveTip) {
-                        window.location.href = latestChatUrl();
-                        return;
-                    }
-                    scrollMessagesToBottom();
-                });
-            }
 
             // --- メンションの候補（「@」を打つと、スレッド主と最近書いた人を出す。成立はサーバーが本文で決める） ---
             const mentionPop = document.getElementById('mention-pop');
@@ -2999,7 +3017,6 @@
                     // setTimeoutを使い、ブラウザの再描画処理の後に実行されるようにする
                     setTimeout(() => {
                         scrollMessagesToBottom();
-                        hideNewMessagesIndicator();
                     }, 0); // 0ミリ秒の遅延でも、実行タイミングを遅らせる効果がある
                 });
             }
@@ -3292,6 +3309,7 @@
                     const button = document.createElement('button');
                     button.type = 'button';
                     button.className = 'chat-menu__action-btn';
+                    button.dataset.icon = 'bell';
                     button.textContent = getThreadNotificationMenuLabel(state, targetMode);
                     button.onclick = () => updateThreadNotificationMode(targetMode);
                     return button;
@@ -3372,7 +3390,7 @@
                     if (edge === 'oldest') {
                         scrollMessagesToTop();
                     } else {
-                        hideNewMessagesIndicator();
+                        if (newPill) newPill.clear();
                         scrollMessagesToBottom();
                     }
                 } catch (error) {
@@ -3394,6 +3412,7 @@
                 const jumpTopButton = document.createElement('button');
                 jumpTopButton.type = 'button';
                 jumpTopButton.className = 'chat-menu__action-btn';
+                jumpTopButton.dataset.icon = 'up';
                 jumpTopButton.textContent = lang === 'ja' ? 'スレッドの一番上へ' : 'Jump to Top of Thread';
                 jumpTopButton.disabled = atAbsoluteTop;
                 jumpTopButton.onclick = () => jumpToThreadEdge('oldest');
@@ -3402,6 +3421,7 @@
                 const jumpBottomButton = document.createElement('button');
                 jumpBottomButton.type = 'button';
                 jumpBottomButton.className = 'chat-menu__action-btn';
+                jumpBottomButton.dataset.icon = 'down';
                 jumpBottomButton.textContent = lang === 'ja' ? 'スレッドの一番下へ' : 'Jump to Bottom of Thread';
                 jumpBottomButton.disabled = atAbsoluteBottom;
                 jumpBottomButton.onclick = () => jumpToThreadEdge('newest');
@@ -3421,6 +3441,7 @@
                     const repostButton = document.createElement('button');
                     repostButton.type = 'button';
                     repostButton.className = 'chat-menu__action-btn';
+                    repostButton.dataset.icon = 'repost';
                     repostButton.textContent = lang === 'ja' ? 'この投稿をリポスト' : 'Repost This Post';
                     Object.assign(repostButton.dataset, {
                         postId: String(currentPostState.id),
@@ -3446,6 +3467,7 @@
                     const shareButton = document.createElement('button');
                     shareButton.type = 'button';
                     shareButton.className = 'chat-menu__action-btn';
+                    shareButton.dataset.icon = 'share';
                     shareButton.textContent = lang === 'ja' ? 'このスレッドを共有' : 'Share This Thread';
                     shareButton.onclick = () => {
                         hideThreadMenu();
@@ -3488,6 +3510,7 @@
                     const infoLink = document.createElement('a');
                     infoLink.href = themeBoardInfoLink.url;
                     infoLink.className = 'chat-menu__action-btn';
+                    infoLink.dataset.icon = 'info';
                     infoLink.textContent = themeBoardInfoLink.label;
                     infoLink.addEventListener('click', () => hideThreadMenu());
                     threadMenuActions.appendChild(infoLink);

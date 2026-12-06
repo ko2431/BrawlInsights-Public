@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="{{ url_for('static', path='/css/reactions.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/board_shell.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/chat.css') }}?v={{ app_version }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/components/chat_kit.css') }}?v={{ app_version }}">
     {# 通知の部分再読み込みで横にはみ出したあと、iOS がページ幅を広げたままズームダウンするのを防ぐ #}
     <style>html { overflow-x: hidden; }</style>
 {% endblock %}
@@ -86,6 +87,7 @@
     {# 一覧のリアルタイム更新（新着のボタン・数の自動更新）。board_shell.js の後 #}
     <script src="{{ url_for('static', path='/js/pages/board_live.js') }}?v={{ app_version }}"></script>
     <script src="{{ url_for('static', path='/js/pages/board_fragment_pagination.js') }}?v={{ app_version }}"></script>
+    <script src="{{ url_for('static', path='/js/chat_kit.js') }}?v={{ app_version }}"></script>
     <script src="{{ url_for('static', path='/js/pages/notifications.js') }}?v={{ app_version }}"></script>
     <script>
     document.addEventListener('DOMContentLoaded', () => {

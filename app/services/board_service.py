@@ -1570,6 +1570,7 @@ async def check_invitation_link(db: asyncpg.Connection, text: str, type: str) ->
 #* /---*---*---*---*---*---*---*---*/
 # ヘルパー関数
 def format_chat_time_ja(utc_dt: datetime.datetime) -> str:
+    # チャットの時刻（日本時間）。画面ではブラウザが端末の時刻で書き直す（chat_kit.js の formatTime と同じ形）
     # JSTに変換
     jst_dt = utc_dt.astimezone(datetime.timezone(datetime.timedelta(hours=9)))
     
@@ -1589,8 +1590,10 @@ def format_chat_time_ja(utc_dt: datetime.datetime) -> str:
         return time_str
     elif date_diff == -1:  # 昨日
         return f"昨日 {time_str}"
-    else:  # 一昨日以前
-        return f"{jst_dt.month:02d}/{jst_dt.day:02d} {time_str}"
+    elif jst_dt.year == now.year:  # 今年（月日は0で埋めない。ブラウザの chat_kit.js と同じ）
+        return f"{jst_dt.month}/{jst_dt.day} {time_str}"
+    else:  # 去年以前
+        return f"{jst_dt.year}/{jst_dt.month}/{jst_dt.day} {time_str}"
 
 def format_chat_time_en(utc_dt: datetime.datetime) -> str:
     # UTCのまま扱う
@@ -1610,8 +1613,10 @@ def format_chat_time_en(utc_dt: datetime.datetime) -> str:
         return time_str
     elif date_diff == -1:  # 昨日
         return f"Yesterday {time_str}"
-    else:  # 一昨日以前
-        return f"{utc_dt.month:02d}/{utc_dt.day:02d} {time_str}"
+    elif utc_dt.year == now_utc.year:  # 今年
+        return f"{utc_dt.month}/{utc_dt.day} {time_str}"
+    else:  # 去年以前
+        return f"{utc_dt.year}/{utc_dt.month}/{utc_dt.day} {time_str}"
 
 class Message:
     def __init__(self) -> None:
@@ -1704,7 +1709,8 @@ class Message:
         instance.reply_to = None
         instance.mentions = await _mention_display_info(db, dbrow["mentions"] if "mentions" in dbrow else None)
         instance.created_at_text_ja = format_chat_time_ja(instance.created_at)
-        instance.created_at_text_en = format_chat_time_en(instance.created_at) + " (UTC)"
+        # 表示はブラウザが見ている人の端末の時刻で書き直す（chat_kit.js）。これは書き直す前・読めなかったときの文字
+        instance.created_at_text_en = format_chat_time_en(instance.created_at)
         return instance
         
     @classmethod
