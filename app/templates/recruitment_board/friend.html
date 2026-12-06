@@ -26,19 +26,17 @@
     <div class="board-anchor" data-board-anchor="filters"></div>
     <div class="board-row board-row--filters" data-board-row="filters">
         <div class="filters__container gfilters gfilters--compact board-filterbar">
-            <form method="get" id="filterForm" class="filter-form board-filter-select" style="--gf-pad: {{ '5.6em' if lang == 'ja' else '3.9em' }};">
+            <form method="get" id="filterForm" class="filter-form board-filter-select">
                 <input type="hidden" name="limit" value="{{ limit }}"> {# 現在の値を維持 #}
                 <input type="hidden" name="region" value="{{ region }}">
                 <input type="hidden" id="eliminateDuplicatesInput" name="eliminate_duplicates" value="{{ 'true' if eliminate_duplicates else 'false' }}">
                 <input type="hidden" name="only_joinable" id="onlyJoinableInput" value="{{ 'true' if only_joinable else 'false' }}">
-                <label for="filterSelect" class="filter-form__label">{% if lang == "ja" %}フィルター{% else %}Filter{% endif %}</label>
-                <select name="filter" id="filterSelect" class="filter-form__select">
-                    <option value="all" {% if not eliminate_duplicates and filter == "all" %}selected{% endif %}>{% if lang == "ja" %}すべて表示{% else %}Show All{% endif %}</option>
-                    <option value="eliminate_duplicates" {% if eliminate_duplicates or filter == "eliminate_duplicates" %}selected{% endif %}>{% if lang == "ja" %}連投を排除して表示{% else %}Exclude Duplicates{% endif %}</option>
-                    <option value="only_participated_threads" {% if filter == "only_participated_threads" %}selected{% endif %}>{% if lang == "ja" %}チャットに参加した投稿のみ表示{% else %}Only Show Joined Chats{% endif %}</option>
-                    <option value="only_own_posts" {% if filter == "only_own_posts" %}selected{% endif %}>{% if lang == "ja" %}自分の投稿のみ表示{% else %}Only Show Your Own Posts{% endif %}</option>
-                </select>
-                <noscript><button type="submit" class="button button--primary" style="margin-left: 5px; font-size: 13px; padding: 4px 8px;">{% if lang == "ja" %}適用{% else %}Apply{% endif %}</button></noscript>
+                {# フィルターのボタン（押すと全項目のポップアップ。js/board_filter.js と各掲示板の JS） #}
+                <button type="button" class="board-filter-btn" id="boardFilterButton" aria-haspopup="dialog" aria-expanded="false">
+                    <span class="board-filter-btn__k">{% if lang == "ja" %}フィルター{% else %}Filter{% endif %}</span>
+                    <span class="board-filter-btn__dot" hidden></span>
+                    <span class="board-filter-btn__v">{% if lang == "ja" %}すべて表示{% else %}Show All{% endif %}</span>
+                </button>
             </form>
             <label class="filter-form board-switch-item">
                 <span class="board-switch-item__label">{% if lang == "ja" %}申請可能な募集のみ{% else %}Requestable only{% endif %}</span>
@@ -252,6 +250,8 @@
 {% block scripts %}
     {{ super() }}
     <script src="{{ url_for('static', path='/js/url_detect.js') }}?v={{ app_version }}"></script>
+    {# フィルターのボタンとポップアップ（各掲示板の JS より先） #}
+    <script src="{{ url_for('static', path='/js/board_filter.js') }}?v={{ app_version }}"></script>
     <script src="{{ url_for('static', path='/js/pages/board_shell.js') }}?v={{ app_version }}"></script>
     {# 一覧のリアルタイム更新（新着のボタン・数の自動更新）。board_shell.js の後 #}
     <script src="{{ url_for('static', path='/js/pages/board_live.js') }}?v={{ app_version }}"></script>

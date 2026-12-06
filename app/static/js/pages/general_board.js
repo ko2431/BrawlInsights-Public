@@ -6,21 +6,75 @@
 
     const AGO_UPDATE_INTERVAL_MS = 60000;
     const DEFAULT_FILTER = 'all';
-    const FILTER_INCLUDE_ALL = 'all';
-    // 「すべて表示」系のフィルターと、除外するカテゴリー（サーバーの GENERAL_BOARD_ALL_FILTERS と同じ）
-    const ALL_FILTER_EXCLUDES = {
-        all: [],
+    const STORAGE_KEY_TAB = 'generalBoardTab';
+    const STORAGE_KEY_FILTER = 'generalBoardFilter';
+    const VALID_TABS = new Set(['latest', 'trending', 'own', 'participated', 'liked']);
+
+    // --- フィルター（B-119 段階4）: 表示するカテゴリーをチェックで選ぶ ---
+    // 値の書き方はサーバーの _normalize_general_board_query と同じ。
+    // "all"・カテゴリー1つ・"in-a-b"（これらだけ）・"ex-a-b"（これら以外）・"none"（何も選んでいない）。旧 "all_except_..." も読む。
+    // 選んだものが半分以下なら「だけ」、それより多ければ「以外」で送る（カテゴリーが増えたとき、意図せず除かれないように）。
+    // ブロスタ情報は選べない（「すべて」「以外」のときだけ出る）
+    const FILTER_CATEGORIES = [
+        ['chat', '雑談', 'Chat', 'ui/family_friendly.png'],
+        ['question', '質問', 'Question', 'ui/mystery.png'],
+        ['tournament', '大会', 'Tournament', 'mode_icons/challenge.png'],
+        ['offtopic', 'オフトピック', 'Off Topic', 'ui/gameroom.png'],
+        ['x', 'X', 'X', 'ui/x.png'],
+        ['discord', 'Discord', 'Discord', 'ui/discord.svg'],
+        ['youtube', 'YouTube', 'YouTube', 'ui/youtube.png'],
+        ['tiktok', 'TikTok', 'TikTok', 'ui/tiktok_white.png'],
+    ];
+    const FILTER_KEYS = FILTER_CATEGORIES.map((c) => c[0]);
+    const LEGACY_FILTER_EXCLUDES = {
         all_except_tournament: ['tournament'],
         all_except_offtopic: ['offtopic'],
         all_except_tournament_offtopic: ['tournament', 'offtopic'],
     };
-    const STORAGE_KEY_TAB = 'generalBoardTab';
-    const STORAGE_KEY_FILTER = 'generalBoardFilter';
-    const VALID_TABS = new Set(['latest', 'trending', 'own', 'participated', 'liked']);
-    const VALID_FILTERS = new Set([
-        ...Object.keys(ALL_FILTER_EXCLUDES), 'chat', 'question', 'tournament', 'offtopic',
-        'brawl_info', 'x', 'discord', 'youtube', 'tiktok',
-    ]);
+    // 表示するカテゴリーの集合（読めない値は null）
+    function shownCategories(filter) {
+        const value = String(filter || '');
+        if (value === 'all') return new Set(FILTER_KEYS);
+        if (value === 'none') return new Set();
+        if (LEGACY_FILTER_EXCLUDES[value]) return new Set(FILTER_KEYS.filter((k) => !LEGACY_FILTER_EXCLUDES[value].includes(k)));
+        if (FILTER_KEYS.includes(value)) return new Set([value]);
+        if (value === 'brawl_info') return new Set();
+        const m = value.match(/^(in|ex)-([a-z_-]+)$/);
+        if (!m) return null;
+        const names = m[2].split('-');
+        if (!names.every((n) => FILTER_KEYS.includes(n))) return null;
+        return m[1] === 'in' ? new Set(names) : new Set(FILTER_KEYS.filter((k) => !names.includes(k)));
+    }
+    function encodeFilter(shown) {
+        const picked = FILTER_KEYS.filter((k) => shown.has(k));
+        if (picked.length === FILTER_KEYS.length) return 'all';
+        if (!picked.length) return 'none';
+        if (picked.length === 1) return picked[0];
+        if (picked.length <= FILTER_KEYS.length / 2) return `in-${picked.join('-')}`;
+        return `ex-${FILTER_KEYS.filter((k) => !shown.has(k)).join('-')}`;
+    }
+    function normalizeFilter(filter) {
+        // ブロスタ情報（今は選べない）だけを見る古い値は、そのまま残す
+        if (filter === 'brawl_info') return filter;
+        const shown = shownCategories(filter);
+        return shown ? encodeFilter(shown) : DEFAULT_FILTER;
+    }
+    function filterLabel(filter, lang) {
+        const ja = lang === 'ja';
+        if (filter === 'brawl_info') return ja ? 'ブロスタ情報' : 'Brawl Info';
+        const shown = shownCategories(filter) || new Set(FILTER_KEYS);
+        const name = (k) => { const c = FILTER_CATEGORIES.find((x) => x[0] === k); return ja ? c[1] : c[2]; };
+        if (shown.size === FILTER_KEYS.length) return ja ? 'すべて表示' : 'Show All';
+        if (!shown.size) return ja ? 'カテゴリー未選択' : 'No categories';
+        const picked = FILTER_KEYS.filter((k) => shown.has(k));
+        if (picked.length <= FILTER_KEYS.length / 2) {
+            if (picked.length <= 2) return ja ? `${picked.map(name).join('・')}のみ` : `${picked.map(name).join(', ')} only`;
+            return ja ? `${picked.length}件のカテゴリー` : `${picked.length} categories`;
+        }
+        const hidden = FILTER_KEYS.filter((k) => !shown.has(k)).map(name);
+        if (hidden.length <= 2) return ja ? `${hidden.join('・')}以外` : `All but ${hidden.join(', ')}`;
+        return ja ? `${hidden.length}件を除く` : `Excl. ${hidden.length}`;
+    }
 
     // 検索（サーバー側 app/core/text_search.py と同じ規則で正規化する）
     const SEARCH_MAX_LENGTH = 50;
@@ -33,6 +87,56 @@
 
     let fabCooldownTimer = null;
     let postDelegationBound = false;
+    let filterControl = null; // フィルターのボタン（BIBoardFilter.attach）
+
+    // フィルターのボタン: 「すべて表示」と、表示するカテゴリーのチェック（右に「すべて外す」／何も選んでいなければ「すべて選ぶ」）
+    function bindFilterControl(lang) {
+        const F = window.BIBoardFilter;
+        const button = document.getElementById('boardFilterButton');
+        if (!F || !button || filterControl) return;
+        const ja = lang === 'ja';
+        const current = () => (window.generalBoardFragment ? window.generalBoardFragment.filter : DEFAULT_FILTER);
+        const apply = (shown) => window.generalBoardFragment?.setFilter(encodeFilter(shown));
+        filterControl = F.attach(button, {
+            label: () => filterLabel(current(), lang),
+            state: () => {
+                const filter = current();
+                if (filter === 'none') return 'warn';
+                return filter === DEFAULT_FILTER ? '' : 'on';
+            },
+            build(pop) {
+                const shown = shownCategories(current()) || new Set();
+                const all = shown.size === FILTER_KEYS.length;
+                F.option(F.section(pop), {
+                    label: ja ? 'すべて表示' : 'Show All',
+                    on: all,
+                    onClick: () => apply(new Set(FILTER_KEYS)),
+                });
+                const sec = F.section(pop);
+                F.head(sec, ja ? '表示するカテゴリー' : 'Categories to show',
+                    shown.size ? (ja ? 'すべて外す' : 'Clear all') : (ja ? 'すべて選ぶ' : 'Select all'),
+                    () => apply(shown.size ? new Set() : new Set(FILTER_KEYS)));
+                FILTER_CATEGORIES.forEach(([key, nameJa, nameEn, icon]) => {
+                    F.option(sec, {
+                        label: ja ? nameJa : nameEn,
+                        icon: `/static/images/${icon}`,
+                        iconClass: `board-filter-opt__icon--${key}`,
+                        on: shown.has(key),
+                        multi: true,
+                        onClick: () => {
+                            const next = new Set(shown);
+                            if (next.has(key)) next.delete(key); else next.add(key);
+                            apply(next);
+                        },
+                    });
+                });
+            },
+        });
+        // 何も選んでいないときの箱の「すべて表示に戻す」（フラグメントの中）
+        document.addEventListener('click', (event) => {
+            if (event.target.closest('[data-board-filter-all]')) window.generalBoardFragment?.setFilter(DEFAULT_FILTER);
+        });
+    }
 
     /** NFKC → ASCII 大文字を小文字 → カタカナをひらがな */
     function normalizeSearchText(text) {
@@ -195,7 +299,7 @@
     function writeStoredPrefs(tab, filter) {
         try {
             if (VALID_TABS.has(tab)) localStorage.setItem(STORAGE_KEY_TAB, tab);
-            if (VALID_FILTERS.has(filter)) localStorage.setItem(STORAGE_KEY_FILTER, filter);
+            if (shownCategories(filter) || filter === 'brawl_info') localStorage.setItem(STORAGE_KEY_FILTER, filter);
         } catch {
             /* ignore */
         }
@@ -338,7 +442,7 @@
             isLoading: true,
             hasError: false,
             tab: initialTab,
-            filter: initialFilter,
+            filter: normalizeFilter(initialFilter),
             q: normalizeQuery(initialQuery),
             limit,
             region,
@@ -373,6 +477,7 @@
                 const filterQueryInput = document.querySelector('#filterForm input[name="q"]');
                 if (filterSelect) filterSelect.value = this.filter;
                 if (tabInput) tabInput.value = this.tab;
+                filterControl?.refresh();
                 if (filterQueryInput) filterQueryInput.value = this.q;
 
                 const searchInput = document.getElementById('generalSearchInput');
@@ -387,7 +492,7 @@
             applyStateFromUrl() {
                 const params = new URLSearchParams(window.location.search);
                 this.tab = params.get('tab') || initialTab || 'latest';
-                this.filter = params.get('filter') || initialFilter || DEFAULT_FILTER;
+                this.filter = normalizeFilter(params.get('filter') || initialFilter || DEFAULT_FILTER);
                 this.q = normalizeQuery(params.get('q'));
             },
 
@@ -464,8 +569,10 @@
             },
 
             setFilter(newFilter) {
-                if (newFilter === this.filter) return Promise.resolve();
-                this.filter = newFilter;
+                const next = normalizeFilter(newFilter);
+                if (next === this.filter) return Promise.resolve();
+                this.filter = next;
+                filterControl?.refresh();
                 return this.load({ updateHistory: true });
             },
 
@@ -485,17 +592,13 @@
                 }
                 // 投稿後は自分の投稿が見えるよう検索を解除する
                 this.q = '';
-                const excludes = ALL_FILTER_EXCLUDES[this.filter];
-                if (excludes) {
-                    // 「すべて表示」系で投稿したカテゴリーを除いていれば、その除外だけを外す
-                    if (excludes.includes(postedCategory)) {
-                        const rest = excludes.filter((c) => c !== postedCategory);
-                        this.filter = Object.keys(ALL_FILTER_EXCLUDES)
-                            .find((key) => ALL_FILTER_EXCLUDES[key].join() === rest.join()) || FILTER_INCLUDE_ALL;
-                    }
-                } else if (this.filter !== postedCategory) {
-                    // 個別フィルターと不一致: 「すべて表示」に切り替え
-                    this.filter = FILTER_INCLUDE_ALL;
+                // 投稿したカテゴリーを表示していなければ、表示するカテゴリーに足す（選べないカテゴリーなら「すべて表示」）
+                const shown = shownCategories(this.filter);
+                if (!shown || !FILTER_KEYS.includes(postedCategory)) {
+                    if (this.filter !== postedCategory) this.filter = DEFAULT_FILTER;
+                } else if (!shown.has(postedCategory)) {
+                    shown.add(postedCategory);
+                    this.filter = encodeFilter(shown);
                 }
                 return this.load({ updateHistory: true });
             },
@@ -512,8 +615,11 @@
                     if (storedTab) this.tab = storedTab;
                 }
                 if (!params.has('filter')) {
-                    const storedFilter = readStoredPref(STORAGE_KEY_FILTER, VALID_FILTERS);
-                    if (storedFilter) this.filter = storedFilter;
+                    let storedFilter = null;
+                    try { storedFilter = localStorage.getItem(STORAGE_KEY_FILTER); } catch { /* ignore */ }
+                    if (storedFilter && (shownCategories(storedFilter) || storedFilter === 'brawl_info')) {
+                        this.filter = normalizeFilter(storedFilter);
+                    }
                 }
 
                 this.persistPrefs();
@@ -681,7 +787,7 @@
     }
 
     function bindShellControls(config) {
-        const { checkPostPermissionUrl } = config;
+        const { checkPostPermissionUrl, lang } = config;
 
         document.querySelectorAll('[data-board-tab]').forEach((link) => {
             link.addEventListener('click', (event) => {
@@ -693,15 +799,8 @@
             });
         });
 
-        const filterSelect = document.getElementById('filterSelect');
         const filterForm = document.getElementById('filterForm');
-        if (filterSelect) {
-            filterSelect.addEventListener('change', () => {
-                if (window.generalBoardFragment) {
-                    window.generalBoardFragment.setFilter(filterSelect.value);
-                }
-            });
-        }
+        bindFilterControl(lang);
         if (filterForm) {
             filterForm.addEventListener('submit', (event) => {
                 event.preventDefault();

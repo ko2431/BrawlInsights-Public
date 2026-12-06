@@ -11,7 +11,15 @@
     {% endif %}
     </p>
     {% endif %}
-    {% if posts %}
+    {% if filter == "none" and not append_mode %}
+    {# フィルターで表示するカテゴリーを1つも選んでいないとき（general_board.js がボタンで「すべて表示」に戻す） #}
+    <div class="board-state">
+        <img class="board-state__icon" src="{{ url_for('static', path='/images/ui/warning.png') }}" alt="">
+        <p class="board-state__title">{% if lang == "ja" %}表示するカテゴリーが選ばれていません{% else %}No categories selected{% endif %}</p>
+        <p class="board-state__text">{% if lang == "ja" %}フィルターから、表示するカテゴリーを1つ以上選んでください。{% else %}Choose at least one category in the filter.{% endif %}</p>
+        <button type="button" class="board-state__btn" data-board-filter-all>{% if lang == "ja" %}すべて表示に戻す{% else %}Show all{% endif %}</button>
+    </div>
+    {% elif posts %}
     {% if not search_mode %}
     {# フィルター下の説明文 #}
     <div class="info-block" style="padding: 0;">

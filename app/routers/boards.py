@@ -547,6 +547,31 @@ class GoodToggleResponse(BaseModel):
 TEAM_BOARD_CATEGORIES = frozenset({"all", "trophy", "ranked", "friendly", "event"})
 
 
+TEAM_BOARD_RECRUIT_KINDS = frozenset({"all", "instant", "later"})
+TEAM_BOARD_SCOPE_FILTERS = frozenset({"all", "only_participated_threads", "only_own_posts"})
+
+
+def _normalize_team_board_filter(filter: str, recruit: str, only_joinable: bool) -> tuple[str, str, bool]:
+    """チーム募集のフィルターを、表示する投稿（filter）と募集の種類（recruit）に分ける（B-119 段階4）。
+
+    旧: filter が「今すぐ募集のみ」「後から募集のみ」「参加可能のみ」の1つだけだった値を読み替える。
+    Returns:
+        (filter, recruit, only_joinable)
+    """
+    if filter == "only_can_participate":
+        only_joinable = True
+        filter = "all"
+    elif filter == "only_instant_recruitment":
+        recruit, filter = "instant", "all"
+    elif filter == "only_later_recruitment":
+        recruit, filter = "later", "all"
+    if filter not in TEAM_BOARD_SCOPE_FILTERS:
+        filter = "all"
+    if recruit not in TEAM_BOARD_RECRUIT_KINDS:
+        recruit = "all"
+    return filter, recruit, only_joinable
+
+
 async def _fetch_team_board_posts(
     db: asyncpg.Connection,
     request: Request,
@@ -558,6 +583,7 @@ async def _fetch_team_board_posts(
     filter: str,
     region: str,
     eliminate_duplicates: bool,
+    recruit: str = "all",
     only_joinable: bool = False,
     before_id: int | None = None,
     only_ids: list[int] | None = None,
@@ -592,10 +618,8 @@ async def _fetch_team_board_posts(
     if category not in TEAM_BOARD_CATEGORIES:
         category = "all"
 
-    # 旧フィルター値の互換: only_can_participate → only_joinable
-    if filter == "only_can_participate":
-        only_joinable = True
-        filter = "all"
+    # 旧フィルター値の互換（参加可能のみ・今すぐ／後から募集のみ）
+    filter, recruit, only_joinable = _normalize_team_board_filter(filter, recruit, only_joinable)
 
     needs_target_user = only_joinable or filter in ("only_participated_threads",)
     needs_target_player = only_joinable
@@ -615,6 +639,7 @@ async def _fetch_team_board_posts(
             author_user_id=user.id if filter == "only_own_posts" and user else None,
             author_ip=viewer_ip if filter == "only_own_posts" and not user else None,
             filter=filter,
+            recruit_kind=None if recruit == "all" else recruit,
             only_joinable=only_joinable,
             viewer_ip=viewer_ip if only_joinable and not user else None,
             before_id=before_id,
@@ -653,6 +678,7 @@ async def team_recruitment_board_fragment(
     mode: str = Query("all", description="表示するモード"),
     region: str = Query("all", description="表示する地域"),
     filter: str = Query("all", description="フィルター"),
+    recruit: str = Query("all", description="募集の種類（all / instant / later）"),
     eliminate_duplicates: bool = Query(False, description="重複を排除するかどうか"),
     only_joinable: bool = Query(False, description="参加可能な募集のみ表示するかどうか"),
     ids: str | None = BOARD_LIVE_IDS_QUERY,
@@ -672,10 +698,8 @@ async def team_recruitment_board_fragment(
         except Exception as e:
             logger.debug(f"{user.name}のメインアカウントのプレイヤーデータ取得中にその他のエラーが発生しました: {e}", exc_info=True)
 
-    # 旧フィルター値の互換
-    if filter == "only_can_participate":
-        only_joinable = True
-        filter = "all"
+    # 旧フィルター値の互換（参加可能のみ・今すぐ／後から募集のみ）
+    filter, recruit, only_joinable = _normalize_team_board_filter(filter, recruit, only_joinable)
 
     # 「さらに表示」は、表示しているいちばん古い投稿より古いものを取る（ページ番号だと上に新着が入ったときに重複する）
     only_ids = _board_live_ids(ids)
@@ -689,6 +713,7 @@ async def team_recruitment_board_fragment(
         category=category,
         mode=mode,
         filter=filter,
+        recruit=recruit,
         region=region,
         eliminate_duplicates=eliminate_duplicates,
         only_joinable=only_joinable,
@@ -744,6 +769,7 @@ async def team_recruitment_board(
     mode: str = Query("all", description="表示するモード"),
     region: str = Query("all", description="表示する地域"),
     filter: str = Query("all", description="only_participated_threads / only_own_posts"),
+    recruit: str = Query("all", description="募集の種類（all / instant / later）"),
     eliminate_duplicates: bool = Query(False, description="重複を排除するかどうか"),
     only_joinable: bool = Query(False, description="参加可能な募集のみ表示するかどうか"),
     db: asyncpg.Connection = Depends(get_shared_db)
@@ -764,10 +790,8 @@ async def team_recruitment_board(
     if category not in TEAM_BOARD_CATEGORIES:
         category = "all"
 
-    # 旧フィルター値の互換
-    if filter == "only_can_participate":
-        only_joinable = True
-        filter = "all"
+    # 旧フィルター値の互換（参加可能のみ・今すぐ／後から募集のみ）
+    filter, recruit, only_joinable = _normalize_team_board_filter(filter, recruit, only_joinable)
 
     context = {
         "request": request,
@@ -778,6 +802,7 @@ async def team_recruitment_board(
         "category": category,
         "mode": mode,
         "filter": filter,
+        "recruit": recruit,
         "eliminate_duplicates": eliminate_duplicates,
         "only_joinable": only_joinable,
         "main_account": main_account,
@@ -1202,14 +1227,27 @@ def _general_board_search_context(search: GeneralBoardSearch | None) -> dict:
     }
 
 
+# 画面のフィルターで選べるカテゴリー（並びは画面と同じ。ブロスタ情報は選べず、「すべて」「これ以外」のときだけ出る）
+GENERAL_BOARD_PICKABLE_CATEGORIES: tuple[str, ...] = (
+    "chat", "question", "tournament", "offtopic", "x", "discord", "youtube", "tiktok",
+)
+# 何も選んでいないとき（画面は投稿を取りに来ないが、URL で来たときは何も返さない）
+GENERAL_BOARD_NONE_CATEGORY = "__none__"
+
+
 def _normalize_general_board_query(
     filter: str,
     tab: str,
-) -> tuple[str, str, str | None, tuple[str, ...]]:
+) -> tuple[str, str, str | None, tuple[str, ...], tuple[str, ...]]:
     """なんでも掲示板の tab / filter クエリを正規化する。
 
+    filter の書き方（B-119 段階4。general_board.js の encodeFilter と同じ）:
+    - "all"（すべて）／カテゴリー1つ（"chat" など）
+    - "in-chat-question"（これらだけ）／"ex-tournament-offtopic"（これら以外）／"none"（何も選んでいない）
+    - 旧: "all_except_tournament" など（"ex-..." に読み替える）
+
     Returns:
-        (tab, filter, category_filter, exclude_categories)
+        (tab, filter, category_filter, exclude_categories, include_categories)。filter は正規化した書き方
     """
     if filter in LEGACY_GENERAL_TAB_FILTERS:
         tab = LEGACY_GENERAL_TAB_FILTERS[filter]
@@ -1217,13 +1255,36 @@ def _normalize_general_board_query(
     if tab not in GENERAL_BOARD_TABS:
         tab = "latest"
 
-    if filter not in GENERAL_BOARD_CATEGORY_FILTERS and filter not in GENERAL_BOARD_ALL_FILTERS:
-        filter = GENERAL_BOARD_DEFAULT_FILTER
+    filter = filter or GENERAL_BOARD_DEFAULT_FILTER
+    picked: tuple[str, ...] | None = None
+    mode = ""
+    if filter in GENERAL_BOARD_ALL_FILTERS:
+        mode, picked = "ex", GENERAL_BOARD_ALL_FILTERS[filter]
+    elif filter == "none":
+        mode, picked = "in", ()
+    elif filter.startswith(("in-", "ex-")):
+        names = set(filter[3:].split("-"))
+        if names <= set(GENERAL_BOARD_PICKABLE_CATEGORIES):
+            mode = filter[:2]
+            picked = tuple(c for c in GENERAL_BOARD_PICKABLE_CATEGORIES if c in names)
 
-    category_filter = filter if filter in GENERAL_BOARD_CATEGORY_FILTERS else None
-    exclude_categories = GENERAL_BOARD_ALL_FILTERS.get(filter, ())
+    if mode == "ex":
+        if not picked:
+            return tab, "all", None, (), ()
+        if len(picked) == len(GENERAL_BOARD_PICKABLE_CATEGORIES):
+            mode, picked = "in", ()
+        else:
+            return tab, "ex-" + "-".join(picked), None, picked, ()
+    if mode == "in":
+        if not picked:
+            return tab, "none", None, (), (GENERAL_BOARD_NONE_CATEGORY,)
+        if len(picked) == 1:
+            return tab, picked[0], picked[0], (), ()
+        return tab, "in-" + "-".join(picked), None, (), picked
 
-    return tab, filter, category_filter, exclude_categories
+    if filter in GENERAL_BOARD_CATEGORY_FILTERS:
+        return tab, filter, filter, (), ()
+    return tab, GENERAL_BOARD_DEFAULT_FILTER, None, (), ()
 
 
 async def _fetch_general_board_posts(
@@ -1258,10 +1319,13 @@ async def _fetch_general_board_posts(
     else:
         blocked_ids = {"user_ids": [], "anonymous_ids": []}
 
-    tab, filter, category_filter, exclude_categories = _normalize_general_board_query(filter, tab)
+    tab, filter, category_filter, exclude_categories, include_categories = _normalize_general_board_query(filter, tab)
 
     try:
-        if tab == "trending":
+        if include_categories == (GENERAL_BOARD_NONE_CATEGORY,):
+            # 表示するカテゴリーを1つも選んでいない: 問い合わせずに空にする（フラグメントが専用の箱を出す）
+            posts_data, total_posts = [], 0
+        elif tab == "trending":
             posts_data, total_posts = await get_trending_general_posts(
                 db,
                 per_page=limit,
@@ -1270,6 +1334,7 @@ async def _fetch_general_board_posts(
                 category=category_filter,
                 exclude_categories=exclude_categories,
                 search=search,
+                categories=include_categories,
             )
         else:
             posts_filter = None
@@ -1297,6 +1362,7 @@ async def _fetch_general_board_posts(
                 target_player=None,
                 category=category_filter,
                 exclude_categories=exclude_categories,
+                categories=include_categories,
                 eliminate_duplicates=eliminate_duplicates,
                 author_user_id=author_user_id,
                 author_ip=author_ip,
@@ -1384,7 +1450,7 @@ async def general_board_fragment(
         except Exception as e:
             logger.debug(f"{user.name}のメインアカウントのプレイヤーデータ取得中にその他のエラーが発生しました: {e}", exc_info=True)
 
-    tab, filter, _, _ = _normalize_general_board_query(filter, tab)
+    tab, filter, _, _, _ = _normalize_general_board_query(filter, tab)
     search = parse_general_board_search(q)
     # 「さらに表示」は、表示しているいちばん古い投稿より古いものを取る（ページ番号だと上に新着が入ったときに重複する）。
     # 話題は並びがいいねの数で変わるので、ページ番号のまま（重複はブラウザで除く）
@@ -1470,7 +1536,7 @@ async def general_board(
     # 投稿が許可されているか確認
     is_permitted_to_post, cooldown_seconds = await check_post_permitted(db, "general", ip = get_ip(request), user_id = user.id if user else None)
 
-    tab, filter, _, _ = _normalize_general_board_query(filter, tab)
+    tab, filter, _, _, _ = _normalize_general_board_query(filter, tab)
 
     # テンプレートに渡すコンテキスト（投稿一覧はフラグメントで遅延読み込み）
     context = {

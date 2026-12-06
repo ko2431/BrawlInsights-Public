@@ -1286,6 +1286,7 @@ async def get_posts(db: asyncpg.Connection, page: int = 1, per_page: int = 100, 
                     category: str | None = None, mode: str | None = None, hashtag: str | None = None, include_deleted_post: bool = False,
                     eliminate_duplicates: bool = False, author_user_id: int | None = None, author_ip: str | None = None,
                     filter: str | None = None, exclude_categories: tuple[str, ...] = (),
+                    categories: tuple[str, ...] = (), recruit_kind: str | None = None,
                     only_joinable: bool = False, viewer_ip: str | None = None,
                     search: GeneralBoardSearch | None = None, before_id: int | None = None,
                     only_ids: list[int] | None = None, after_id: int | None = None,
@@ -1309,6 +1310,8 @@ async def get_posts(db: asyncpg.Connection, page: int = 1, per_page: int = 100, 
         author_ip (str | None): author_user_idが未指定の場合、同じIPアドレスのゲスト投稿のみを取得する。
         filter (str | None): 絞り込み種別。'only_instant_recruitment' / 'only_later_recruitment' / 'only_participated_threads' / 'only_liked_posts' など。
         exclude_categories (tuple[str, ...]): 指定したカテゴリーの投稿を除外する。デフォルトは空（除外しない）。
+        categories (tuple[str, ...]): 指定した場合、これらのカテゴリーの投稿だけを取得する（なんでも掲示板の「いくつかだけ」）。
+        recruit_kind (str | None): チーム募集の種類。'instant'（今すぐ募集）/ 'later'（後から募集）。filter と同時に指定できる。
         only_joinable (bool): Trueの場合、参加可能な投稿のみに絞り込む。filter と同時指定可能。
         viewer_ip (str | None): 未ログインの閲覧者IP。参加可否フィルタで同じIPのゲスト投稿を残すために用いる。
         search (GeneralBoardSearch | None): なんでも掲示板の検索条件（本文 or 投稿者名）。指定時は type='general' に限定される。
@@ -1389,6 +1392,7 @@ def _general_trending_base_where(
     region: str | None,
     category: str | None,
     exclude_categories: tuple[str, ...],
+    categories: tuple[str, ...] = (),
 ) -> tuple[list[str], list[Any]]:
     query_params: list[Any] = []
     where_clauses = ["p.type = 'general'", "p.is_deleted = FALSE"]
@@ -1401,6 +1405,9 @@ def _general_trending_base_where(
     if exclude_categories:
         query_params.append(list(exclude_categories))
         where_clauses.append(f"(p.category IS NULL OR p.category <> ALL(${len(query_params)}::text[]))")
+    if categories:
+        query_params.append(list(categories))
+        where_clauses.append(f"p.category = ANY(${len(query_params)}::text[])")
     return where_clauses, query_params
 
 
@@ -1506,6 +1513,7 @@ async def get_trending_general_posts(
     category: str | None = None,
     exclude_categories: tuple[str, ...] = (),
     search: GeneralBoardSearch | None = None,
+    categories: tuple[str, ...] = (),
 ) -> tuple[list[Post], int]:
     """なんでも掲示板の投稿を話題順で取得する。全期間の投稿が対象。
 

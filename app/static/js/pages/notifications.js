@@ -122,6 +122,7 @@
             syncShellUi() {
                 const filterSelect = document.getElementById('filterSelect');
                 if (filterSelect) filterSelect.value = this.filter;
+                notificationFilterControl?.refresh();
             },
 
             applyStateFromUrl() {
@@ -375,7 +376,39 @@
         });
     }
 
+    // フィルターのボタン（B-119 段階4）: 通知の種類を1つ選ぶ（隠したセレクトの選択肢をそのまま並べ、選ぶと閉じる）
+    let notificationFilterControl = null;
+    function bindFilterControl() {
+        const F = window.BIBoardFilter;
+        const button = document.getElementById('boardFilterButton');
+        const select = document.getElementById('filterSelect');
+        if (!F || !button || !select || notificationFilterControl) return;
+        const options = () => [...select.options];
+        notificationFilterControl = F.attach(button, {
+            label: () => {
+                const o = select.options[select.selectedIndex];
+                return o ? o.textContent.trim() : '';
+            },
+            state: () => (select.value && select.value !== 'all' ? 'on' : ''),
+            build(pop) {
+                const [first, ...rest] = options();
+                const pick = (value) => {
+                    F.close();
+                    if (select.value === value) return;
+                    select.value = value;
+                    select.dispatchEvent(new Event('change', { bubbles: true }));
+                    notificationFilterControl.refresh();
+                };
+                // 「すべて表示」とほかの種類の間は、太い区切り
+                if (first) F.option(F.section(pop), { label: first.textContent.trim(), on: select.value === first.value, onClick: () => pick(first.value) });
+                const sec = F.section(pop);
+                rest.forEach((o) => F.option(sec, { label: o.textContent.trim(), on: select.value === o.value, onClick: () => pick(o.value) }));
+            },
+        });
+    }
+
     function bindShellControls() {
+        bindFilterControl();
         const filterSelect = document.getElementById('filterSelect');
         const filterForm = document.getElementById('filterForm');
         if (filterSelect) {

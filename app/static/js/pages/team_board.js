@@ -8,17 +8,60 @@
     const STORAGE_KEY_CATEGORY = 'teamBoardCategory';
     const STORAGE_KEY_FILTER = 'teamBoardFilter';
     const STORAGE_KEY_ONLY_JOINABLE = 'teamBoardOnlyJoinable';
+    const STORAGE_KEY_RECRUIT = 'teamBoardRecruit';
+    const STORAGE_KEY_ELIMINATE = 'teamBoardEliminateDuplicates';
     const VALID_CATEGORIES = new Set(['all', 'trophy', 'ranked', 'friendly', 'event']);
-    const VALID_FILTERS = new Set([
-        'all',
-        'only_instant_recruitment',
-        'only_later_recruitment',
-        'only_participated_threads',
-        'only_own_posts',
-    ]);
+    // フィルター（B-119 段階4）: 募集の種類（recruit）・表示する投稿（filter）・連投を排除（eliminateDuplicates）を別々に選ぶ
+    const VALID_FILTERS = new Set(['all', 'only_participated_threads', 'only_own_posts']);
+    const VALID_RECRUITS = new Set(['all', 'instant', 'later']);
 
     let fabCooldownTimer = null;
     let postDelegationBound = false;
+    let filterControl = null; // フィルターのボタン（BIBoardFilter.attach）
+
+    // フィルターのボタン: 募集の種類・表示する投稿（1つずつ選ぶ）と、連投を排除して表示（スイッチ。はじめはオフ）
+    function bindFilterControl(lang) {
+        const F = window.BIBoardFilter;
+        const button = document.getElementById('boardFilterButton');
+        if (!F || !button || filterControl) return;
+        const ja = lang === 'ja';
+        const RECRUITS = [['all', 'すべての募集', 'All recruits'], ['instant', '今すぐ募集', 'Instant'], ['later', '後から募集', 'Later']];
+        const SCOPES = [['all', 'すべての投稿', 'All posts'], ['only_participated_threads', 'チャットに参加した投稿', 'Chats you joined'], ['only_own_posts', '自分の投稿', 'Your posts']];
+        const loader = () => window.teamBoardFragment || { recruit: 'all', filter: 'all', eliminateDuplicates: false };
+        const isDefault = () => { const l = loader(); return l.recruit === 'all' && l.filter === 'all' && !l.eliminateDuplicates; };
+        const text = (list, value) => { const x = list.find((r) => r[0] === value); return x ? (ja ? x[1] : x[2]) : ''; };
+        filterControl = F.attach(button, {
+            label: () => {
+                const l = loader();
+                const parts = [];
+                if (l.recruit !== 'all') parts.push(text(RECRUITS, l.recruit));
+                if (l.filter !== 'all') parts.push(text(SCOPES, l.filter));
+                if (l.eliminateDuplicates) parts.push(ja ? '連投を排除' : 'No duplicates');
+                return parts.length ? parts.join(ja ? '・' : ', ') : (ja ? 'すべて表示' : 'Show All');
+            },
+            state: () => (isDefault() ? '' : 'on'),
+            build(pop) {
+                const l = loader();
+                const kind = F.section(pop, ja ? '募集の種類' : 'Recruit type');
+                RECRUITS.forEach(([value, nameJa, nameEn]) => F.option(kind, {
+                    label: ja ? nameJa : nameEn, on: l.recruit === value, onClick: () => window.teamBoardFragment?.setFilters({ recruit: value }),
+                }));
+                const scope = F.section(pop, ja ? '表示する投稿' : 'Posts');
+                SCOPES.forEach(([value, nameJa, nameEn]) => F.option(scope, {
+                    label: ja ? nameJa : nameEn, on: l.filter === value, onClick: () => window.teamBoardFragment?.setFilters({ filter: value }),
+                }));
+                F.switchRow(F.section(pop), {
+                    label: ja ? '連投を排除して表示' : 'Hide duplicate posts',
+                    sub: ja ? '同じ人の投稿は最新のみ表示' : 'Show only the latest post per person',
+                    on: Boolean(l.eliminateDuplicates),
+                    onClick: () => window.teamBoardFragment?.setFilters({ eliminateDuplicates: !l.eliminateDuplicates }),
+                });
+                if (!isDefault()) {
+                    F.reset(pop, ja ? 'リセット' : 'Reset', () => window.teamBoardFragment?.setFilters({ recruit: 'all', filter: 'all', eliminateDuplicates: false }));
+                }
+            },
+        });
+    }
 
     function readStoredPref(key, validValues) {
         try {
@@ -41,24 +84,26 @@
         return null;
     }
 
-    function writeStoredPrefs(category, filter, onlyJoinable) {
+    function writeStoredPrefs(loader) {
         try {
-            if (VALID_CATEGORIES.has(category)) localStorage.setItem(STORAGE_KEY_CATEGORY, category);
-            if (VALID_FILTERS.has(filter)) localStorage.setItem(STORAGE_KEY_FILTER, filter);
-            localStorage.setItem(STORAGE_KEY_ONLY_JOINABLE, String(Boolean(onlyJoinable)));
+            if (VALID_CATEGORIES.has(loader.category)) localStorage.setItem(STORAGE_KEY_CATEGORY, loader.category);
+            if (VALID_FILTERS.has(loader.filter)) localStorage.setItem(STORAGE_KEY_FILTER, loader.filter);
+            if (VALID_RECRUITS.has(loader.recruit)) localStorage.setItem(STORAGE_KEY_RECRUIT, loader.recruit);
+            localStorage.setItem(STORAGE_KEY_ONLY_JOINABLE, String(Boolean(loader.onlyJoinable)));
+            localStorage.setItem(STORAGE_KEY_ELIMINATE, String(Boolean(loader.eliminateDuplicates)));
         } catch {
             /* ignore */
         }
     }
 
-    function normalizeTeamFilter(filter, onlyJoinable) {
-        if (filter === 'only_can_participate') {
-            return { filter: 'all', onlyJoinable: true };
-        }
-        if (!VALID_FILTERS.has(filter)) {
-            return { filter: 'all', onlyJoinable };
-        }
-        return { filter, onlyJoinable };
+    // 旧フィルターの値（参加可能のみ・今すぐ／後から募集のみ）を読み替える（サーバーの _normalize_team_board_filter と同じ）
+    function normalizeTeamFilter(filter, onlyJoinable, recruit = 'all') {
+        let next = { filter, onlyJoinable: Boolean(onlyJoinable), recruit: VALID_RECRUITS.has(recruit) ? recruit : 'all' };
+        if (filter === 'only_can_participate') next = { ...next, filter: 'all', onlyJoinable: true };
+        else if (filter === 'only_instant_recruitment') next = { ...next, filter: 'all', recruit: 'instant' };
+        else if (filter === 'only_later_recruitment') next = { ...next, filter: 'all', recruit: 'later' };
+        if (!VALID_FILTERS.has(next.filter)) next.filter = 'all';
+        return next;
     }
 
     function parseUtcDatetime(str) {
@@ -199,13 +244,14 @@
             category: initialCategory,
             mode: initialMode,
             filter: initialFilter,
+            recruit: initialRecruit,
             limit,
             region,
             eliminateDuplicates,
             onlyJoinable: initialOnlyJoinable,
         } = config;
 
-        const normalizedInitial = normalizeTeamFilter(initialFilter || 'all', Boolean(initialOnlyJoinable));
+        const normalizedInitial = normalizeTeamFilter(initialFilter || 'all', Boolean(initialOnlyJoinable), initialRecruit || 'all');
 
         let abortController = null;
         let agoIntervalId = null;
@@ -231,6 +277,7 @@
             category: initialCategory,
             mode: initialMode,
             filter: normalizedInitial.filter,
+            recruit: normalizedInitial.recruit,
             limit,
             region,
             eliminateDuplicates,
@@ -241,6 +288,7 @@
                     category: this.category,
                     mode: this.mode,
                     filter: this.filter,
+                    recruit: this.recruit,
                     limit: this.limit,
                     region: this.region,
                     eliminate_duplicates: String(this.eliminateDuplicates).toLowerCase(),
@@ -271,6 +319,7 @@
                 if (modeInput) modeInput.value = this.mode;
                 if (onlyJoinableInput) onlyJoinableInput.value = String(this.onlyJoinable);
                 if (onlyJoinableCheckbox) onlyJoinableCheckbox.checked = this.onlyJoinable;
+                filterControl?.refresh();
             },
 
             applyStateFromUrl() {
@@ -279,8 +328,9 @@
                 this.mode = params.get('mode') || initialMode || 'all';
                 const oj = params.get('only_joinable');
                 let onlyJoinable = oj === 'true' || oj === '1';
-                const normalized = normalizeTeamFilter(params.get('filter') || initialFilter || 'all', onlyJoinable);
+                const normalized = normalizeTeamFilter(params.get('filter') || initialFilter || 'all', onlyJoinable, params.get('recruit') || initialRecruit || 'all');
                 this.filter = normalized.filter;
+                this.recruit = normalized.recruit;
                 this.onlyJoinable = normalized.onlyJoinable;
                 const ed = params.get('eliminate_duplicates');
                 if (ed !== null) {
@@ -289,7 +339,7 @@
             },
 
             persistPrefs() {
-                writeStoredPrefs(this.category, this.filter, this.onlyJoinable);
+                writeStoredPrefs(this);
             },
 
             // soft: 一覧を残したまま取り直す（更新ボタン・引っ張って更新・削除のあとなど）。仮のカードは出さない
@@ -357,13 +407,18 @@
                 return this.load({ updateHistory: true });
             },
 
-            setFilter(newFilter) {
-                const normalized = normalizeTeamFilter(newFilter, this.onlyJoinable);
-                if (normalized.filter === this.filter && normalized.onlyJoinable === this.onlyJoinable) {
+            // フィルターのポップアップから（変えたものだけを渡す）
+            setFilters(next) {
+                const merged = {
+                    filter: next.filter ?? this.filter,
+                    recruit: next.recruit ?? this.recruit,
+                    eliminateDuplicates: next.eliminateDuplicates ?? this.eliminateDuplicates,
+                };
+                if (merged.filter === this.filter && merged.recruit === this.recruit && merged.eliminateDuplicates === this.eliminateDuplicates) {
                     return Promise.resolve();
                 }
-                this.filter = normalized.filter;
-                this.onlyJoinable = normalized.onlyJoinable;
+                Object.assign(this, merged);
+                filterControl?.refresh();
                 return this.load({ updateHistory: true });
             },
 
@@ -390,20 +445,24 @@
                     const storedCategory = readStoredPref(STORAGE_KEY_CATEGORY, VALID_CATEGORIES);
                     if (storedCategory) this.category = storedCategory;
                 }
-                if (!params.has('filter')) {
+                if (!params.has('filter') && !params.has('recruit')) {
                     let storedFilter = null;
                     try {
                         storedFilter = localStorage.getItem(STORAGE_KEY_FILTER);
                     } catch {
                         /* ignore */
                     }
-                    if (storedFilter === 'only_can_participate') {
-                        this.filter = 'all';
-                        if (!params.has('only_joinable')) this.onlyJoinable = true;
-                    } else {
-                        const validStored = readStoredPref(STORAGE_KEY_FILTER, VALID_FILTERS);
-                        if (validStored) this.filter = validStored;
+                    if (storedFilter) {
+                        // 旧: 1つの値だった保存（今すぐ／後から募集のみ・参加可能のみ）も読み替える
+                        const stored = normalizeTeamFilter(storedFilter, this.onlyJoinable, readStoredPref(STORAGE_KEY_RECRUIT, VALID_RECRUITS) || 'all');
+                        this.filter = stored.filter;
+                        this.recruit = stored.recruit;
+                        if (stored.onlyJoinable && !params.has('only_joinable')) this.onlyJoinable = true;
                     }
+                }
+                if (!params.has('eliminate_duplicates')) {
+                    const storedEliminate = readStoredBool(STORAGE_KEY_ELIMINATE);
+                    if (storedEliminate !== null) this.eliminateDuplicates = storedEliminate;
                 }
                 if (!params.has('only_joinable') && params.get('filter') !== 'only_can_participate') {
                     const storedJoinable = readStoredBool(STORAGE_KEY_ONLY_JOINABLE);
@@ -584,15 +643,8 @@
             });
         });
 
-        const filterSelect = document.getElementById('filterSelect');
         const filterForm = document.getElementById('filterForm');
-        if (filterSelect) {
-            filterSelect.addEventListener('change', () => {
-                if (window.teamBoardFragment) {
-                    window.teamBoardFragment.setFilter(filterSelect.value);
-                }
-            });
-        }
+        bindFilterControl(config.lang);
         if (filterForm) {
             filterForm.addEventListener('submit', (event) => {
                 event.preventDefault();
@@ -621,8 +673,10 @@
                 const normalized = normalizeTeamFilter(
                     state.filter || 'all',
                     state.only_joinable === 'true' || state.only_joinable === true,
+                    state.recruit || 'all',
                 );
                 window.teamBoardFragment.filter = normalized.filter;
+                window.teamBoardFragment.recruit = normalized.recruit;
                 window.teamBoardFragment.onlyJoinable = normalized.onlyJoinable;
                 window.teamBoardFragment.eliminateDuplicates = state.eliminate_duplicates === 'true'
                     || state.eliminate_duplicates === true;

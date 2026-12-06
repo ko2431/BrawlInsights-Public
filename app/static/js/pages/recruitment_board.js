@@ -13,9 +13,15 @@
         friend: 'friendBoardOnlyJoinable',
         club: 'clubBoardOnlyJoinable',
     };
-    const VALID_FILTERS = new Set([
-        'all', 'eliminate_duplicates', 'only_participated_threads', 'only_own_posts',
-    ]);
+    const STORAGE_KEY_ELIMINATE = {
+        friend: 'friendBoardEliminateDuplicates',
+        club: 'clubBoardEliminateDuplicates',
+    };
+    // フィルター（B-119 段階4）: 表示する投稿（filter）と、連投を排除して表示（eliminateDuplicates。はじめはオン）を別々に選ぶ。
+    // 旧: 1つの値だった「連投を排除して表示」（filter=eliminate_duplicates）は、表示する投稿を「すべて」にして連投の排除をオンにする
+    const VALID_FILTERS = new Set(['all', 'only_participated_threads', 'only_own_posts']);
+    const LEGACY_ELIMINATE_FILTER = 'eliminate_duplicates';
+    let filterControl = null; // フィルターのボタン（BIBoardFilter.attach）
 
     const fabCooldownTimers = {};
     const postDelegationBound = {};
@@ -41,12 +47,13 @@
         return null;
     }
 
-    function writeStoredPrefs(boardType, selectValue, onlyJoinable) {
+    function writeStoredPrefs(boardType, loader) {
         try {
-            if (VALID_FILTERS.has(selectValue)) {
-                localStorage.setItem(STORAGE_KEY_FILTER[boardType], selectValue);
+            if (VALID_FILTERS.has(loader.filter)) {
+                localStorage.setItem(STORAGE_KEY_FILTER[boardType], loader.filter);
             }
-            localStorage.setItem(STORAGE_KEY_ONLY_JOINABLE[boardType], String(Boolean(onlyJoinable)));
+            localStorage.setItem(STORAGE_KEY_ONLY_JOINABLE[boardType], String(Boolean(loader.onlyJoinable)));
+            localStorage.setItem(STORAGE_KEY_ELIMINATE[boardType], String(Boolean(loader.eliminateDuplicates)));
         } catch {
             /* ignore */
         }
@@ -55,6 +62,9 @@
     function normalizeRecruitmentFilter(filter, onlyJoinable) {
         if (filter === 'only_can_participate') {
             return { filter: 'all', onlyJoinable: true };
+        }
+        if (!VALID_FILTERS.has(filter)) {
+            return { filter: 'all', onlyJoinable: Boolean(onlyJoinable) };
         }
         return { filter, onlyJoinable: Boolean(onlyJoinable) };
     }
@@ -148,20 +158,6 @@
         return Promise.resolve();
     }
 
-    function getFilterSelectValue(filter, eliminateDuplicates) {
-        if (eliminateDuplicates || filter === 'eliminate_duplicates') {
-            return 'eliminate_duplicates';
-        }
-        return filter;
-    }
-
-    function applyFilterSelectValue(selectValue) {
-        if (selectValue === 'eliminate_duplicates') {
-            return { filter: 'eliminate_duplicates', eliminateDuplicates: true };
-        }
-        return { filter: selectValue, eliminateDuplicates: false };
-    }
-
     function parseBoardStateFromParams(params, defaults) {
         const oj = params.get('only_joinable');
         let onlyJoinable = oj === 'true' || oj === '1';
@@ -174,7 +170,7 @@
 
         const eliminateParam = params.get('eliminate_duplicates');
         let eliminateDuplicates = eliminateParam === 'true' || eliminateParam === '1';
-        if (filter === 'eliminate_duplicates') {
+        if (params.get('filter') === LEGACY_ELIMINATE_FILTER) {
             eliminateDuplicates = true;
         } else if (eliminateParam === null && defaults.eliminateDuplicates !== undefined) {
             // URLに無い場合は現状維持用のデフォルトを使う（applyStateFromUrl）
@@ -200,6 +196,7 @@
             initialFilter || 'all',
             Boolean(initialOnlyJoinable),
         );
+        const initialEliminate = initialFilter === LEGACY_ELIMINATE_FILTER ? true : initialEliminateDuplicates;
 
         let abortController = null;
         let agoIntervalId = null;
@@ -224,7 +221,7 @@
             filter: normalizedInitial.filter,
             limit,
             region,
-            eliminateDuplicates: initialEliminateDuplicates,
+            eliminateDuplicates: initialEliminate,
             onlyJoinable: normalizedInitial.onlyJoinable,
 
             getQueryParams() {
@@ -246,12 +243,10 @@
             },
 
             syncShellUi() {
-                const filterSelect = document.getElementById('filterSelect');
                 const eliminateInput = document.getElementById('eliminateDuplicatesInput');
                 const onlyJoinableInput = document.getElementById('onlyJoinableInput');
                 const onlyJoinableCheckbox = document.getElementById('onlyJoinableCheckbox');
-                const selectValue = getFilterSelectValue(this.filter, this.eliminateDuplicates);
-                if (filterSelect) filterSelect.value = selectValue;
+                filterControl?.refresh();
                 if (eliminateInput) eliminateInput.value = String(this.eliminateDuplicates).toLowerCase();
                 if (onlyJoinableInput) onlyJoinableInput.value = String(this.onlyJoinable);
                 if (onlyJoinableCheckbox) onlyJoinableCheckbox.checked = this.onlyJoinable;
@@ -272,11 +267,7 @@
             },
 
             persistPrefs() {
-                writeStoredPrefs(
-                    boardType,
-                    getFilterSelectValue(this.filter, this.eliminateDuplicates),
-                    this.onlyJoinable,
-                );
+                writeStoredPrefs(boardType, this);
             },
 
             // soft: 一覧を残したまま取り直す（更新ボタン・引っ張って更新・削除のあとなど）。仮のカードは出さない
@@ -336,15 +327,14 @@
                 return this.load({ updateHistory: false, soft: true });
             },
 
-            setFilter(selectValue) {
-                const currentValue = getFilterSelectValue(this.filter, this.eliminateDuplicates);
-                if (selectValue === currentValue) return Promise.resolve();
-
-                const next = applyFilterSelectValue(selectValue);
-                const normalized = normalizeRecruitmentFilter(next.filter, this.onlyJoinable);
-                this.filter = normalized.filter;
-                this.eliminateDuplicates = next.eliminateDuplicates;
-                this.onlyJoinable = normalized.onlyJoinable;
+            // フィルターのポップアップから（変えたものだけを渡す）
+            setFilters(next) {
+                const filter = next.filter ?? this.filter;
+                const eliminateDuplicates = next.eliminateDuplicates ?? this.eliminateDuplicates;
+                if (filter === this.filter && eliminateDuplicates === this.eliminateDuplicates) return Promise.resolve();
+                this.filter = filter;
+                this.eliminateDuplicates = eliminateDuplicates;
+                filterControl?.refresh();
                 return this.load({ updateHistory: true });
             },
 
@@ -374,18 +364,23 @@
                     } catch {
                         /* ignore */
                     }
+                    const storedEliminate = readStoredBool(STORAGE_KEY_ELIMINATE[boardType]);
                     if (storedFilter === 'only_can_participate') {
                         this.filter = 'all';
-                        this.eliminateDuplicates = false;
                         if (!params.has('only_joinable')) this.onlyJoinable = true;
+                    } else if (storedFilter === LEGACY_ELIMINATE_FILTER) {
+                        // 旧: 「連投を排除して表示」が1つの値だった
+                        this.filter = 'all';
+                        this.eliminateDuplicates = true;
                     } else {
                         const validStored = readStoredPref(STORAGE_KEY_FILTER[boardType], VALID_FILTERS);
                         if (validStored) {
-                            const next = applyFilterSelectValue(validStored);
-                            this.filter = next.filter;
-                            this.eliminateDuplicates = next.eliminateDuplicates;
+                            this.filter = validStored;
+                            // 旧の保存（連投の排除の保存がない）では、「連投を排除して表示」以外の値は連投を含んでいた
+                            if (storedEliminate === null) this.eliminateDuplicates = false;
                         }
                     }
+                    if (storedEliminate !== null) this.eliminateDuplicates = storedEliminate;
                 }
                 if (!params.has('only_joinable') && params.get('filter') !== 'only_can_participate') {
                     const storedJoinable = readStoredBool(STORAGE_KEY_ONLY_JOINABLE[boardType]);
@@ -500,6 +495,43 @@
         });
     }
 
+    // フィルターのボタン: 表示する投稿（1つ選ぶ）と、連投を排除して表示（スイッチ。はじめはオン）
+    function bindFilterControl(boardType, lang) {
+        const F = window.BIBoardFilter;
+        const button = document.getElementById('boardFilterButton');
+        if (!F || !button || filterControl) return;
+        const ja = lang === 'ja';
+        const SCOPES = [['all', 'すべての投稿', 'All posts'], ['only_participated_threads', 'チャットに参加した投稿', 'Chats you joined'], ['only_own_posts', '自分の投稿', 'Your posts']];
+        const loader = () => getFragment(boardType) || { filter: 'all', eliminateDuplicates: true };
+        const isDefault = () => { const l = loader(); return l.filter === 'all' && Boolean(l.eliminateDuplicates); };
+        filterControl = F.attach(button, {
+            label: () => {
+                const l = loader();
+                const parts = [];
+                if (l.filter !== 'all') { const x = SCOPES.find((r) => r[0] === l.filter); if (x) parts.push(ja ? x[1] : x[2]); }
+                if (!l.eliminateDuplicates) parts.push(ja ? '連投を含む' : 'With duplicates');
+                return parts.length ? parts.join(ja ? '・' : ', ') : (ja ? 'すべて表示' : 'Show All');
+            },
+            state: () => (isDefault() ? '' : 'on'),
+            build(pop) {
+                const l = loader();
+                const scope = F.section(pop, ja ? '表示する投稿' : 'Posts');
+                SCOPES.forEach(([value, nameJa, nameEn]) => F.option(scope, {
+                    label: ja ? nameJa : nameEn, on: l.filter === value, onClick: () => getFragment(boardType)?.setFilters({ filter: value }),
+                }));
+                F.switchRow(F.section(pop), {
+                    label: ja ? '連投を排除して表示' : 'Hide duplicate posts',
+                    sub: ja ? '同じ人の投稿は最新のみ表示' : 'Show only the latest post per person',
+                    on: Boolean(l.eliminateDuplicates),
+                    onClick: () => getFragment(boardType)?.setFilters({ eliminateDuplicates: !l.eliminateDuplicates }),
+                });
+                if (!isDefault()) {
+                    F.reset(pop, ja ? 'リセット' : 'Reset', () => getFragment(boardType)?.setFilters({ filter: 'all', eliminateDuplicates: true }));
+                }
+            },
+        });
+    }
+
     function bindShellControls(config) {
         const {
             boardType,
@@ -510,14 +542,8 @@
             postRestrictedEvent,
         } = config;
 
-        const filterSelect = document.getElementById('filterSelect');
         const filterForm = document.getElementById('filterForm');
-        if (filterSelect) {
-            filterSelect.addEventListener('change', () => {
-                const fragment = getFragment(boardType);
-                if (fragment) fragment.setFilter(filterSelect.value);
-            });
-        }
+        bindFilterControl(boardType, lang);
         if (filterForm) {
             filterForm.addEventListener('submit', (event) => {
                 event.preventDefault();
@@ -550,7 +576,7 @@
                 fragment.onlyJoinable = normalized.onlyJoinable;
                 fragment.eliminateDuplicates = state.eliminate_duplicates === 'true'
                     || state.eliminate_duplicates === true
-                    || normalized.filter === 'eliminate_duplicates';
+                    || state.filter === LEGACY_ELIMINATE_FILTER;
             } else {
                 fragment.applyStateFromUrl();
             }
