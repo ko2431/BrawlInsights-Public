@@ -7,7 +7,7 @@ from app.core.cache import delete_cache, get_cache, get_redis, is_transient_redi
 from app.core.logger import logger
 from app.core.templating import censor_filter
 from app.exceptions.custom_exceptions import DataBaseError
-from app.services import board_live, push_rules, push_service
+from app.services import board_live, live_notify, push_rules, push_service
 from app.services.board_service import get_message, get_post, get_player_icon_from_db, is_theme_post_type
 from app.services.user_service import get_blocked_ids, get_user
 from app.utils.utils import get_icon_path
@@ -388,6 +388,16 @@ async def _create_notification(
             actor_user_id=actor_user_id,
             post_id=post_id,
             message_id=message_id,
+        )
+        # 画面内の通知（つないでいる人だけ。js/notify_live.js）
+        await live_notify.publish_board(
+            db,
+            recipient_user_id=recipient_user_id,
+            notification_type=notification_type,
+            actor_user_id=actor_user_id,
+            post_id=post_id,
+            message_id=message_id,
+            reaction_id=reaction_id,
         )
 
 
@@ -981,6 +991,20 @@ def format_notification_ago(created_at: datetime.datetime, lang: str) -> str:
         return f"{hours}時間" if lang == "ja" else f"{hours}h"
     days = hours // 24
     return f"{days}日" if lang == "ja" else f"{days}d"
+
+
+async def load_actor_card(db: asyncpg.Connection, actor_user_id: int) -> tuple[str, str] | None:
+    """画面内の通知（live_notify）の、送った人の名前と顔。"""
+    user = await get_user(db, actor_user_id)
+    if not user:
+        return None
+    icon_path = "/static/images/player_icon/0.png"
+    if user.main_account:
+        try:
+            icon_path = "/" + get_icon_path(await get_player_icon_from_db(user.main_account, db))
+        except Exception as e:
+            logger.debug(f"画面内の通知の顔を取れませんでした (user_id={actor_user_id}): {e}")
+    return user.name, icon_path
 
 
 async def _load_actor_profiles(

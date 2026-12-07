@@ -143,5 +143,9 @@ def tournament_notification_processor(request: Request) -> dict:
         "tn_badge_enabled": bool(context.get("enabled")),
         "tn_unread": unread,
         "tn_badge_text": f"{unread}" if unread < 100 else "99+",
-        "tn_notify_connect": bool(context.get("connect")),
     }
+
+
+def live_notify_processor(request: Request) -> dict:
+    """画面内の通知の WebSocket（js/notify_live.js）につなぐか。UserToStateMiddleware が request.state.live_notify_connect を設定する。"""
+    return {"notify_connect": bool(getattr(request.state, "live_notify_connect", False))}

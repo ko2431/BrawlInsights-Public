@@ -8,6 +8,7 @@
   管理者通知は同じ種類を10分に1回にまとめる。
 - 送り先は FCM HTTP v1（アプリ）と Web Push（ブラウザ）。失効した端末は消す。429・5xx は間をあけて再送する。
 - ログは管理者通知にしない（push_service.warn）。
+- 画面を見ている人（live_notify の「見ている」）には、画面内にも出る通知（掲示板・大会・フィードバック）は送らない（B-122）。
 """
 from __future__ import annotations
 
@@ -27,7 +28,7 @@ from app.core.logger import logger
 from app.core.templating import censor_filter
 from app.db.db import get_db_connection_for_bg_task
 from app.services import push_rules as rules
-from app.services import push_service, stats_collector
+from app.services import live_notify, push_service, stats_collector
 from app.services.push_service import warn
 
 BATCH_SIZE = 200
@@ -108,6 +109,14 @@ async def process(jobs: list[dict], sender: "Sender") -> None:
         # [この部分は公開用リポジトリでは非公開にされています]
         if not user_jobs:
             return
+        # 画面を見ている人には、画面内にも出る通知のプッシュを送らない（B-122 の 5章のイ。live_notify の「見ている」）
+        shown = {uid for uid, j in user_jobs if rules.shown_in_app(j)}
+        if shown:
+            visible = await live_notify.visible_user_ids(shown)
+            if visible:
+                user_jobs = [(uid, j) for uid, j in user_jobs if uid not in visible or not rules.shown_in_app(j)]
+                if not user_jobs:
+                    return
         devices = await _devices(db, {uid for uid, _ in user_jobs})
         user_jobs = [(uid, j) for uid, j in user_jobs if uid in devices]
         if not user_jobs:

@@ -438,7 +438,7 @@
                 if (!this.tnStrips.length || !tournament) return;
                 this.renderTournament(tournament.status);
                 this.tnFetchedAt = Date.now();
-                // 大会の通知が来たとき（試合のチェックインが始まったなど）に取り直す（tournaments/notify.js）
+                // 大会の通知が来たとき（試合のチェックインが始まったなど）に取り直す（js/notify_live.js）
                 window.addEventListener('tn-notify', () => {
                     clearTimeout(this.tnNotifyTimer);
                     this.tnNotifyTimer = setTimeout(() => this.refreshTournament(), 1500);

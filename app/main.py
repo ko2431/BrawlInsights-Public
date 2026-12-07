@@ -28,7 +28,7 @@ from app.core.cache import connect_redis, close_redis, set_cache, get_cache, is_
 from app.db.db import connect_to_db, close_db_connection, get_shared_db, get_shared_db_if_logged_in, get_db_connection_for_bg_task, is_transient_pg_error, log_transient_pg_warning, PoolAcquireTimeoutError
 #-from app.background_tasks.scheduler import start_scheduler, shutdown_scheduler
 #-from app.background_tasks.tasks import player_update_task_loop
-from app.routers import player, club, auth, account, stats, tools, boards, help, billing, special_reward_links, push, media
+from app.routers import player, club, auth, account, stats, tools, boards, help, billing, special_reward_links, push, media, notify
 # [この部分は公開用リポジトリでは非公開にされています]
 # [この部分は公開用リポジトリでは非公開にされています]
 from app.core.page_integrity import integrity_router, IntegrityGateMiddleware
@@ -39,7 +39,7 @@ from app.services import announcement_service
 from app.services import home_lists
 from app.services.special_reward_link_service import get_public_home_banners
 from app.services import main_account_reward_service
-from app.services import reaction_rules, push_service
+from app.services import live_notify, reaction_rules, push_service
 from app.services import stats_collector
 from app.services.brawl_service import get_player_name, get_player_icon_from_db, get_player_summaries_from_db, get_club_name, get_club_badge_id_from_db, get_released_brawler_ids
 from app.services.notification_service import empty_board_notification_context, get_board_notification_context
@@ -154,7 +154,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="Brawl Insights",
     description="ブロスタの戦績Webアプリ",
-    version="15.4.83",
+    version="15.4.84",
     lifespan=lifespan, # lifespan を指定
     docs_url=None,    # Swagger UI を無効化
     redoc_url=None    # ReDoc を無効化
@@ -187,6 +187,7 @@ app.include_router(help.router)
 app.include_router(special_reward_links.router)
 app.include_router(push.router)
 app.include_router(media.router)
+app.include_router(notify.router)
 # [この部分は公開用リポジトリでは非公開にされています]
 app.include_router(integrity_router)
 
@@ -751,6 +752,7 @@ class UserToStateMiddleware(BaseHTTPMiddleware):
         request.state.board_notification_context = empty_board_notification_context()
         # [この部分は公開用リポジトリでは非公開にされています]
         request.state.tournament_notification_context = {}
+        request.state.live_notify_connect = False
         if should_load_page_extras:
             try:
                 async with get_db_connection_for_bg_task() as db_conn:
@@ -760,6 +762,11 @@ class UserToStateMiddleware(BaseHTTPMiddleware):
                         unacked_penalty_count=getattr(current_user_for_state, "unacked_penalty_count", 0),
                     )
                     # [この部分は公開用リポジトリでは非公開にされています]
+                    # 画面内の通知の WebSocket（js/notify_live.js）。最近掲示板を使った人か、大会に関わっている人だけ
+                    request.state.live_notify_connect = (
+                        bool(request.state.tournament_notification_context.get("connect"))
+                        or await live_notify.is_board_active(current_user_for_state.id)
+                    )
                     # [この部分は公開用リポジトリでは非公開にされています]
             except Exception as e:
                 _log_middleware_exception(

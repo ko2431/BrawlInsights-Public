@@ -92,6 +92,21 @@ def is_fresh(job: dict, now: float) -> bool:
     return age <= JOB_MAX_AGE_SECONDS
 
 
+# 画面内の通知（B-122）にも出す運営からの通知。見ている間は、これと掲示板・大会の通知のプッシュを送らない（検討メモ 5章のイ）。
+# お知らせ（掲示板企画の結果を兼ねる）・管理者通知は画面内に出さないので、今どおり送る
+IN_APP_DIRECT_KINDS = frozenset({"feedback_reply", "feedback_answer"})
+
+
+def shown_in_app(job: dict) -> bool:
+    """画面内にも出る通知か（push_service.enqueue が積んだもの）。"""
+    src = job.get("src")
+    if src in ("board", "tn"):
+        return True
+    if src == "direct":
+        return any((push or {}).get("kind") in IN_APP_DIRECT_KINDS for push in (job.get("push") or {}).values())
+    return False
+
+
 def tournament_category(kind: str, everyone: bool = False) -> str:
     if kind == "notice_posted" or (kind == "chat_mention" and everyone):
         return CAT_TN_NOTICE

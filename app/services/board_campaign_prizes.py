@@ -19,6 +19,6 @@ import asyncpg
 
 from app.core.logger import logger
 from app.services import board_campaign_service as bcs
-from app.services import stats_collector
+from app.services import live_notify, stats_collector
 
 # [この部分は公開用リポジトリでは非公開にされています]

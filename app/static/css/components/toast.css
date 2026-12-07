@@ -114,6 +114,7 @@
 /* プレイヤーアイコンは外側に黒い縁があるので、拡大してから丸く切る */
 .bi-toast__face { display: block; width: 100%; height: 100%; overflow: hidden; border-radius: 50%; background: rgba(127, 127, 127, .15); }
 .bi-toast__face img { display: block; width: 100%; height: 100%; object-fit: cover; transform: scale(1.15); }
+.bi-toast__face--plain img { transform: none; }
 .bi-toast__badge {
     position: absolute;
     right: -4px;
@@ -365,7 +366,14 @@
 .dark .bi-warn-icon { background: #ff453a; }
 .bi-warn-icon svg { width: 72%; height: 72%; }
 
+/* --- 通知が届いたとき、ナビの掲示板のバッジを少し弾ませる（js/notify_live.js。掲示板の画面は board_live.js の board-bump） --- */
+.nav-tab-badge.bi-bump,
+.notifications-badge.bi-bump { animation: biBadgeBump .5s cubic-bezier(.32, .72, 0, 1) both; }
+@keyframes biBadgeBump { 0% { transform: scale(.55); } 60% { transform: scale(1.12); } 100% { transform: none; } }
+
 @media (prefers-reduced-motion: reduce) {
+    .nav-tab-badge.bi-bump,
+    .notifications-badge.bi-bump { animation: none !important; }
     .bi-toast,
     .bi-toast-mini,
     .bi-toast-prompt { transition-duration: .01s !important; }

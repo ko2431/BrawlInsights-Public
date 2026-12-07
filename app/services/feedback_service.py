@@ -22,7 +22,7 @@ from user_agents import parse as parse_ua
 from app.core.cache import get_cache, set_cache
 from app.core.logger import logger
 from app.core.templating import version_at_least
-from app.services import media_service, push_rules, push_service
+from app.services import live_notify, media_service, push_rules, push_service
 from app.utils.utils import format_display_datetime
 # [この部分は公開用リポジトリでは非公開にされています]
 
@@ -360,6 +360,7 @@ async def add_reply(db: asyncpg.Connection, feedback_id: int, body: str, *, admi
         await _push_langs_payload(lambda lang: push_rules.feedback_reply_push(lang, feedback_id=feedback_id, text=body)),
         setting=push_rules.FEEDBACK_SETTING_KEY,
     )
+    await live_notify.publish([feedback["user_id"]], live_notify.feedback_reply_message(feedback_id, body))
     logger.info(f"フィードバック (ID: {feedback_id}) に個別返信 (ID: {reply['id']}) を送りました（管理者 ID: {admin_user_id}）")
     return {"reply": dict(reply), "checked": checked}
 
@@ -566,7 +567,12 @@ async def publish_due_answers(db: asyncpg.Connection) -> int:
             push.url = f"/{page_lang}/help/announcements/{int(row['post_id'])}"
             return push
 
-        pushes.append((row["user_id"], await _push_langs_payload(make)))
+        by_lang = await _push_langs_payload(make)
+        pushes.append((row["user_id"], by_lang))
+        # 画面内の通知（つないでいれば）。開くページ・見出しはプッシュと同じ
+        await live_notify.publish([row["user_id"]], live_notify.feedback_answer_message(
+            {lang: push.body for lang, push in by_lang.items()}, {lang: push.url for lang, push in by_lang.items()},
+        ))
     await push_service.enqueue_direct_many(pushes, setting=push_rules.FEEDBACK_SETTING_KEY)
     logger.info(f"回答のお知らせの公開で、フィードバック {len(rows)} 件を掲載済みにし、送った人に通知しました")
     return len(rows)

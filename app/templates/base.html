@@ -1087,7 +1087,11 @@
     {# 管理者警告の確認必須モーダル #}
     {# [この部分は公開用リポジトリでは非公開にされています] #}
 
-    {# [この部分は公開用リポジトリでは非公開にされています] #}
+    {# 画面内の通知（掲示板・大会・運営）。最近掲示板を使った人・大会に関わっている人のページだけでつなぐ（live_notify） #}
+    {% if notify_connect %}
+    <div id="bi-notify" hidden data-lang="{{ lang }}" data-tn-unread="{{ tn_unread or 0 }}"></div>
+    <script src="{{ url_for('static', path='/js/notify_live.js') }}?v={{ app_version }}"></script>
+    {% endif %}
 
     {# 各ページで追加のJavaScriptが必要な場合に使うブロック #}
     {% block scripts %}

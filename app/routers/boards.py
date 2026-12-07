@@ -56,7 +56,7 @@ from app.services.token_gift_service import (
 from app.utils.utils import get_icon_path, get_remote_ip
 from app.services.all_maps_service import build_map_board_index_json
 from app.services.map_mode_catalog import ensure_catalog
-from app.services import board_live, reaction_rules
+from app.services import board_live, live_notify, reaction_rules
 from app.exceptions.custom_exceptions import BrawlStarsAPIError, DataBaseError
 
 
@@ -2355,6 +2355,8 @@ async def create_new_post(
             is_later_recruitment=post_data.is_later_recruitment,
         )
         await touch_board_campaign_user(user.id if user else None)
+        # 最近掲示板を使った人として、次に開くページから画面内の通知につなぐ（返信が届きやすいので）
+        await live_notify.mark_board_active(user.id if user else None)
         # 一覧を見ている人に新着として届く（中身はそれぞれの画面が ids= で取り直す）
         await board_live.post_created(post_data.type, post_id)
         return {"success": True, "post_id": post_id}
@@ -2559,6 +2561,7 @@ async def toggle_post_good(
             is_liked=bool(result["is_up_voted_by_current_user"]),
         )
         await touch_board_campaign_user(user.id)
+        await live_notify.mark_board_active(user.id)
         # 一覧を見ている人のいいねの数が変わる
         await board_live.like_count_changed(result.get("post_type"), post_id, result["up_vote_count"])
         return {
@@ -2690,10 +2693,11 @@ async def board_live_websocket(websocket: WebSocket):
     board = websocket.query_params.get("board", "")
     if board in board_live.LIVE_BOARDS:
         channels.append(board_live.channel(board))
-    # 通知は「増えた」ことだけを届け、数はクライアントが自分の権限で取り直す（セッションは署名つき）
+    # 通知は「増えた」ことだけを届け、数はクライアントが自分の権限で取り直す（セッションは署名つき）。
+    # 画面内の通知（/{lang}/notify/ws）につないでいるページ（noti=0）は、そちらから届くので入れない
     session = websocket.scope.get("session")
     user_id = str(session.get("user_id") or "") if session else ""
-    if user_id.isdigit():
+    if user_id.isdigit() and websocket.query_params.get("noti") != "0":
         channels.append(board_live.user_channel(int(user_id)))
     if not channels:
         await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
@@ -2795,6 +2799,7 @@ async def create_chat_message(
                 mention_user_ids=[mention["id"] for mention in mentions],
             )
             await touch_board_campaign_user(user.id)
+            await live_notify.mark_board_active(user.id)
 
         return {"success": True, "message_id": message_id}
     except ValueError as e:
@@ -3013,6 +3018,7 @@ async def create_chat_token_gift(
             )
         )
         await touch_board_campaign_user(user.id)
+        await live_notify.mark_board_active(user.id)
         return {
             "success": True,
             "message": success_message,
@@ -3203,6 +3209,7 @@ async def add_message_reaction(
                 is_added=True,
             )
         await touch_board_campaign_user(user.id)
+        await live_notify.mark_board_active(user.id)
 
         return {"success": True, "reaction_id": reaction_id, "reaction": reaction_dict}
     except ValueError as e:

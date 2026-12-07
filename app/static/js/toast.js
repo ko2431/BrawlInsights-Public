@@ -5,14 +5,15 @@
 // BIToast.show(item)  通知を1件出す。item:
 //   title・text      見出し（太字）と本文（2行まで）
 //   href             押したときに開く URL（言語つきのパス）
-//   face             相手のアイコン（あれば顔、右下に art の印）
+//   face             相手のアイコン（あれば顔、右下に art の印）。plain なら拡大しない（運営の印など、縁のない絵）
 //   art・color       ゲームの絵（/static/images/ からのパス）と淡い角丸の色（顔がないとき）
 //   icon             'warn'（赤い地に白い「！」）・'heart'（リアクション）。art より優先
 //   urgent・danger   急ぎ（「対応が必要」の札・左の線。閉じるまで残す）／警告（札と線が赤）
 //   group            同じ値の通知が出ていれば、新しく出さずにその通知を書き換える（掲示板のスレッドなど）
+//   onClose          消えたとき（閉じた・払った・時間がたった・開いた）に呼ぶ
 //   画面内の通知をオフにしている端末（アカウントタブのオプション。localStorage）では出さず、null を返す
 // BIToast.mini(text, tone)  小さなお知らせ（tone: 'ng' | 'ok'）。通知が出ていればその下に並ぶ。オフの端末でも出す
-// BIToast.enabled() / setEnabled(on)  画面内の通知を出すか（端末ごと）
+// BIToast.enabled() / setEnabled(on)  画面内の通知を出すか（端末ごと）。切り替えたら window の bi-toast-setting イベント
 (function () {
     'use strict';
     if (window.BIToast) return;
@@ -48,6 +49,7 @@
             else localStorage.setItem(OFF_KEY, '1');
         } catch (e) { /* 保存できなければ、今のまま */ }
         if (!on) Toaster.clear();
+        window.dispatchEvent(new CustomEvent('bi-toast-setting', { detail: { enabled: enabled() } }));
     }
 
     // ---------------------------------------------------------------- 1件の通知の中身
@@ -73,7 +75,7 @@
         if (item.icon === 'warn') {
             media.innerHTML = WARN;
         } else if (item.face) {
-            const face = el('span', 'bi-toast__face');
+            const face = el('span', 'bi-toast__face' + (item.plain ? ' bi-toast__face--plain' : ''));
             face.appendChild(img(item.face, FALLBACK_FACE));
             media.appendChild(face);
             const badge = el('span', 'bi-toast__badge' + (item.icon === 'heart' ? ' bi-toast__badge--heart' : ''));
@@ -122,6 +124,7 @@
         let open = false;
         let leaveTimer = 0;
         let clockTimer = 0;
+        let blockClickUntil = 0; // 後ろの縁を押して広げた直後は、指の下に来た別の通知を開かない
         const items = []; // 新しい順
 
         const live = () => items.filter((x) => !x.leaving);
@@ -135,6 +138,13 @@
             stack.addEventListener('mouseenter', () => { clearTimeout(leaveTimer); setOpen(true); });
             stack.addEventListener('mouseleave', () => { clearTimeout(leaveTimer); leaveTimer = setTimeout(() => setOpen(false), 260); });
             document.addEventListener('pointerdown', (e) => { if (open && !e.target.closest('.bi-toast-stack')) setOpen(false); }, true);
+            // タップの click は、広げた後の並びで当たり直す（指の下に来た通知が開いてしまう）ので、少しの間だけ止める
+            stack.addEventListener('click', (e) => {
+                if (performance.now() < blockClickUntil) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                }
+            }, true);
             window.addEventListener('resize', layout);
         }
 
@@ -210,6 +220,9 @@
                 if (!live().length) setOpen(false);
             }, 460);
             layout();
+            if (typeof x.onClose === 'function') {
+                try { x.onClose(); } catch (e) { /* 呼び出し側の失敗で通知を止めない */ }
+            }
         }
 
         // 1分ごとに「今」「N分前」を書き換える（急ぎの通知は閉じるまで残るため）
@@ -246,7 +259,7 @@
             }
             const node = build(item);
             const x = { node, group: item.group || null, at: Date.now(), leaving: false, t0: 0, timer: 0,
-                remain: item.urgent ? Infinity : SHOW_MS };
+                remain: item.urgent ? Infinity : SHOW_MS, onClose: item.onClose };
             node.classList.add('is-enter');
             stack.prepend(node);
             items.unshift(x);
@@ -295,7 +308,11 @@
                 p = null;
                 if (!q.moved) {
                     // 押した: 後ろに重なっている通知なら広げる（開かない）
-                    if (node.classList.contains('is-back')) { suppressClick = true; setOpen(true); }
+                    if (node.classList.contains('is-back')) {
+                        suppressClick = true;
+                        blockClickUntil = performance.now() + 450;
+                        setOpen(true);
+                    }
                     else resume(x);
                     return;
                 }

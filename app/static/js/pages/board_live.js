@@ -8,6 +8,7 @@
  *   ほかのタブ・検索中は、いいね・コメントの数と削除だけを反映する。
  * - テーマ掲示板と通知は、一覧を取り直して並びが変わったもの（発言のあった掲示板・新しい通知）を数える。
  * - ほかの掲示板の画面では、通知が届いたら通知のアイコンのバッジを取り直す。
+ *   画面内の通知（js/notify_live.js）につないでいるページでは、自分あての通知はそちらから bi-board-noti イベントで届く（2本で受け取らない）。
  * - 画面が隠れたら切り、戻ったら差分（新しい投稿・通知）を取り直す。切れたときは、つなぎ直す時刻をずらす（デプロイの再起動で一斉に切れるため）。
  */
 (function () {
@@ -19,6 +20,9 @@
 
     const board = page.dataset.board;
     const lang = page.dataset.lang || 'ja';
+    // 画面内の通知につないでいれば、自分あての通知はそちらから届く（js/notify_live.js はこの印を見てバッジを任せる）
+    const viaNotify = Boolean(document.getElementById('bi-notify'));
+    window.__boardLive = true;
     const POST_BOARDS = new Set(['team', 'friend', 'club', 'general']);
     const isPostBoard = POST_BOARDS.has(board);
     const HIDDEN_CLOSE_MS = 15000;  // 画面が隠れてから切るまで（タブをすぐ戻したときにつなぎ直さない）
@@ -398,7 +402,7 @@
     function connect() {
         clearTimeout(retryTimer);
         const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-        const socket = new WebSocket(`${proto}//${location.host}/${lang}/boards/ws/live?board=${encodeURIComponent(board)}`);
+        const socket = new WebSocket(`${proto}//${location.host}/${lang}/boards/ws/live?board=${encodeURIComponent(board)}${viaNotify ? '&noti=0' : ''}`);
         ws = socket;
         socket.onopen = () => { retry = 0; };
         socket.onmessage = (event) => {
@@ -450,6 +454,11 @@
         }
     });
     window.addEventListener('pagehide', disconnect);
+    // 画面内の通知（js/notify_live.js）から届いた自分あての通知
+    window.addEventListener('bi-board-noti', () => {
+        if (board === 'notifications') schedulePeek();
+        else scheduleBadge();
+    });
     window.addEventListener('pageshow', (e) => {
         if (e.persisted && !document.hidden) {
             connect();
