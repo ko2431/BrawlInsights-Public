@@ -455,3 +455,200 @@ async def test_middleware_sees_route_and_state_through_the_app(fake_redis, clien
     keys = {(metric, dims) for (_, metric, dims) in stats_collector._counters}
     assert ("req.count", "auth=out;bot=0;lang=ja;platform=ios;route=terms") in keys
     assert ("req.app_version", "platform=ios;version=15.3") in keys
+
+
+# ---------- 段階2: ルートに届く前に止めたリクエスト・保存したバトル数（13.3） ----------
+async def test_middleware_counts_blocked_reason(fake_redis):
+    await _run_middleware(
+        "/ja/player/ABC", state={"stats_block": "bot_page"}, route_name=None,
+        headers=[(b"user-agent", b"Googlebot/2.1")], status=403,
+    )
+    keys = {(metric, dims) for (_, metric, dims) in stats_collector._counters}
+    assert ("req.blocked", "bot=1;reason=bot_page") in keys
+    assert ("req.error", "route=(none);status=403") in keys
+
+
+async def test_insert_api_battle_counts_saved_battles(fake_redis, monkeypatch):
+    from app.services import battle_log
+
+    class Battle(SimpleNamespace):
+        def __getattr__(self, name):
+            return None
+
+    class DB:
+        def __init__(self, status):
+            self.status = status
+
+        async def execute(self, *args):
+            return self.status
+
+    async def no_mode(*args, **kwargs):
+        return None
+
+    monkeypatch.setattr(battle_log, "prepare_battle_mode_id", no_mode)
+    battle = Battle(battle_mode="gemGrab", battle_type="soloRanked")
+    assert await battle_log.insert_api_battle(DB("INSERT 0 1"), "#ABC", battle) is False
+    assert await battle_log.insert_api_battle(DB("INSERT 0 0"), "#ABC", battle) is True  # 保存済みは数えない
+    counts = {(metric, dims): v for (_, metric, dims), v in stats_collector._counters.items()}
+    assert counts[("battles.saved", "mode=gemGrab;type=soloRanked")] == 1
+
+
+# ---------- 段階2: その日に起きた件数（stats_flow。13.1） ----------
+FLOW_DAY = datetime.date(2099, 1, 10)  # ほかのテストのデータ（今の日時）と混ざらない日
+
+
+def _jst(day, hour, minute=0):
+    return datetime.datetime.combine(day, datetime.time(hour, minute), tzinfo=stats_collector.JST)
+
+
+@pytest.fixture
+async def flow_rows(test_db_pool):
+    """2099-01-10（JST）の投稿3件とメッセージ。A=900101 が投稿、B=900102 が返信。"""
+    from app.services import stats_flow
+    a, b = 900101, 900102
+    async with test_db_pool.acquire() as conn:
+        await _ensure_users(conn, [a, b])
+        p1 = await conn.fetchval(
+            "INSERT INTO posts (type, host_id, host_ip, created_at) VALUES ('team', $1, '127.0.0.1', $2) RETURNING id",
+            a, _jst(FLOW_DAY, 10),
+        )
+        await conn.execute(
+            "INSERT INTO posts (type, host_id, host_ip, created_at, is_deleted) VALUES ('team', $1, '127.0.0.1', $2, TRUE)",
+            a, _jst(FLOW_DAY, 11),
+        )
+        p3 = await conn.fetchval(
+            "INSERT INTO posts (type, host_anonymous_id, host_ip, created_at) VALUES ('friend', 'anon-1', '127.0.0.1', $1) RETURNING id",
+            _jst(FLOW_DAY, 12),
+        )
+        for thread, user, moment in (
+            (p1, a, _jst(FLOW_DAY, 10, 5)),            # 投稿者自身のメッセージは返信に数えない
+            (p1, b, _jst(FLOW_DAY, 10, 30)),           # 30分後の返信
+            (p3, b, _jst(FLOW_DAY, 14)),               # 120分後の返信
+            (p3, b, _jst(FLOW_DAY, 12) + datetime.timedelta(hours=25)),  # 次の日のメッセージ
+        ):
+            await conn.execute(
+                "INSERT INTO messages (thread_id, user_id, user_ip, created_at, message) VALUES ($1, $2, '127.0.0.1', $3, 'x')",
+                thread, user, moment,
+            )
+        yield conn, stats_flow
+        await conn.execute("DELETE FROM posts WHERE created_at >= '2099-01-01'")
+        await conn.execute("DELETE FROM users WHERE id IN (900101, 900102)")
+        await _clear_stats_tables(conn)
+
+
+def _src(stats_flow, name):
+    return next(s for s in stats_flow.sources() if s.name == name)
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_flow_counts_posts_replies_and_messages(flow_rows):
+    conn, stats_flow = flow_rows
+    posts = await stats_flow.collect(conn, _src(stats_flow, "posts"), FLOW_DAY, FLOW_DAY)
+    v = posts[FLOW_DAY]
+    assert v[("board.posts", "")] == 3
+    assert v[("board.posts", "deleted=0;type=team")] == 1
+    assert v[("board.posts", "deleted=1;type=team")] == 1
+    assert v[("board.posters", "auth=in")] == 1 and v[("board.posters", "auth=out")] == 1
+    assert v[("board.replied_24h", "")] == 2
+    assert v[("board.replied_24h", "type=team")] == 1
+    assert v[("board.first_reply_minutes", "q=p50;type=team")] == 30
+    assert v[("board.first_reply_minutes", "q=p50;type=friend")] == 120
+
+    messages = await stats_flow.collect(conn, _src(stats_flow, "messages"), FLOW_DAY, FLOW_DAY + datetime.timedelta(days=2))
+    assert messages[FLOW_DAY][("board.messages", "")] == 3
+    assert messages[FLOW_DAY][("board.messages", "deleted=0;kind=message;thread=team")] == 2
+    assert messages[FLOW_DAY][("board.chatters", "")] == 2
+    assert messages[FLOW_DAY + datetime.timedelta(days=1)][("board.messages", "")] == 1
+    # 何も無い日も、件数・人数の内訳なしの行は 0 で書く（内訳ありの行は書かない）
+    empty = messages[FLOW_DAY + datetime.timedelta(days=2)]
+    assert empty == {("board.messages", ""): 0, ("board.chatters", ""): 0}
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_id_range_finds_the_day(flow_rows, monkeypatch):
+    conn, stats_flow = flow_rows
+    monkeypatch.setattr(stats_flow, "ID_RANGE_MARGIN", 0)
+    ids = [r["id"] for r in await conn.fetch("SELECT id FROM messages WHERE created_at >= '2099-01-01' ORDER BY id")]
+    lo, hi = await stats_flow.id_range(conn, "messages", "created_at", *stats_flow.jst_day_bounds(FLOW_DAY))
+    assert (lo, hi) == (ids[0], ids[3])  # 次の日のメッセージの手前まで
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_flow_run_source_replaces_rows_and_skips_days_before_first(flow_rows):
+    conn, stats_flow = flow_rows
+    src = stats_flow.Source(
+        "test_posts", "posts", "created_at", "SELECT '2099-01-10'::date",
+        (stats_flow.Agg("board.posts", "count(*)", dims=(("type", "type"),)),),
+    )
+    # 消えるはずの古い行（今は無い内訳）と、ほかの指標の行
+    await stats_collector.set_daily(conn, FLOW_DAY, [("board.posts", {"type": "club"}, 9), ("users.total", {}, 5)])
+    written = await stats_flow.run_source(conn, src, FLOW_DAY - datetime.timedelta(days=1), FLOW_DAY + datetime.timedelta(days=1), source="db")
+    rows = {
+        (r["date"], r["metric"], r["dims"]): (r["value"], r["source"])
+        for r in await conn.fetch("SELECT date, metric, dims, value, source FROM stats_daily WHERE date >= '2099-01-01'")
+    }
+    assert written == 4
+    assert rows[(FLOW_DAY, "board.posts", "")] == (3, "db")
+    assert rows[(FLOW_DAY, "board.posts", "type=team")] == (2, "db")
+    assert (FLOW_DAY, "board.posts", "type=club") not in rows
+    assert rows[(FLOW_DAY, "users.total", "")] == (5, "live")  # ほかの指標は消さない
+    assert rows[(FLOW_DAY + datetime.timedelta(days=1), "board.posts", "")] == (0, "db")
+    assert not any(date < FLOW_DAY for date, _, _ in rows)  # 最初の行の日より前は書かない
+
+
+# ---------- 段階2: usage_stats の写し（13.2） ----------
+@pytest.mark.asyncio(loop_scope="session")
+async def test_copy_usage_stats_keeps_live_rows(test_db_pool):
+    from app.services import stats_flow
+    d1, d2 = datetime.date(2099, 2, 1), datetime.date(2099, 2, 2)
+    async with test_db_pool.acquire() as conn:
+        await _clear_stats_tables(conn)
+        for day, users in ((d1, 100), (d2, 110)):
+            await conn.execute(
+                """INSERT INTO usage_stats (date, users, ja_users, en_users, invalid_users, delete_ads_users, total_user_pv_count,
+                       players, viewed_players, acquire_automatically_players, invalid_players, inactive_players, player_logs,
+                       battles, clubs, posts, messages, reactions)
+                   VALUES ($1, $2, 90, 10, 3, 2, 1000, 5000, 4000, 3000, 7, 100, 9000, 123456, 50, 0, 0, 0)""",
+                day, users,
+            )
+        # d2 は段階1の毎日の記録（live）がある
+        await stats_collector.set_daily(conn, d2, [("users.total", {}, 111)])
+        await stats_flow.copy_usage_stats(conn, d1, d2)
+        rows = {
+            (r["date"], r["metric"], r["dims"]): (r["value"], r["source"])
+            for r in await conn.fetch("SELECT date, metric, dims, value, source FROM stats_daily")
+        }
+        assert rows[(d1, "users.total", "")] == (100, "db")
+        assert rows[(d1, "users.total", "lang=ja")] == (90, "db")
+        assert rows[(d2, "users.total", "")] == (111, "live")      # 毎日の記録が始まった後は写さない
+        assert (d2, "users.total", "lang=ja") not in rows
+        assert rows[(d2, "players.total", "")] == (5000, "db")      # usage_stats にしかないものは写す
+        assert (d1, "board.posts_total", "") not in rows             # 0 は「記録なし」
+        await conn.execute("DELETE FROM usage_stats WHERE date >= '2099-01-01'")
+        await _clear_stats_tables(conn)
+
+
+# ---------- 段階2: 計測の前の日の DAU は書かない・WAU は7日そろってから（AS15） ----------
+@pytest.mark.asyncio(loop_scope="session")
+async def test_activity_rows_wait_for_recorded_days(test_db_pool):
+    first = datetime.date(2099, 3, 1)
+    async with test_db_pool.acquire() as conn:
+        await _clear_stats_tables(conn)
+        # 計測の前の日に「0」が書かれていた
+        await stats_collector.set_daily(conn, first - datetime.timedelta(days=1), [("users.dau", {}, 0), ("users.mau", {}, 0)])
+        for i in range(7):
+            await conn.execute(
+                "INSERT INTO user_activity_daily (date, user_id, pv, platforms) VALUES ($1, $2, 1, 1)",
+                first + datetime.timedelta(days=i), 950 + i,
+            )
+        assert await stats_jobs.write_activity(conn, first - datetime.timedelta(days=1)) == 0
+        assert await conn.fetchval("SELECT count(*) FROM stats_daily WHERE date = $1", first - datetime.timedelta(days=1)) == 0
+
+        await stats_jobs.write_activity(conn, first + datetime.timedelta(days=5))
+        await stats_jobs.write_activity(conn, first + datetime.timedelta(days=6))
+        rows = {(r["date"], r["metric"]): r["value"] for r in await conn.fetch("SELECT date, metric, value FROM stats_daily WHERE dims = ''")}
+        day6, day7 = first + datetime.timedelta(days=5), first + datetime.timedelta(days=6)
+        assert rows[(day6, "users.dau")] == 1 and (day6, "users.wau") not in rows
+        assert rows[(day7, "users.wau")] == 7 and (day7, "users.mau") not in rows
+        assert rows[(day7, "users.activity_days_recorded")] == 7
+        await _clear_stats_tables(conn)

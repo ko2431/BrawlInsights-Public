@@ -1,7 +1,8 @@
 """管理者向け統計の worker のタスク（docs/plans/admin_stats_plan_2026-12-06.md 10.4・10.5）。
 
 - stats_rollup（毎時7分）: DB・Redis の状態をゲージで記録し、終わった時間のカウンターを Redis から DB に移す。
-- stats_daily_snapshot（毎日 JST 4:10）: 前日（JST）の DAU・WAU・MAU・新規登録と、その時点の断面を stats_daily に書く。
+- stats_daily_snapshot（毎日 JST 4:10）: 前日（JST）の DAU・WAU・MAU と、その時点の断面を stats_daily に書く。
+  前日までの3日分の「その日に起きた件数」（stats_flow。13章）を数え直し、usage_stats の直近の行を写す。
   あわせて、バージョン履歴・企画・公式大会の期間を注釈（stats_annotations）に足す。
 どれも小さい表（users 約8.5万行など）か、集計済みの表・システムの統計だけを読む。battles などの大きい表は読まない。
 """
@@ -19,7 +20,7 @@ import asyncpg
 from app.core.cache import get_redis
 from app.core.config import settings
 from app.core.logger import logger
-from app.services import stats_collector
+from app.services import stats_collector, stats_flow
 from app.services.stats_collector import JST, set_daily
 
 VERSION_HISTORY_PATH = Path(__file__).resolve().parent.parent / "data" / "version_history.json"
@@ -34,17 +35,13 @@ HISTORY_BUCKET_SQL = """CASE
     WHEN jsonb_array_length(viewed_accounts) < 500 THEN '250-499'
     ELSE '500+' END"""
 ACTIVE_DAYS = 30
+ACTIVITY_METRICS = ("users.dau", "users.dau_pv", "users.wau", "users.mau", "users.activity_days_recorded")
 PLATFORM_BITS = {"web": 1, "ios": 2, "android": 4, "app": 8}
 
 
 def jst_yesterday(now: datetime.datetime | None = None) -> datetime.date:
     now = now or datetime.datetime.now(datetime.timezone.utc)
     return now.astimezone(JST).date() - datetime.timedelta(days=1)
-
-
-def jst_day_bounds(day: datetime.date) -> tuple[datetime.datetime, datetime.datetime]:
-    start = datetime.datetime.combine(day, datetime.time.min, tzinfo=JST)
-    return start, start + datetime.timedelta(days=1)
 
 
 # ---------- 毎時 ----------
@@ -141,8 +138,15 @@ async def stats_rollup_task(db: asyncpg.Connection, ctx=None) -> dict[str, Any]:
 
 # ---------- 毎日 ----------
 async def _activity_rows(db: asyncpg.Connection, day: datetime.date) -> list[tuple[str, dict, float]]:
-    """前日の DAU・WAU・MAU（U3・U4）。user_activity_daily から。"""
+    """前日の DAU・WAU・MAU（U3・U4）。user_activity_daily から。
+
+    計測を始める前の日は書かない（「0」ではなく「記録なし」。AS15）。WAU は7日・MAU は30日の記録がそろうまで書かない。
+    """
     rows: list[tuple[str, dict, float]] = []
+    # 計測を始めた日（この日より前は user_activity_daily が無い）
+    first = await db.fetchval("SELECT min(date) FROM user_activity_daily")
+    if first is None or day < first:
+        return rows
     dau = await db.fetchrow(
         """
         SELECT count(*) AS n, COALESCE(sum(pv), 0) AS pv,
@@ -165,30 +169,31 @@ async def _activity_rows(db: asyncpg.Connection, day: datetime.date) -> list[tup
     ):
         rows.append(("users.dau", {"lang": lang_row["lang"]}, lang_row["n"]))
     for metric, days in (("users.wau", 7), ("users.mau", 30)):
+        window_start = day - datetime.timedelta(days=days - 1)
+        if window_start < first:
+            continue
         n = await db.fetchval(
-            "SELECT count(DISTINCT user_id) FROM user_activity_daily WHERE date > $1 AND date <= $2",
-            day - datetime.timedelta(days=days), day,
+            "SELECT count(DISTINCT user_id) FROM user_activity_daily WHERE date >= $1 AND date <= $2",
+            window_start, day,
         )
         rows.append((metric, {}, n))
-    # 計測を始めた日（この日より前は user_activity_daily が無い）。WAU・MAU が満ちたかを読む人が判断できるように
-    first = await db.fetchval("SELECT min(date) FROM user_activity_daily")
-    if first:
-        rows.append(("users.activity_days_recorded", {}, (day - first).days + 1))
+    rows.append(("users.activity_days_recorded", {}, (day - first).days + 1))
     return rows
 
 
-async def _user_rows(db: asyncpg.Connection, day: datetime.date) -> list[tuple[str, dict, float]]:
-    """ユーザーの流れと断面（U1・U7・U8・U9・E2）。users は約8.5万行なので、まとめて1回ずつ読む。"""
-    rows: list[tuple[str, dict, float]] = []
-    start, end = jst_day_bounds(day)
-    for r in await db.fetch(
-        "SELECT lang, count(*) AS n FROM users WHERE registration_datetime >= $1 AND registration_datetime < $2 GROUP BY lang",
-        start, end,
-    ):
-        rows.append(("users.new", {"lang": r["lang"]}, r["n"]))
-    new_total = sum(v for m, _, v in rows if m == "users.new")
-    rows.append(("users.new", {}, new_total))
+async def write_activity(db: asyncpg.Connection, day: datetime.date) -> int:
+    """その日の DAU などを書き直す（前の行を消してから書く。書かない指標の古い行を残さないため）。"""
+    rows = await _activity_rows(db, day)
+    async with db.transaction():
+        await db.execute(
+            "DELETE FROM stats_daily WHERE date = $1 AND metric = ANY($2::text[])", day, list(ACTIVITY_METRICS)
+        )
+        return await set_daily(db, day, rows)
 
+
+async def _user_rows(db: asyncpg.Connection, day: datetime.date) -> list[tuple[str, dict, float]]:
+    """ユーザーの断面（U7・U8・U9・E2）。users は約8.5万行なので、まとめて1回ずつ読む。新規登録（U1）は stats_flow で数える。"""
+    rows: list[tuple[str, dict, float]] = []
     active_since = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=ACTIVE_DAYS)
     u = await db.fetchrow(
         """
@@ -390,18 +395,26 @@ async def sync_auto_annotations(db: asyncpg.Connection) -> int:
 async def stats_daily_snapshot_task(db: asyncpg.Connection, ctx=None, *, day: datetime.date | None = None) -> dict[str, Any]:
     """毎日: 前日（JST）の DAU などと、今の断面を stats_daily に書く。断面は実行した時点の値を前日の行に入れる。"""
     day = day or jst_yesterday()
+    redo_from = day - datetime.timedelta(days=stats_flow.FLOW_REDO_DAYS - 1)
     written = 0
     failed: list[str] = []
-    for name, build in (
-        ("activity", lambda: _activity_rows(db, day)),
-        ("users", lambda: _user_rows(db, day)),
-        ("settings", lambda: _setting_rows(db)),
-        ("push_devices", lambda: _push_device_rows(db)),
-        ("tables", lambda: _table_rows(db)),
+
+    async def snapshot(build) -> int:
+        return await set_daily(db, day, await build())
+
+    for name, run in (
+        ("activity", lambda: write_activity(db, day)),
+        ("users", lambda: snapshot(lambda: _user_rows(db, day))),
+        ("settings", lambda: snapshot(lambda: _setting_rows(db))),
+        ("push_devices", lambda: snapshot(lambda: _push_device_rows(db))),
+        ("tables", lambda: snapshot(lambda: _table_rows(db))),
+        # その日に起きた件数（前日までの3日分を数え直す。あとから決まるもの＝画像生成の完了・24時間以内の返信などをそろえる）
+        ("flow", lambda: stats_flow.run_flow(db, redo_from, day, source="live")),
+        # usage_stats（UTC 7時＝JST 16時の記録）の直近の行を写す（AS14。古い記録のタスクは段階3まで残す）
+        ("usage_stats", lambda: stats_flow.copy_usage_stats(db, redo_from, day)),
     ):
         try:
-            rows = await build()
-            written += await set_daily(db, day, rows)
+            written += await run()
         except Exception as e:
             failed.append(name)
             logger.error(f"統計の毎日の記録（{name}）でエラー: {e}", exc_info=True)

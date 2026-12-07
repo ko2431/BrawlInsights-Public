@@ -15,6 +15,7 @@ import asyncpg
 
 from app.core.logger import logger
 from app.exceptions.custom_exceptions import DataBaseError
+from app.services import stats_collector
 from app.services.map_mode_catalog import normalize_official_mode_id, prepare_battle_mode_id
 from app.utils.utils import parse_api_utc_datetime
 
@@ -148,7 +149,11 @@ async def insert_api_battle(db: asyncpg.Connection, tag: str, battle: APIBattle)
         status = await db.execute(_INSERT_BATTLE_QUERY, *(values[column] for column in BATTLE_COLUMNS))
     except asyncpg.PostgresError as e:
         raise DataBaseError(e) from e
-    return status != "INSERT 0 1"
+    if status == "INSERT 0 1":
+        # 保存したバトル数（管理者向け統計 D3。メモリの足し算だけ）
+        stats_collector.incr("battles.saved", mode=battle.battle_mode, type=battle.battle_type)
+        return False
+    return True
 
 
 async def fill_missing_result_data(db: asyncpg.Connection, tag: str, saved_battles: list[APIBattle]) -> int:

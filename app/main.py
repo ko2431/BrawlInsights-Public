@@ -485,6 +485,7 @@ class IPSecurityMiddleware(BaseHTTPMiddleware):
                     if get_normalized_ip(ip) is None:
                         # IPアドレスとして不正な文字列が含まれている場合は攻撃（インジェクション等）とみなして遮断
                         logger.warning(f"不正なIPヘッダー値を検出したため遮断しました: {header}={value}")
+                        request.state.stats_block = "ip_header"  # 管理者向け統計（StatsMiddleware の req.blocked）
                         return Response(content="Forbidden: Invalid IP format in headers", status_code=403)
 
         # NUL(0x00)はPostgreSQLのtextで扱えず、DBに渡ると500になるため、URLに含まれる時点で400を返す
@@ -506,6 +507,7 @@ class LanguageRedirectMiddleware(BaseHTTPMiddleware):
         user_agent = parse(user_agent_string)
         if (user_agent.is_bot or "bot" in user_agent_string.lower()) and ("/player/" in path or "/club/" in path or "/chat/" in path):
             logger.info(f'Bot "{user_agent.browser.family}" のプレイヤー/クラブページ "{request.url.path}" へのアクセスをブロックしました')
+            request.state.stats_block = "bot_page"  # 管理者向け統計（StatsMiddleware の req.blocked）
             return Response(
                 content="Access to this page is restricted for bots.",
                 status_code=403

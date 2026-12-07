@@ -1060,6 +1060,13 @@ def _seconds_until(expiration: datetime.datetime | None) -> float:
     return max(0.0, (expiration - datetime.datetime.now(datetime.timezone.utc)).total_seconds())
 
 
+def _count_tracking_extension(pay: str, was_tracking: bool, days: int) -> None:
+    """自動追跡の延長の回数と日数（管理者向け統計 F6）。state は延長前に追跡中だったか（start＝止まっていたのを始めた）。"""
+    state = "extend" if was_tracking else "start"
+    stats_collector.incr("feature.auto_track", pay=pay, state=state)
+    stats_collector.incr("feature.auto_track_days", days, pay=pay, state=state)
+
+
 def _format_extension_days(days: int, lang: str) -> str:
     return f"{days}日" if lang == "ja" else f"{days} day{'s' if days > 1 else ''}"
 
@@ -1101,12 +1108,15 @@ async def _extend_player_tracking(
     if error_message:
         return JSONResponse({"success": False, "message": error_message}, status_code=400)
 
+    was_tracking = False
     try:
         async with db.transaction():
             # 上限(残り365日)の確認は、同時に延長されても超えないよう行をロックしてから行う
             row = await db.fetchrow("SELECT auto_track_expiration FROM players WHERE tag = $1 FOR UPDATE", formatted_tag)
-            if days > tracking_max_days(_seconds_until(row["auto_track_expiration"] if row else None)):
+            remaining = _seconds_until(row["auto_track_expiration"] if row else None)
+            if days > tracking_max_days(remaining):
                 raise _ExtensionLimitError()
+            was_tracking = remaining > 0
             await _spend_for_extension(current_user, db, use_elixir, token_cost, elixir_cost, reason="auto_track")
             await add_auto_tracking_time(player, days * 24, keep_cache=True)
     except _ExtensionLimitError:
@@ -1126,6 +1136,7 @@ async def _extend_player_tracking(
         return JSONResponse({"success": False, "message": message}, status_code=500)
 
     add_log_info(request, f"自動追跡を{days}日延長 ({'エリクサー' if use_elixir else 'トークン'})")
+    _count_tracking_extension("elixir" if use_elixir else "token", was_tracking, days)
     period = _format_extension_days(days, lang)
     message = f"自動追跡を{period}延長しました。" if lang == "ja" else f"Extended auto-tracking by {period}."
     return JSONResponse({
@@ -1258,6 +1269,9 @@ async def extend_player_retention(
         logger.warning(f"プレイヤーキャッシュの部分更新に失敗 (Player: {formatted_tag}): {e}")
 
     add_log_info(request, f"保存期間を{months}ヶ月延長 ({'エリクサー' if use_elixir else 'トークン'})")
+    pay_kind = "elixir" if use_elixir else "token"
+    stats_collector.incr("feature.retention", pay=pay_kind)
+    stats_collector.incr("feature.retention_months", months, pay=pay_kind)
     period = _format_retention_months(new_months, lang)
     message = f"保存期間を{period}に延長しました。" if lang == "ja" else f"Extended storage to {period}."
     return JSONResponse({

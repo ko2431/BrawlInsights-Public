@@ -2,6 +2,8 @@
 
 - `/ja`・`/en`・`/api/ja`・`/api/en` の全リクエストを、ルート名・プラットフォーム・言語・ログインの有無・ボットかで数える。
 - 応答時間はルートごとの幅（バケット）で数え、あとで p50・p95 を出す。
+- ルートに届く前にミドルウェアが止めたリクエスト（403）は、止めた側が scope["state"]["stats_block"] に理由を置くので、
+  理由ごとに req.blocked で数える（不正な IP ヘッダー・ボットのプレイヤー等のページ・計測スクリプトの確認のゲート）。
 - やることはプロセスのメモリの数に足すだけ（stats_collector.incr_raw）。BaseHTTPMiddleware にしないのは、
   ストリームの包み直しをせず、1リクエストあたりの負担を小さくするため。
 - いちばん外側のミドルウェアとして置く（main.py）。応答時間にほかのミドルウェアの処理（ログインユーザーの取得など）も含めるため。
@@ -104,6 +106,9 @@ def _record(scope, lang: str, status: int, seconds: float) -> None:
     error = status_label(status)
     if error:
         incr("req.error", f"route={route_name};status={error}")
+    block = state.get("stats_block")
+    if block:
+        incr("req.blocked", f"bot={is_bot};reason={stats_collector.clean_value(block)}")
     country_code = country.decode("ascii", "replace").upper() if country and _COUNTRY_RE.match(country.upper()) else "XX"
     incr("req.country", f"bot={is_bot};country={country_code}")
     if platform != "web":
