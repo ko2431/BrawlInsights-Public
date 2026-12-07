@@ -182,8 +182,11 @@ def _label(post_type: str | None, lang: str) -> str:
 
 
 def board_title(notification_type: str, lang: str, *, actor: str, post_type: str | None,
-                count: int = 1, amount: int | None = None) -> str:
-    """アプリ内の通知の見出しと同じ言い回し（太字なし）。count が 2 以上ならまとめた文面。"""
+                count: int = 1, amount: int | None = None, warning_on: str | None = None) -> str:
+    """アプリ内の通知の見出しと同じ言い回し（太字なし）。count が 2 以上ならまとめた文面。
+
+    warning_on: 警告の対象（"message" | "post"。警告文のメッセージがリプライなら message。分からなければ None）。
+    """
     ja = lang == "ja"
     label = _label(post_type, lang)
     if count > 1:
@@ -218,9 +221,23 @@ def board_title(notification_type: str, lang: str, *, actor: str, post_type: str
         amount_text = f"{int(amount or 0):,}"
         return f"{actor}さんがあなたに{amount_text}トークンを贈りました" if ja else f"{actor} gifted you {amount_text} tokens"
     if notification_type == BOARD_WARNING:
-        return ("管理者から警告が届いています。内容を確認してください" if ja
-                else "You received a warning from an administrator. Please review it")
+        return warning_title(lang, warning_on)
     return ""
+
+
+def warning_on_of(reply_to_message_id: int | None) -> str:
+    """警告の対象。警告文のメッセージは、メッセージへの警告ならそのリプライ、投稿への警告ならリプライなしで送られる。"""
+    return "message" if reply_to_message_id else "post"
+
+
+def warning_title(lang: str, warning_on: str | None) -> str:
+    """警告の通知の見出し（太字なし。通知画面は「警告」を太字にした同じ文）。"""
+    ja = lang == "ja"
+    if warning_on == "message":
+        return "メッセージに警告が届いています。内容を確認してください" if ja else "Your message received a warning. Please review it"
+    if warning_on == "post":
+        return "投稿に警告が届いています。内容を確認してください" if ja else "Your post received a warning. Please review it"
+    return "警告が届いています。内容を確認してください" if ja else "You received a warning. Please review it"
 
 
 def board_url(lang: str, notification_type: str, post_id: int | None, message_id: int | None) -> str:
@@ -233,7 +250,8 @@ def board_url(lang: str, notification_type: str, post_id: int | None, message_id
 
 
 def board_push(notification_type: str, lang: str, *, actor: str, post_type: str | None, post_id: int | None,
-               message_id: int | None, text: str = "", count: int = 1, amount: int | None = None) -> Push:
+               message_id: int | None, text: str = "", count: int = 1, amount: int | None = None,
+               warning_on: str | None = None) -> Push:
     """掲示板の通知。text はメッセージの本文（NG ワードを伏せたもの）。警告は本文を出さない。"""
     group = board_group(notification_type)
     if group == GROUP_THREAD:
@@ -246,7 +264,8 @@ def board_push(notification_type: str, lang: str, *, actor: str, post_type: str 
         tag = f"bm{message_id or post_id or 0}"
     warning = notification_type == BOARD_WARNING
     return Push(
-        title=board_title(notification_type, lang, actor=actor, post_type=post_type, count=count, amount=amount),
+        title=board_title(notification_type, lang, actor=actor, post_type=post_type, count=count, amount=amount,
+                          warning_on=warning_on),
         body="" if warning else clip(text),
         url=board_url(lang, notification_type, post_id, message_id),
         tag=tag,

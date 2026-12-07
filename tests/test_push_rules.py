@@ -100,6 +100,14 @@ def test_board_push():
                                text="警告の本文")
     assert warning.body == "" and warning.high
     assert "警告が届いています" in warning.title
+    # 見出しは警告の対象で出し分ける（警告文のメッセージがリプライならメッセージ、そうでなければ投稿）
+    on_message = rules.board_push("admin_warning", "ja", actor="admin", post_type="team", post_id=10, message_id=57,
+                                  warning_on=rules.warning_on_of(56))
+    assert on_message.title == "メッセージに警告が届いています。内容を確認してください"
+    on_post = rules.board_push("admin_warning", "en", actor="admin", post_type="team", post_id=10, message_id=57,
+                               warning_on=rules.warning_on_of(None))
+    assert on_post.title == "Your post received a warning. Please review it"
+    assert rules.warning_title("ja", None) == "警告が届いています。内容を確認してください"
 
 
 def test_clip():

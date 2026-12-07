@@ -152,55 +152,79 @@
 
     function hideCard(el, delay) {
         setTimeout(() => {
+            el.classList.add('is-leave');
             el.classList.remove('is-shown');
-            setTimeout(() => el.remove(), 250);
+            setTimeout(() => el.remove(), 450);
         }, delay || 0);
     }
 
+    // 案内は通知と同じ面・同じ位置のバナー（css/components/toast.css の .bi-toast-prompt）
+    const BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.6 1.8H4.4L6 16.5z"/><path d="M10 20.8a2.3 2.3 0 0 0 4 0"/></svg>';
+    const RESULT_ICON = {
+        ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M7.8 12.3l2.8 2.8 5.6-6"/></svg>',
+        ng: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.6v5.2M12 16.3h.01"/></svg>',
+    };
+
     async function suggest(kind) {
         const text = SUGGEST_TEXT[kind];
-        if (!text || snoozed() || document.querySelector('.bi-push-suggest')) return;
+        if (!text || snoozed() || document.querySelector('.bi-toast-prompt')) return;
         if (isApp() || !webSupported() || Notification.permission !== 'default' || (await state()) !== 'off') return;
         const el = document.createElement('div');
-        el.className = 'bi-push-suggest';
+        el.className = 'bi-toast-prompt';
         el.setAttribute('role', 'dialog');
         el.setAttribute('aria-live', 'polite');
         el.innerHTML = `
-            <img class="bi-push-suggest__icon" src="/static/images/ui/notification_green.png" alt="">
-            <div class="bi-push-suggest__body">
-                <p class="bi-push-suggest__text"></p>
-                <div class="bi-push-suggest__actions">
-                    <button type="button" class="bi-push-suggest__btn bi-push-suggest__btn--primary" data-act="on">${ja ? 'オンにする' : 'Turn on'}</button>
-                    <button type="button" class="bi-push-suggest__btn" data-act="later">${ja ? 'あとで' : 'Not now'}</button>
+            <span class="bi-toast-prompt__icon">${BELL}</span>
+            <div class="bi-toast-prompt__body">
+                <p class="bi-toast-prompt__title"></p>
+                <p class="bi-toast-prompt__text"></p>
+                <div class="bi-toast-prompt__actions">
+                    <button type="button" class="bi-toast-prompt__btn" data-act="later">${ja ? 'あとで' : 'Not now'}</button>
+                    <button type="button" class="bi-toast-prompt__btn bi-toast-prompt__btn--primary" data-act="on">${ja ? 'オンにする' : 'Turn on'}</button>
                 </div>
             </div>`;
-        const textEl = el.querySelector('.bi-push-suggest__text');
-        const actions = el.querySelector('.bi-push-suggest__actions');
+        const titleEl = el.querySelector('.bi-toast-prompt__title');
+        const textEl = el.querySelector('.bi-toast-prompt__text');
+        const actions = el.querySelector('.bi-toast-prompt__actions');
+        titleEl.textContent = ja ? 'プッシュ通知をオンにできます' : 'Turn on push notifications';
         textEl.textContent = ja ? text[0] : text[1];
+        // 結果: 見出しを差し替え、本文とボタンの代わりに印つきの1文を出して、5秒で消える
+        function showResult(tone, title, message) {
+            titleEl.textContent = title;
+            const result = document.createElement('p');
+            result.className = `bi-toast-prompt__result is-${tone}`;
+            result.innerHTML = RESULT_ICON[tone];
+            result.appendChild(document.createTextNode(message));
+            textEl.remove();
+            actions.replaceWith(result);
+            hideCard(el, 5000);
+        }
         el.addEventListener('click', async (e) => {
             const act = e.target.closest('[data-act]')?.dataset.act;
             if (act === 'later') {
                 snooze();
                 hideCard(el);
             } else if (act === 'on') {
+                const on = actions.querySelector('[data-act="on"]');
                 actions.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+                on.innerHTML = `<span class="bi-toast-prompt__spin"></span>${ja ? 'オンにする' : 'Turn on'}`;
                 let result = 'error';
                 try { result = await enable(); } catch (err) { result = 'error'; }
-                actions.remove();
                 if (result === 'on') {
-                    textEl.textContent = ja ? 'プッシュ通知をオンにしました。受け取る通知は、アカウントタブのオプションで選べます。'
-                        : 'Push notifications are on. Choose what you get in Optional Settings on the Account tab.';
+                    showResult('ok', ja ? 'オンにしました' : 'Turned on',
+                        ja ? 'プッシュ通知をオンにしました。受け取る通知は、アカウントタブのオプションで設定できます。'
+                            : 'Push notifications are on. You can set what you get in Optional Settings on the Account tab.');
                 } else if (result === 'denied') {
-                    textEl.textContent = ja ? 'ブラウザで通知がブロックされています。ブラウザの設定で、このサイトの通知を許可してください。'
-                        : 'Notifications are blocked in your browser. Allow notifications for this site in your browser settings.';
+                    showResult('ng', ja ? 'オンにできませんでした' : "Couldn't turn on",
+                        ja ? 'ブラウザで通知がブロックされています。ブラウザの設定で、このサイトの通知を許可してください。'
+                            : 'Notifications are blocked in your browser. Allow notifications for this site in your browser settings.');
                 } else if (result === 'off') {
                     snooze();
                     hideCard(el);
-                    return;
                 } else {
-                    textEl.textContent = ja ? 'オンにできませんでした。時間をおいてもう一度お試しください。' : "Couldn't turn them on. Please try again later.";
+                    showResult('ng', ja ? 'オンにできませんでした' : "Couldn't turn on",
+                        ja ? 'オンにできませんでした。時間をおいてもう一度お試しください。' : "Couldn't turn them on. Please try again later.");
                 }
-                hideCard(el, 5000);
             }
         });
         document.body.appendChild(el);

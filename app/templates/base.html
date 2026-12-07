@@ -36,6 +36,8 @@
     <link rel="stylesheet" href="{{ url_for('static', path='/css/layout.css') }}?v={{ app_version }}">
     {# 3. 共通コンポーネント #}
     <link rel="stylesheet" href="{{ url_for('static', path='/css/components.css') }}?v={{ app_version }}">
+    {# 画面内の通知・小さなお知らせ・プッシュ通知の案内（js/toast.js） #}
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/components/toast.css') }}?v={{ app_version }}">
     {% if platform != 'web' %}
     <link rel="stylesheet" href="https://unpkg.com/nprogress@0.2.0/nprogress.css"/>
     {% endif %}
@@ -1038,6 +1040,7 @@
     <script src="{{ url_for('static', path='/js/player_account_selection.js') }}?v={{ app_version }}"></script>
     <script src="{{ url_for('static', path='/js/modal_back.js') }}?v={{ app_version }}"></script>
     <script src="{{ url_for('static', path='/js/visual_viewport_lock.js') }}?v={{ app_version }}"></script>
+    <script src="{{ url_for('static', path='/js/toast.js') }}?v={{ app_version }}"></script>
 
     {# AdSense の手動の広告ユニット（components/adsense_unit.html）を読み込む。出す相手は adsense_unit と同じ #}
     {% if platform == 'web' and not is_admin_section and not (current_user and (current_user.is_admin or current_user.is_delete_ads)) %}

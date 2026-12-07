@@ -1,0 +1,376 @@
+/* /app/static/css/components/toast.css
+   画面内の通知（トースト）・小さなお知らせ・プッシュ通知の案内の見た目（B-122。検討メモ docs/plans/notify_ui_plan_2026-12-08.md）。
+   動きは js/toast.js（BIToast）。全ページで読み込む（base.html）。
+   - 面はメニュー・ポップアップ（glass_pop.css の .bi-pop）と同じすりガラス
+   - スマホは上の中央、PC は右上（ヘッダーの下）。上から滑り込み、上へ（PC は右へも）払うと閉じる
+   - 続けて届いたら重ねる（後ろの2枚の縁だけ見せる）。PC はカーソルを乗せる、スマホは縁を押すと広がる
+   - 急ぎ（試合の開始など）は「対応が必要」の札と左の色の線を付け、閉じるまで残す */
+:root {
+    --toast-ease: cubic-bezier(.32, .72, 0, 1);
+    --toast-ease-in: cubic-bezier(.32, 0, .67, 0);
+    --toast-text: #111;
+    --toast-sub: #6e6e73;
+    --toast-body: #48484a;
+    --toast-accent: #1f7ae0;
+    --toast-urgent: #f08a00;
+    --toast-danger: #e5352b;
+    --toast-ok: #1e9e45;
+    --toast-hover: rgba(0, 0, 0, .06);
+    --toast-glass: rgba(250, 250, 252, .8);
+    --toast-blur: saturate(1.8) blur(20px);
+    --toast-shadow: 0 16px 44px -10px rgba(0, 0, 0, .34), 0 2px 6px rgba(0, 0, 0, .06), inset 0 0 0 .5px rgba(0, 0, 0, .08);
+    --toast-top: calc(env(safe-area-inset-top, 0px) + 8px);
+}
+.dark {
+    --toast-text: #f2f2f2;
+    --toast-sub: #a1a1a6;
+    --toast-body: #c7c7cc;
+    --toast-accent: #4a9df0;
+    --toast-urgent: #ffa733;
+    --toast-danger: #ff6b60;
+    --toast-ok: #4fd07a;
+    --toast-hover: rgba(255, 255, 255, .08);
+    --toast-glass: rgba(44, 44, 46, .78);
+    --toast-shadow: 0 16px 44px -10px rgba(0, 0, 0, .75), inset 0 0 0 .5px rgba(255, 255, 255, .09);
+}
+/* ぼかしが使えない端末では、下の中身が透けすぎないよう面を濃くする */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    :root { --toast-glass: rgba(246, 246, 248, .97); }
+    .dark { --toast-glass: rgba(44, 44, 46, .97); }
+}
+@media (min-width: 840px) {
+    :root { --toast-top: calc(var(--nav-head-h, 46px) + 12px); }
+}
+
+/* ================================================================ 置き場所 */
+.bi-toast-stack {
+    position: fixed;
+    top: var(--toast-top);
+    left: 50%;
+    z-index: 2000;
+    width: min(420px, calc(100% - 16px));
+    transform: translateX(-50%);
+    pointer-events: none;
+    transition: height .5s var(--toast-ease);
+}
+.bi-toast-stack.is-open { pointer-events: auto; }
+@media (min-width: 840px) {
+    .bi-toast-stack { left: auto; right: 16px; width: 360px; transform: none; }
+}
+
+/* ================================================================ 1件の通知 */
+.bi-toast {
+    --y: 0px;
+    --s: 1;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-sizing: border-box;
+    padding: 10px 8px 10px 12px;
+    border-radius: 16px;
+    background: var(--toast-glass);
+    -webkit-backdrop-filter: var(--toast-blur);
+    backdrop-filter: var(--toast-blur);
+    box-shadow: var(--toast-shadow);
+    color: var(--toast-text);
+    text-decoration: none;
+    pointer-events: auto;
+    cursor: pointer;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transform: translateY(var(--y)) scale(var(--s));
+    transform-origin: 50% 0;
+    transition: transform .5s var(--toast-ease), translate .5s var(--toast-ease), scale .5s var(--toast-ease), opacity .42s ease;
+}
+.bi-toast:hover,
+.bi-toast:focus { color: var(--toast-text); text-decoration: none; }
+.bi-toast > * { transition: opacity .3s ease; }
+.bi-toast:active:not(.is-dragging) { scale: .985; transition-duration: .2s; }
+.bi-toast.is-dragging { transition: none; }
+.bi-toast.is-enter,
+.bi-toast.is-leave { opacity: 0; translate: 0 calc(-100% - 24px); }
+.bi-toast.is-leave { pointer-events: none; transition-timing-function: var(--toast-ease-in); transition-duration: .36s; }
+@media (min-width: 840px) {
+    .bi-toast.is-leave.is-side { translate: calc(100% + 30px) 0; }
+}
+/* 重ねている間の後ろの通知（中身は隠して縁だけ見せる） */
+.bi-toast-stack.is-collapsed .bi-toast.is-back { overflow: hidden; }
+.bi-toast-stack.is-collapsed .bi-toast.is-back > * { opacity: 0; }
+.bi-toast.is-hidden { opacity: 0; pointer-events: none; }
+
+/* --- 左の絵（顔＋ゲームの絵の印。相手がいないものはゲームの絵を淡い角丸に載せる） --- */
+.bi-toast__media {
+    position: relative;
+    flex: none;
+    width: 38px;
+    height: 38px;
+}
+/* プレイヤーアイコンは外側に黒い縁があるので、拡大してから丸く切る */
+.bi-toast__face { display: block; width: 100%; height: 100%; overflow: hidden; border-radius: 50%; background: rgba(127, 127, 127, .15); }
+.bi-toast__face img { display: block; width: 100%; height: 100%; object-fit: cover; transform: scale(1.15); }
+.bi-toast__badge {
+    position: absolute;
+    right: -4px;
+    bottom: -4px;
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: rgba(250, 250, 252, .96);
+    box-shadow: 0 0 0 2px rgba(250, 250, 252, .96);
+}
+.dark .bi-toast__badge { background: rgba(58, 58, 60, .96); box-shadow: 0 0 0 2px rgba(44, 44, 46, .96); }
+.bi-toast__badge img { width: 16px; height: 16px; object-fit: contain; }
+.bi-toast__badge--heart { background: transparent; box-shadow: none; }
+.bi-toast__badge--heart .bi-heart { width: 20px; height: 20px; }
+.bi-toast__tile {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    border-radius: 11px;
+    background: color-mix(in srgb, var(--c, #1f7ae0) 14%, #fff);
+}
+.dark .bi-toast__tile { background: color-mix(in srgb, var(--c, #4a9df0) 22%, #2c2c2e); }
+@supports not (background: color-mix(in srgb, red 50%, transparent)) {
+    .bi-toast__tile { background: rgba(127, 127, 127, .12); }
+}
+.bi-toast__tile img { width: 78%; height: 78%; object-fit: contain; }
+.bi-toast__media .bi-warn-icon { width: 100%; height: 100%; border-radius: 11px; }
+.bi-toast__media > svg { width: 100%; height: 100%; }
+
+/* --- 文字 --- */
+.bi-toast__main { flex: 1; min-width: 0; }
+.bi-toast__head { display: flex; align-items: baseline; gap: 6px; }
+.bi-toast__title {
+    flex: 1;
+    min-width: 0;
+    font-size: 13.5px;
+    font-weight: 700;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+.bi-toast__time { flex: none; color: var(--toast-sub); font-size: 11.5px; font-weight: 500; }
+.bi-toast__text {
+    display: -webkit-box;
+    margin-top: 1px;
+    overflow: hidden;
+    color: var(--toast-body);
+    font-size: 12.5px;
+    font-weight: 500;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+.bi-toast__text:empty { display: none; }
+.bi-toast__flag {
+    flex: none;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(240, 138, 0, .16);
+    color: var(--toast-urgent);
+    font-size: 10.5px;
+    font-weight: 800;
+    line-height: 1.5;
+}
+.bi-toast.is-danger .bi-toast__flag { background: rgba(229, 53, 43, .14); color: var(--toast-danger); }
+/* 急ぎは左に色の線 */
+.bi-toast.is-urgent::before {
+    content: "";
+    position: absolute;
+    top: 12px;
+    bottom: 12px;
+    left: 0;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--toast-urgent);
+}
+.bi-toast.is-urgent.is-danger::before { background: var(--toast-danger); }
+
+/* --- 閉じる（スマホは払って閉じる。PC はカーソルを乗せると左上に小さな×） --- */
+.bi-toast__close { display: none; }
+@media (hover: hover) and (pointer: fine) {
+    .bi-toast__close {
+        position: absolute;
+        top: -7px;
+        left: -7px;
+        display: grid;
+        place-items: center;
+        width: 22px;
+        height: 22px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: rgba(250, 250, 252, .94);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, .18), inset 0 0 0 .5px rgba(0, 0, 0, .1);
+        color: var(--toast-sub);
+        cursor: pointer;
+        opacity: 0;
+        transition: opacity .25s ease;
+    }
+    .dark .bi-toast__close { background: rgba(58, 58, 60, .96); box-shadow: 0 2px 8px rgba(0, 0, 0, .5), inset 0 0 0 .5px rgba(255, 255, 255, .12); }
+    .bi-toast__close svg { width: 9px; height: 9px; }
+    .bi-toast:hover .bi-toast__close,
+    .bi-toast:focus-visible .bi-toast__close { opacity: 1; }
+    .bi-toast-stack.is-collapsed .bi-toast.is-back .bi-toast__close { display: none; }
+}
+
+/* 同じまとまりの通知が届いて書き換えたとき（絵を少し弾ませる） */
+.bi-toast.is-bump .bi-toast__media { animation: biToastBump .55s var(--toast-ease); }
+.bi-toast.is-bump .bi-toast__main { animation: biToastFlash .55s ease; }
+@keyframes biToastBump { 40% { transform: scale(1.12); } }
+@keyframes biToastFlash { from { opacity: .35; } }
+
+/* ================================================================ 小さなお知らせ（通知と同じ上の位置。通知が出ていればその下） */
+.bi-toast-mini {
+    position: fixed;
+    top: var(--toast-top);
+    left: 50%;
+    z-index: 2000;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: calc(100vw - 32px);
+    min-height: 38px;
+    padding: 8px 15px 8px 12px;
+    border-radius: 19px; /* 1行なら丸い帯、2行になっても角丸の四角 */
+    background: var(--toast-glass);
+    -webkit-backdrop-filter: var(--toast-blur);
+    backdrop-filter: var(--toast-blur);
+    box-shadow: 0 12px 32px -10px rgba(0, 0, 0, .3), inset 0 0 0 .5px rgba(0, 0, 0, .08);
+    color: var(--toast-text);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.25;
+    text-wrap: pretty;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateX(-50%) translateY(var(--below, 0px));
+    translate: 0 -24px;
+    transition: opacity .35s ease, translate .5s var(--toast-ease), transform .5s var(--toast-ease);
+}
+.dark .bi-toast-mini { box-shadow: 0 12px 32px -10px rgba(0, 0, 0, .7), inset 0 0 0 .5px rgba(255, 255, 255, .1); }
+.bi-toast-mini.is-on { opacity: 1; translate: 0 0; }
+.bi-toast-mini svg { flex: none; width: 16px; height: 16px; }
+.bi-toast-mini.is-ng svg { color: var(--toast-danger); }
+.bi-toast-mini.is-ok svg { color: var(--toast-ok); }
+@media (min-width: 840px) {
+    .bi-toast-mini { left: auto; right: 16px; transform: translateY(var(--below, 0px)); }
+}
+
+/* ================================================================ プッシュ通知の案内（通知と同じ面・同じ位置。ボタンは右下） */
+.bi-toast-prompt {
+    position: fixed;
+    top: var(--toast-top);
+    left: 50%;
+    z-index: 2001;
+    display: flex;
+    gap: 11px;
+    box-sizing: border-box;
+    width: min(420px, calc(100% - 16px));
+    padding: 12px 12px 10px;
+    border-radius: 18px;
+    background: var(--toast-glass);
+    -webkit-backdrop-filter: var(--toast-blur);
+    backdrop-filter: var(--toast-blur);
+    box-shadow: var(--toast-shadow);
+    color: var(--toast-text);
+    -webkit-user-select: none;
+    user-select: none;
+    opacity: 0;
+    transform: translateX(-50%);
+    translate: 0 calc(-100% - 24px);
+    transition: translate .5s var(--toast-ease), opacity .42s ease;
+}
+.bi-toast-prompt.is-shown { opacity: 1; translate: 0 0; }
+.bi-toast-prompt.is-leave { transition-timing-function: var(--toast-ease-in); transition-duration: .36s; }
+@media (min-width: 840px) {
+    .bi-toast-prompt { left: auto; right: 16px; width: 360px; transform: none; }
+}
+.bi-toast-prompt__icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    background: #34c759;
+    color: #fff;
+}
+.bi-toast-prompt__icon svg { width: 62%; height: 62%; }
+.bi-toast-prompt__body { flex: 1; min-width: 0; }
+.bi-toast-prompt__title { margin: 0; font-size: 14px; font-weight: 800; line-height: 1.35; }
+.bi-toast-prompt__text { margin: 2px 0 0; color: var(--toast-body); font-size: 12.5px; font-weight: 500; line-height: 1.45; overflow-wrap: anywhere; }
+.bi-toast-prompt__actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; margin-top: 8px; }
+.bi-toast-prompt__btn {
+    height: 32px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--toast-sub);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color .2s ease, transform .2s ease, opacity .2s ease;
+}
+.bi-toast-prompt__btn:hover { background: var(--toast-hover); }
+.bi-toast-prompt__btn:active { transform: scale(.96); }
+.bi-toast-prompt__btn:disabled { opacity: .5; cursor: default; }
+.bi-toast-prompt__btn--primary,
+.bi-toast-prompt__btn--primary:hover { background: var(--toast-accent); color: #fff; }
+.bi-toast-prompt__spin {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    margin-right: 6px;
+    border: 2px solid rgba(255, 255, 255, .45);
+    border-top-color: #fff;
+    border-radius: 50%;
+    vertical-align: -1px;
+    animation: biToastSpin .8s linear infinite;
+}
+@keyframes biToastSpin { to { transform: rotate(360deg); } }
+.bi-toast-prompt__result { display: flex; align-items: flex-start; gap: 6px; margin: 4px 0 0; font-size: 12.5px; font-weight: 600; line-height: 1.45; }
+.bi-toast-prompt__result svg { flex: none; width: 15px; height: 15px; margin-top: 1px; }
+.bi-toast-prompt__result.is-ok { color: var(--toast-ok); }
+.bi-toast-prompt__result.is-ng { color: var(--toast-danger); }
+
+/* ================================================================ 共通の絵（通知・通知画面） */
+/* リアクション: ハートだけ（白い縁。通知画面では縁なし） */
+.bi-heart { display: block; color: #ff2d55; }
+.bi-heart svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.bi-heart--rim path { stroke: #fff; stroke-width: 3.2px; paint-order: stroke; stroke-linejoin: round; }
+.dark .bi-heart--rim path { stroke: #2c2c2e; }
+/* 警告: 赤い地に白い「！」 */
+.bi-warn-icon {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    border-radius: 28%;
+    background: #e5352b;
+    color: #fff;
+}
+.dark .bi-warn-icon { background: #ff453a; }
+.bi-warn-icon svg { width: 72%; height: 72%; }
+
+@media (prefers-reduced-motion: reduce) {
+    .bi-toast,
+    .bi-toast-mini,
+    .bi-toast-prompt { transition-duration: .01s !important; }
+    .bi-toast.is-enter,
+    .bi-toast.is-leave,
+    .bi-toast-mini,
+    .bi-toast-prompt { translate: none !important; }
+}

@@ -25,21 +25,9 @@
     const ITEM = board === 'notifications' ? '.notification' : '.post-card-wrapper';
     let loader = null;
 
-    // ------------------------------------------------------------ 小さなお知らせ
-    let toastEl = null;
-    let toastTimer = 0;
-    function toast(msg) {
-        if (!toastEl) {
-            toastEl = document.createElement('div');
-            toastEl.className = 'board-toast';
-            toastEl.setAttribute('role', 'status');
-            toastEl.setAttribute('aria-live', 'polite');
-            document.body.appendChild(toastEl);
-        }
-        toastEl.textContent = msg;
-        toastEl.classList.add('is-on');
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => toastEl.classList.remove('is-on'), 2200);
+    // ------------------------------------------------------------ 小さなお知らせ（上のすりガラスの帯。js/toast.js）
+    function toast(msg, tone) {
+        if (window.BIToast) window.BIToast.mini(msg, tone || 'ng');
     }
 
     // ------------------------------------------------------------ 数字の入れ替え（js/reactions.js の setCount と同じ。増えたら上へ、減ったら下へ）
@@ -854,7 +842,7 @@
         requestAnimationFrame(() => { measure(); placeInk(false); });
     }
     function softError() {
-        toast(T('更新できませんでした。通信の状態を確かめてください。', 'Couldn’t refresh. Check your connection.'));
+        toast(T('更新に失敗しました。通信状況を確認してください。', 'Couldn’t refresh. Check your connection.'));
     }
     function attach(l) {
         loader = l;

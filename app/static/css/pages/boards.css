@@ -1607,6 +1607,15 @@
     width: 100%;
     height: auto;
 }
+/* リアクションのハート・警告の「！」（toast.css の .bi-heart・.bi-warn-icon。ゲームの絵と大きさをそろえる） */
+.notification-type__icon--heart,
+.notification-type__icon--warn {
+    flex: none;
+    width: 92%;
+    height: auto;
+    aspect-ratio: 1;
+    margin: 2px auto 0;
+}
 .notification-content {
     display: flex;
     flex-direction: column;

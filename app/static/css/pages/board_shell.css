@@ -527,27 +527,6 @@ html[lang="en"] .fab__label { max-width: 2.8em; }
     .fab { bottom: calc(var(--nav-bar-h) + var(--board-fab-gap) + var(--banner-ad-height, 0px) + env(safe-area-inset-bottom)); }
 }
 
-/* ---------------------------------------------------------------- 小さなお知らせ（更新できなかったときなど） */
-.board-toast {
-    position: fixed;
-    left: 50%;
-    bottom: calc(var(--nav-bar-h, 58px) + 92px + env(safe-area-inset-bottom));
-    z-index: 1100;
-    max-width: 88vw;
-    padding: 9px 14px;
-    border-radius: 12px;
-    background: rgba(30, 30, 30, .92);
-    color: #fff;
-    font-size: 13px;
-    font-weight: 600;
-    opacity: 0;
-    transform: translate(-50%, 8px);
-    transition: opacity .3s ease, transform .4s var(--board-ease);
-    pointer-events: none;
-}
-.board-toast.is-on { opacity: 1; transform: translate(-50%, 0); }
-@media (min-width: 840px) { .board-toast { bottom: 40px; } }
-
 /* ---------------------------------------------------------------- 新着のボタン（board_shell.js が作る。数と顔は board_live.js） */
 /* 一番上を見ているときは一覧の上の端、下へスクロールしているときは見えている貼り付いた行のすぐ下（--board-pill-top） */
 .board-newpill {

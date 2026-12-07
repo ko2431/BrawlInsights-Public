@@ -5,11 +5,13 @@
         {% if notification.notification_type == "post_like" %}
         <img src="{{ url_for('static', path='/images/ui/thumbs_up.png') }}" alt="{% if lang == 'ja' %}いいね{% else %}Like{% endif %}" class="notification-type__icon">
         {% elif notification.notification_type == "message_reaction" %}
-        <img src="{{ url_for('static', path='/images/spray/68000009.webp') }}" alt="{% if lang == 'ja' %}リアクション{% else %}Reaction{% endif %}" class="notification-type__icon">
+        {#^ ハート（toast.css の .bi-heart。画面内の通知のリアクションの印と同じ形。周りの余白を詰めて描き、ほかの絵と大きさをそろえる） #}
+        <span class="notification-type__icon notification-type__icon--heart bi-heart" role="img" aria-label="{% if lang == 'ja' %}リアクション{% else %}Reaction{% endif %}"><svg viewBox="1.4 2.9 21.2 19.4" aria-hidden="true"><path d="M12 20.6c-.3 0-.6-.1-.8-.3C7.6 17.5 3 13.9 3 9.4 3 6.6 5.1 4.5 7.7 4.5c1.7 0 3.2.9 4.3 2.4 1.1-1.5 2.6-2.4 4.3-2.4 2.6 0 4.7 2.1 4.7 4.9 0 4.5-4.6 8.1-8.2 10.9-.2.2-.5.3-.8.3z" fill="currentColor"/></svg></span>
         {% elif notification.notification_type == "token_gift" %}
         <img src="{{ url_for('static', path='/images/mode_icons/presentPlunder.png') }}" alt="{% if lang == 'ja' %}トークン進呈{% else %}Token gift{% endif %}" class="notification-type__icon">
         {% elif notification.notification_type == "admin_warning" %}
-        <img src="{{ url_for('static', path='/images/ui/comment.png') }}" alt="{% if lang == 'ja' %}警告{% else %}Warning{% endif %}" class="notification-type__icon">
+        {#^ 警告（toast.css の .bi-warn-icon。赤い地に白い「！」） #}
+        <span class="notification-type__icon notification-type__icon--warn bi-warn-icon" role="img" aria-label="{% if lang == 'ja' %}警告{% else %}Warning{% endif %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.2v7.6" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="12" cy="17.8" r="1.8" fill="currentColor"/></svg></span>
         {% elif notification.notification_type == "board_campaign_result" %}
         <img src="{{ url_for('static', path='/images/mode_icons/presentPlunder.png') }}" alt="{% if lang == 'ja' %}掲示板企画{% else %}Board Giveaway{% endif %}" class="notification-type__icon">
         {% elif notification.notification_type in ("feedback_reply", "feedback_answer") %}

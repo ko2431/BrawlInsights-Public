@@ -1307,6 +1307,7 @@
             {% endif %}
             {{ device_options.default_board_option() }}
             {{ device_options.enter_to_send_option() }}
+            {{ device_options.toast_option() }}
             <div class="account-option" x-show="open" x-transition>
                 <div class="account-info-box">
                     <div class="info-item">
@@ -1629,6 +1630,13 @@ function accountDeviceOptions() {
                 localStorage.removeItem('bi_chat_enter_to_send');
             }
             this.isEnterToSendEnabled = newSetting;
+        },
+        isToastEnabled: localStorage.getItem('bi_toast_off') !== '1',
+        toggleToastSetting() {
+            this.isToastEnabled = !this.isToastEnabled;
+            if (window.BIToast) window.BIToast.setEnabled(this.isToastEnabled);
+            else if (this.isToastEnabled) localStorage.removeItem('bi_toast_off');
+            else localStorage.setItem('bi_toast_off', '1');
         },
         isNavBarEnabled: localStorage.getItem('brawlInsightsShowNavBar') === 'true',
         toggleNavBarSetting() {

@@ -179,6 +179,7 @@ class BoardContext:
         self.post_types: dict[int, str] = {}
         self.texts: dict[int, str] = {}
         self.amounts: dict[int, int] = {}
+        self.warning_on: dict[int, str] = {}  # 警告文のメッセージ → 警告の対象（"message" | "post"）
 
     @classmethod
     async def load(cls, db: asyncpg.Connection, jobs: list[dict]) -> "BoardContext":
@@ -212,6 +213,10 @@ class BoardContext:
                 ctx.amounts[r["message_id"]] = int(r["amount"])
                 if r["comment"]:
                     ctx.texts[r["message_id"]] = censor_filter(r["comment"])
+        warnings = [int(j["msg"]) for j in jobs if j.get("msg") and j.get("type") == rules.BOARD_WARNING]
+        if warnings:
+            rows = await db.fetch("SELECT id, reply_to_message_id FROM messages WHERE id = ANY($1::int[])", warnings)
+            ctx.warning_on = {r["id"]: rules.warning_on_of(r["reply_to_message_id"]) for r in rows}
         return ctx
 
 
@@ -271,8 +276,10 @@ async def _plan(job: dict, user: dict, board: BoardContext, now: float):
                 return lambda lang: rules.pair_summary_push(
                     lang, actor=actor, url=rules.board_url(lang, ntype, post_id, message_id), tag=f"bp{actor_id}",
                     channel="board")
+        warning_on = board.warning_on.get(int(message_id)) if message_id else None
         return lambda lang: rules.board_push(ntype, lang, actor=actor, post_type=post_type, post_id=post_id,
-                                             message_id=message_id, text=text, count=count, amount=amount)
+                                             message_id=message_id, text=text, count=count, amount=amount,
+                                             warning_on=warning_on)
 
     # [この部分は公開用リポジトリでは非公開にされています]
     return None

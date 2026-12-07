@@ -7,7 +7,7 @@ from app.core.cache import delete_cache, get_cache, get_redis, is_transient_redi
 from app.core.logger import logger
 from app.core.templating import censor_filter
 from app.exceptions.custom_exceptions import DataBaseError
-from app.services import board_live, push_service
+from app.services import board_live, push_rules, push_service
 from app.services.board_service import get_message, get_post, get_player_icon_from_db, is_theme_post_type
 from app.services.user_service import get_blocked_ids, get_user
 from app.utils.utils import get_icon_path
@@ -1294,6 +1294,8 @@ async def _aggregate_notification_rows(
     actor_profiles = await _load_actor_profiles(db, list(actor_ids))
 
     post_comments: dict[int, str | None] = {}
+    # 警告を受けた投稿の本文（警告文がないときに出す。本人の投稿なので、削除されていても出す）
+    warned_post_comments: dict[int, str] = {}
     if post_ids:
         post_rows = await db.fetch(
             "SELECT id, comment, type, is_deleted FROM posts WHERE id = ANY($1::int[])",
@@ -1302,13 +1304,15 @@ async def _aggregate_notification_rows(
         for post_row in post_rows:
             if not post_row["is_deleted"]:
                 post_comments[post_row["id"]] = post_row["comment"]
+            warned_post_comments[post_row["id"]] = censor_filter(post_row["comment"] or "")
 
     message_texts: dict[int, str | None] = {}
     post_types: dict[int, str] = {}
+    warning_on: dict[int, str] = {}  # 警告文のメッセージ → 警告の対象（"message" | "post"）
     if message_ids:
         message_rows = await db.fetch(
             """
-            SELECT m.id, m.message, m.is_deleted, p.type AS post_type, p.is_deleted AS post_deleted
+            SELECT m.id, m.message, m.is_deleted, m.reply_to_message_id, p.type AS post_type, p.is_deleted AS post_deleted
             FROM messages m
             JOIN posts p ON p.id = m.thread_id
             WHERE m.id = ANY($1::int[])
@@ -1316,6 +1320,7 @@ async def _aggregate_notification_rows(
             list(message_ids),
         )
         for message_row in message_rows:
+            warning_on[message_row["id"]] = push_rules.warning_on_of(message_row["reply_to_message_id"])
             if not message_row["is_deleted"] and not message_row["post_deleted"]:
                 message_texts[message_row["id"]] = censor_filter(message_row["message"] or "")
                 post_types[message_row["id"]] = message_row["post_type"]
@@ -1582,12 +1587,14 @@ async def _aggregate_notification_rows(
             else:
                 item["target_text"] = "アカウントタブの「掲示板企画」" if lang == "ja" else "Account tab → Board Giveaway"
         elif ntype == NOTIFICATION_TYPE_ADMIN_WARNING:
-            if lang == "ja":
-                item["title_html"] = "管理者から<b>警告</b>が届いています。内容を確認してください"
-            else:
-                item["title_html"] = "You received a <b>warning</b> from an administrator. Please review it"
+            # 見出しは警告の対象で出し分ける（「警告」を太字に）。下の箱は警告文、警告文がなく投稿への警告なら投稿の本文
             message_id = latest_row["message_id"]
+            target = warning_on.get(message_id) if message_id else None
+            item["title_html"] = html.escape(push_rules.warning_title(lang, target)).replace(
+                "警告", "<b>警告</b>", 1).replace("warning", "<b>warning</b>", 1)
             item["target_text"] = (message_texts.get(message_id) or "") if message_id else ""
+            if not item["target_text"] and target != "message" and latest_row["post_id"]:
+                item["target_text"] = warned_post_comments.get(latest_row["post_id"]) or ""
             item["target_kind"] = "chat" if latest_row["post_id"] else ""
             item["thread_id"] = latest_row["post_id"]
             item["message_id"] = message_id
