@@ -13,6 +13,7 @@ from app.services.brawl_service import (
     get_player_name, get_player_icon_from_db, get_player, get_player_from_db, check_verify
 )
 from app.utils.utils import format_tag, confirm_tag
+from app.core.username_rules import USERNAME_INPUT_MAX_LENGTH, check_username, clean_username, username_error_message
 from app.services import player_verification_service, stats_collector
 from app.db.db import get_shared_db
 from app.core.logger import logger
@@ -105,23 +106,25 @@ class UsernameValidateRequest(BaseModel):
 
 @router.post("/{lang}/validate/username", name="validate_username")
 async def validate_username_endpoint(
+    request: Request,
     lang: str,
     payload: UsernameValidateRequest,
     db: asyncpg.Connection = Depends(get_shared_db)
 ):
-    username = payload.username.strip()
+    """登録・アカウント設定の名前の変更の入力中の判定。ログイン中なら自分を除いて比べ、管理者は運営などを名乗る名前も通す。"""
+    current_user = getattr(request.state, "current_user", None)
+    username = clean_username(payload.username[:USERNAME_INPUT_MAX_LENGTH])
     is_valid = False
-    message = ""
 
-    if not username:
-        message = '{% if lang == "ja" %}日本語も利用できます。ほかのユーザーと重複できません。{% else %}Emojis are also available. Cannot duplicate other user names.{% endif %}' # Jinja展開はサーバーではできない
+    if not payload.username.strip():  # 空白に見える文字だけ（ㅤㅤ など）は下で「2文字以上」になる
         message = "日本語も利用できます。ほかのユーザーと重複できません。" if lang == "ja" else "Emojis are also available. Cannot duplicate other user names."
-    elif len(username) < 2:
-        message = f'<span class="text-red-500">❌ {"ユーザー名は2文字以上で入力してください" if lang == "ja" else "Username must be at least 2 characters"}</span>'
-    elif len(username) > 32:
-        message = f'<span class="text-red-500">❌ {"ユーザー名は32文字以下で入力してください" if lang == "ja" else "Username must be 32 characters or less"}</span>'
-    elif await is_user_name_used(db, username):
-        message = f'<span class="text-red-500">❌ {"このユーザー名は使用されています" if lang == "ja" else "This username is already taken"}</span>'
+        return JSONResponse({"is_valid": False, "message": message})
+
+    error = check_username(username, allow_reserved=bool(current_user and current_user.is_admin))
+    if error is None and await is_user_name_used(db, username, exclude_user_id=current_user.id if current_user else None):
+        error = "taken"
+    if error:
+        message = f'<span class="text-red-500">❌ {username_error_message(error, lang)}</span>'
     else:
         message = f'<span class="text-green-500">✅ {"このユーザー名は使用できます" if lang == "ja" else "This username is available"}</span>'
         is_valid = True

@@ -8,6 +8,7 @@ import datetime
 import json
 
 from app.core.templating import templates, censor_filter
+from app.core.username_rules import USERNAME_INPUT_MAX_LENGTH, check_username, clean_username, username_error_message
 from app.core.cache import set_cache, delete_cache, get_cache
 from app.exceptions.custom_exceptions import DataBaseError, BrawlStarsAPIError, PlayerNotFoundError
 from app.services.brawl_service import get_player_name, get_player, check_verify, get_hide_history_settings, get_player_from_db, get_player_summaries_from_db
@@ -208,7 +209,7 @@ async def change_language_process(
 
 # ユーザー名変更 ---
 class UsernameChangeRequest(BaseModel):
-    new_username: str = Field(min_length=2, max_length=32)
+    new_username: str = Field(max_length=USERNAME_INPUT_MAX_LENGTH)  # 長さなどの規則は username_rules で確かめる（整えたあとの名前で）
 
 @router.post("/change-username", name="account_change_username")
 async def change_username_process(
@@ -218,7 +219,7 @@ async def change_username_process(
     db: asyncpg.Connection = Depends(get_shared_db),
     current_user: User = Depends(get_current_active_user) # ログイン必須
 ):
-    new_username = payload.new_username.strip()
+    new_username = clean_username(payload.new_username)
 
     if new_username == current_user.name:
         return JSONResponse({
@@ -226,10 +227,14 @@ async def change_username_process(
             "message": "現在のユーザー名と同じです。" if lang == "ja" else "Same as current username."
         })
 
-    if await is_user_name_used(db, new_username):
+    # 既存の名前は規則に合わなくてもそのまま使えるが、変えるときは新しい規則で確かめる。管理者は運営などを名乗る名前も使える
+    username_error = check_username(new_username, allow_reserved=bool(current_user.is_admin))
+    if username_error is None and await is_user_name_used(db, new_username, exclude_user_id=current_user.id):
+        username_error = "taken"
+    if username_error:
         return JSONResponse({
             "success": False,
-            "message": "このユーザー名は既に使用されています。" if lang == "ja" else "This username is already taken."
+            "message": username_error_message(username_error, lang)
         }, status_code=status.HTTP_400_BAD_REQUEST)
 
     try:

@@ -37,6 +37,9 @@ class User(Base):
 
     id = Column(Integer, primary_key=True)
     name = Column(Text, nullable=False, unique=True)
+    # 「同じ名前」の判定用（大文字・小文字や全角・半角をそろえた形。app/core/username_rules.username_key）。
+    # 既存の重複があるので一意にはしない。デプロイの切り替え中に古いプロセスが登録した人は空になり得る
+    name_key = Column(Text, nullable=True)
     password = Column(Text, nullable=False)
     lang = Column(Text, nullable=False)
     main_account = Column(Text, ForeignKey('players.tag'), nullable=False)
@@ -130,6 +133,7 @@ class User(Base):
         ),
         # なんでも掲示板の「@ユーザー名」検索（正規化後の完全一致）。式は text_search.search_normalize_sql と一致させること
         Index('idx_users_name_search_norm', text(search_normalize_sql('name'))),
+        Index('idx_users_name_key', 'name_key'),
         # サブアカウントのタグからユーザーを逆引きする(ペナルティ同期・ユーザー名検索・管理画面検索)
         Index('idx_users_sub_accounts', 'sub_accounts', postgresql_using='gin'),
         Index('idx_users_main_account', 'main_account'),

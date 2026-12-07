@@ -3258,7 +3258,9 @@ function accountSettingsPage() {
                 const data = await response.json();
                 if (response.ok && data.success) {
                     this.serverMessages.username = `<span class="text-green-500">✅ ${data.message}</span>`;
-                    this.formData.username_current = this.formData.username_new; // 表示名を更新
+                    // 表示名を更新（前後の空白・見えない文字はサーバーで取り除かれるので、保存された名前を使う）
+                    if (data.new_username) this.formData.username_new = data.new_username;
+                    this.formData.username_current = this.formData.username_new;
                     this.editing.username = false; // フォームを閉じる
                     // ヘッダーのユーザー名なども更新する必要があれば、イベントを発行するか、グローバルなストアを更新
                 } else {

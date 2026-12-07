@@ -10,6 +10,7 @@ import bcrypt
 from app.exceptions.custom_exceptions import DataBaseError
 from app.core.config import settings
 from app.core.logger import logger
+from app.core.username_rules import username_key
 from app.core.cache import get_cache, set_cache, delete_cache, get_redis, is_transient_redis_error, log_transient_redis_warning
 from app.db.db import get_db_connection_for_bg_task, load_serialized_within_request_timeout
 from app.utils.utils import format_utc_date, parse_utc_datetime, format_utc_datetime, is_expired, parse_utc_date
