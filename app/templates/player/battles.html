@@ -12,6 +12,7 @@
     {# フラグメントの先読みは、CSSやscriptより前に始める #}
     {% include "components/shell_prefetch.html" %}
     {# プレイヤーページ固有のCSSを読み込む #}
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/components/glass_pop.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/player.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/battles.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/search_results.css') }}?v={{ app_version }}">
@@ -108,6 +109,7 @@ try {
 <script src="{{ url_for('static', path='/js/player_tracking.js') }}?v={{ app_version }}"></script>
 <script src="{{ url_for('static', path='/js/pages/battle_results.js') }}?v={{ app_version }}"></script>
 <script src="{{ url_for('static', path='/js/pages/battle_stats.js') }}?v={{ app_version }}"></script>
+<script src="{{ url_for('static', path='/js/glass_pop.js') }}?v={{ app_version }}"></script>
 <script src="{{ url_for('static', path='/js/pages/battle_analysis.js') }}?v={{ app_version }}"></script>
 <script src="{{ url_for('static', path='/js/shell_fragment_loader.js') }}?v={{ app_version }}"></script>
 {% endblock %}

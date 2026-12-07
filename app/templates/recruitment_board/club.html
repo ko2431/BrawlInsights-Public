@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/boards.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/components/glass_tabs.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/reactions.css') }}?v={{ app_version }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/components/glass_pop.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/board_shell.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/components/sheet.css') }}?v={{ app_version }}">
 {% endblock %}
@@ -255,6 +256,7 @@
     {{ super() }}
     <script src="{{ url_for('static', path='/js/url_detect.js') }}?v={{ app_version }}"></script>
     {# フィルターのボタンとポップアップ（各掲示板の JS より先） #}
+    <script src="{{ url_for('static', path='/js/glass_pop.js') }}?v={{ app_version }}"></script>
     <script src="{{ url_for('static', path='/js/sheet.js') }}?v={{ app_version }}"></script>
     <script src="{{ url_for('static', path='/js/board_filter.js') }}?v={{ app_version }}"></script>
     <script src="{{ url_for('static', path='/js/pages/board_shell.js') }}?v={{ app_version }}"></script>

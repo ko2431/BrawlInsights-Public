@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/boards.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/components/glass_tabs.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/reactions.css') }}?v={{ app_version }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/components/glass_pop.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/board_shell.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/chat.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/components/chat_kit.css') }}?v={{ app_version }}">
@@ -88,6 +89,7 @@
 {% block scripts %}
     {{ super() }}
     {# フィルターのボタンとポップアップ（各掲示板の JS より先） #}
+    <script src="{{ url_for('static', path='/js/glass_pop.js') }}?v={{ app_version }}"></script>
     <script src="{{ url_for('static', path='/js/board_filter.js') }}?v={{ app_version }}"></script>
     <script src="{{ url_for('static', path='/js/pages/board_shell.js') }}?v={{ app_version }}"></script>
     {# 一覧のリアルタイム更新（新着のボタン・数の自動更新）。board_shell.js の後 #}

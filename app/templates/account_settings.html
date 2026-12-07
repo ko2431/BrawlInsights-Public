@@ -9,6 +9,7 @@
 {% block head_extra %}
     {# アカウント設定ページ固有のCSS #}
     <link rel="stylesheet" href="{{ url_for('static', path='/css/components/glass_tabs.css') }}?v={{ app_version }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/components/glass_pop.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/account.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/components/sheet.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/components/image_viewer.css') }}?v={{ app_version }}">
@@ -751,31 +752,36 @@
                 </div>
 
                 <div class="account-info-box" style="margin-top: 10px;" x-data="{ ticketSellCount: '' }">
-                    <div class="info-item" style="justify-content: space-between; gap: 10px;">
-                        <span class="info-item__label ticket-item__label ticket-sell-label" style="font-weight: 700;">
-                            {% if lang == "ja" %}
-                                🎟️
-                                <select class="form-input ticket-sell-select" x-model="ticketSellCount" aria-label="売却するチケット枚数">
-                                    <option value="">-</option>
-                                    {% for n in ticket_sell_options %}
-                                    <option value="{{ n }}">{{ n }}</option>
-                                    {% endfor %}
-                                </select>
-                                枚売却する
-                            {% else %}
-                                🎟️ Sell
-                                <select class="form-input ticket-sell-select" x-model="ticketSellCount" aria-label="Number of tickets to sell">
-                                    <option value="">-</option>
-                                    {% for n in ticket_sell_options %}
-                                    <option value="{{ n }}">{{ n }}</option>
-                                    {% endfor %}
-                                </select>
-                            {% endif %}
-                        </span>
+                    <div class="info-item sell-qty-row">
+                        <button type="button"
+                            class="bi-select sell-qty-trigger"
+                            :class="{ 'is-placeholder': !ticketSellCount }"
+                            :disabled="currentTicketBalance < 1 || isSellingTickets"
+                            aria-haspopup="dialog"
+                            aria-expanded="false"
+                            aria-label="{% if lang == 'ja' %}売却するチケット枚数{% else %}Number of tickets to sell{% endif %}"
+                            @click="openTicketSellPicker($el, ticketSellCount, (v) => { ticketSellCount = v; })">
+                            <span class="sell-qty-trigger__icon" aria-hidden="true">🎟️</span>
+                            <span class="bi-select__v sell-qty-trigger__text">
+                                <template x-if="currentTicketBalance < 1">
+                                    <span>{% if lang == "ja" %}売却できるチケットがありません{% else %}No tickets to sell{% endif %}</span>
+                                </template>
+                                <template x-if="currentTicketBalance >= 1 && !ticketSellCount">
+                                    <span>{% if lang == "ja" %}売却する枚数を選ぶ{% else %}Select amount to sell{% endif %}</span>
+                                </template>
+                                <template x-if="currentTicketBalance >= 1 && ticketSellCount">
+                                    <span class="sell-qty-trigger__picked">
+                                        <span x-text="lang === 'ja' ? `${Number(ticketSellCount).toLocaleString('en-US')}枚` : `${Number(ticketSellCount).toLocaleString('en-US')}`"></span>
+                                        <span class="sell-qty-trigger__earn" x-text="lang === 'ja' ? `+${(Number(ticketSellCount) * ticketSellTokenRate).toLocaleString('en-US')}トークン` : `+${(Number(ticketSellCount) * ticketSellTokenRate).toLocaleString('en-US')} tokens`"></span>
+                                    </span>
+                                </template>
+                            </span>
+                            <span class="bi-select__chev" aria-hidden="true"><svg viewBox="0 0 12 8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M1.2 1.8l4.8 4.6 4.8-4.6"/></svg></span>
+                        </button>
                         <button type="button"
                             class="bonus-token-button ticket-button ticket-sell-button"
-                            :class="{ 'disabled': !ticketSellCount || isSellingTickets }"
-                            :disabled="!ticketSellCount || isSellingTickets"
+                            :class="{ 'disabled': !ticketSellCount || isSellingTickets || currentTicketBalance < 1 }"
+                            :disabled="!ticketSellCount || isSellingTickets || currentTicketBalance < 1"
                             @click="handleTicketSell(ticketSellCount)">
                             {% if lang == "ja" %}売却{% else %}Sell{% endif %}
                         </button>
@@ -829,31 +835,36 @@
                 </div>
 
                 <div class="account-info-box" style="margin-top: 10px;" x-data="{ elixirSellCount: '' }">
-                    <div class="info-item" style="justify-content: space-between; gap: 10px;">
-                        <span class="info-item__label ticket-item__label ticket-sell-label" style="font-weight: 700;">
-                            {% if lang == "ja" %}
-                                🧪
-                                <select class="form-input ticket-sell-select" x-model="elixirSellCount" aria-label="売却するエリクサー数">
-                                    <option value="">-</option>
-                                    {% for n in elixir_sell_options|default([]) %}
-                                    <option value="{{ n }}">{{ n }}</option>
-                                    {% endfor %}
-                                </select>
-                                売却する
-                            {% else %}
-                                🧪 Sell
-                                <select class="form-input ticket-sell-select" x-model="elixirSellCount" aria-label="Amount of elixir to sell">
-                                    <option value="">-</option>
-                                    {% for n in elixir_sell_options|default([]) %}
-                                    <option value="{{ n }}">{{ n }}</option>
-                                    {% endfor %}
-                                </select>
-                            {% endif %}
-                        </span>
+                    <div class="info-item sell-qty-row">
+                        <button type="button"
+                            class="bi-select sell-qty-trigger"
+                            :class="{ 'is-placeholder': !elixirSellCount }"
+                            :disabled="currentElixirBalance < elixirSellDivisor || isSellingElixirs"
+                            aria-haspopup="dialog"
+                            aria-expanded="false"
+                            aria-label="{% if lang == 'ja' %}売却するエリクサー数{% else %}Amount of elixir to sell{% endif %}"
+                            @click="openElixirSellPicker($el, elixirSellCount, (v) => { elixirSellCount = v; })">
+                            <span class="sell-qty-trigger__icon" aria-hidden="true">🧪</span>
+                            <span class="bi-select__v sell-qty-trigger__text">
+                                <template x-if="currentElixirBalance < elixirSellDivisor">
+                                    <span x-text="lang === 'ja' ? `${elixirSellDivisor}個以上で売却できます` : `Need ${elixirSellDivisor}+ to sell`"></span>
+                                </template>
+                                <template x-if="currentElixirBalance >= elixirSellDivisor && !elixirSellCount">
+                                    <span>{% if lang == "ja" %}売却する数を選ぶ{% else %}Select amount to sell{% endif %}</span>
+                                </template>
+                                <template x-if="currentElixirBalance >= elixirSellDivisor && elixirSellCount">
+                                    <span class="sell-qty-trigger__picked">
+                                        <span x-text="Number(elixirSellCount).toLocaleString('en-US')"></span>
+                                        <span class="sell-qty-trigger__earn" x-text="lang === 'ja' ? `+${Math.floor(Number(elixirSellCount) / elixirSellDivisor).toLocaleString('en-US')}トークン` : `+${Math.floor(Number(elixirSellCount) / elixirSellDivisor).toLocaleString('en-US')} tokens`"></span>
+                                    </span>
+                                </template>
+                            </span>
+                            <span class="bi-select__chev" aria-hidden="true"><svg viewBox="0 0 12 8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M1.2 1.8l4.8 4.6 4.8-4.6"/></svg></span>
+                        </button>
                         <button type="button"
                             class="bonus-token-button ticket-button ticket-sell-button"
-                            :class="{ 'disabled': !elixirSellCount || isSellingElixirs }"
-                            :disabled="!elixirSellCount || isSellingElixirs"
+                            :class="{ 'disabled': !elixirSellCount || isSellingElixirs || currentElixirBalance < elixirSellDivisor }"
+                            :disabled="!elixirSellCount || isSellingElixirs || currentElixirBalance < elixirSellDivisor"
                             @click="handleElixirSell(elixirSellCount)">
                             {% if lang == "ja" %}売却{% else %}Sell{% endif %}
                         </button>
@@ -1265,7 +1276,7 @@
                     {# 対象アカウントの切り替え #}
                     <div class="info-item">
                         <span class="info-item__label">{% if lang == "ja" %}対象アカウント:{% else %}Account:{% endif %}</span>
-                        <select class="player-account-select account-settings__account-select" x-model="privacyTag" @change="onPrivacyAccountChange()" :disabled="isLoading">
+                        <select class="player-account-select account-settings__account-select" data-glass-select="row" x-model="privacyTag" @change="onPrivacyAccountChange()" :disabled="isLoading">
                             <template x-for="account in privacyAccounts" :key="account.tag">
                                 <option :value="account.tag" x-text="account.name" :selected="account.tag === privacyTag"></option>
                             </template>
@@ -1566,6 +1577,7 @@
 
 {% include "components/board_blocks_modal.html" %}
 
+<script src="{{ url_for('static', path='/js/glass_pop.js') }}?v={{ app_version }}"></script>
 <script src="{{ url_for('static', path='/js/sheet.js') }}?v={{ app_version }}"></script>
 <script src="{{ url_for('static', path='/js/image_viewer.js') }}?v={{ app_version }}"></script>
 <script src="{{ url_for('static', path='/js/help_tip.js') }}?v={{ app_version }}"></script>
@@ -2837,6 +2849,62 @@ function accountSettingsPage() {
                 console.error('Error purchasing ticket pack:', error);
                 alert(this.lang === 'ja' ? '購入処理中にエラーが発生しました。' : 'An error occurred during the purchase.');
             }
+        },
+
+        openTicketSellPicker(anchor, currentValue, setVal) {
+            const G = window.BIGlassPop;
+            if (!G || this.currentTicketBalance < 1 || this.isSellingTickets) return;
+            const rate = this.ticketSellTokenRate || 6;
+            const ja = this.lang === 'ja';
+            G.openQuantityPicker(anchor, {
+                value: currentValue,
+                max: this.currentTicketBalance,
+                step: 1,
+                icon: '🎟️',
+                ariaLabel: ja ? '売却するチケット枚数' : 'Number of tickets to sell',
+                rateText: ja ? `1枚 = ${rate}トークン` : `1 = ${rate} tokens`,
+                formatAmount: (v) => (ja ? `🎟️ ${v.toLocaleString('en-US')}枚` : `🎟️ ${v.toLocaleString('en-US')}`),
+                formatEarn: (v) => (ja ? `+${(v * rate).toLocaleString('en-US')}トークン` : `+${(v * rate).toLocaleString('en-US')} tokens`),
+                formatRemain: (v, rawMax) => (ja ? `残り ${(rawMax - v).toLocaleString('en-US')}枚` : `${(rawMax - v).toLocaleString('en-US')} left`),
+                buildChips: (max) => {
+                    const map = new Map();
+                    [1, 5, 10].forEach((n) => { if (n < max) map.set(n, String(n)); });
+                    const half = Math.floor(max / 2);
+                    if (max >= 4 && half > 1 && half < max) map.set(half, ja ? `半分 (${half})` : `Half (${half})`);
+                    map.set(max, ja ? `すべて (${max})` : `All (${max})`);
+                    return [...map.entries()].sort((a, b) => a[0] - b[0]).map(([value, label]) => ({ value, label }));
+                },
+                onChange: (v) => setVal(String(v)),
+                onClear: () => setVal(''),
+            });
+        },
+
+        openElixirSellPicker(anchor, currentValue, setVal) {
+            const G = window.BIGlassPop;
+            const step = this.elixirSellDivisor || 3;
+            if (!G || this.currentElixirBalance < step || this.isSellingElixirs) return;
+            const ja = this.lang === 'ja';
+            G.openQuantityPicker(anchor, {
+                value: currentValue,
+                max: this.currentElixirBalance,
+                step,
+                icon: '🧪',
+                ariaLabel: ja ? '売却するエリクサー数' : 'Amount of elixir to sell',
+                rateText: ja ? `${step}個 = 1トークン` : `${step} = 1 token`,
+                formatAmount: (v) => `🧪 ${v.toLocaleString('en-US')}`,
+                formatEarn: (v) => (ja ? `+${Math.floor(v / step).toLocaleString('en-US')}トークン` : `+${Math.floor(v / step).toLocaleString('en-US')} tokens`),
+                formatRemain: (v, rawMax) => (ja ? `残り ${(rawMax - v).toLocaleString('en-US')}` : `${(rawMax - v).toLocaleString('en-US')} left`),
+                buildChips: (max) => {
+                    const map = new Map();
+                    [step, 24, 60].forEach((n) => { if (n < max) map.set(n, String(n)); });
+                    const half = Math.floor(max / 2 / step) * step;
+                    if (half >= step * 2 && half < max) map.set(half, ja ? `半分 (${half})` : `Half (${half})`);
+                    map.set(max, ja ? `すべて (${max})` : `All (${max})`);
+                    return [...map.entries()].sort((a, b) => a[0] - b[0]).slice(0, 5).map(([value, label]) => ({ value, label }));
+                },
+                onChange: (v) => setVal(String(v)),
+                onClear: () => setVal(''),
+            });
         },
 
         async handleTicketSell(ticketCount) {

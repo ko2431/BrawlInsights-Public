@@ -168,7 +168,7 @@
         return render;
     }
     function buildDropdown(sel) {
-        const F = window.BIBoardFilter;
+        const F = window.BIGlassPop || window.BIBoardFilter;
         if (!F) return null;
         const dd = document.createElement('button');
         dd.type = 'button';
@@ -382,7 +382,7 @@
         bindDraft(ov);
         const body = ov.querySelector('.post-modal-body');
         // 中身をスクロールしたら、開いているすりガラスの一覧は閉じる（位置がずれるため）
-        if (body) body.addEventListener('scroll', () => { if (window.BIBoardFilter) window.BIBoardFilter.close(); }, { passive: true });
+        if (body) body.addEventListener('scroll', () => { const F = window.BIGlassPop || window.BIBoardFilter; if (F) F.close(); }, { passive: true });
         let wasOpen = ov.classList.contains('active');
         new MutationObserver(() => {
             const open = ov.classList.contains('active');
@@ -393,7 +393,8 @@
                 ov.querySelectorAll('.post-modal-body select').forEach((sel) => { if (sel._sheet) sel._sheet(); });
                 if (ov._sheetOnOpen) ov._sheetOnOpen();
             } else {
-                if (window.BIBoardFilter) window.BIBoardFilter.close();
+                const F = window.BIGlassPop || window.BIBoardFilter;
+                if (F) F.close();
                 if (ov._sheetOnClose) ov._sheetOnClose();
             }
         }).observe(ov, { attributes: true, attributeFilter: ['class'] });

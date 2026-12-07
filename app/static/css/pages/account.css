@@ -197,12 +197,16 @@
     margin-top: 5px;
 }
 
-/* オン・オフのスイッチの行（.bi-switch は components.css）。スイッチは右端にそろえる */
-.info-item:has(> .bi-switch) {
+/* オン・オフのスイッチ・独自セレクトの行。コントロールは右端にそろえる */
+.info-item:has(> .bi-switch),
+.info-item:has(> .bi-select--row) {
     justify-content: space-between;
     gap: 10px;
 }
-.info-item:has(> .bi-switch) > .info-item__label {
+.info-item:has(> .bi-switch) > .info-item__label,
+.info-item:has(> .bi-select--row) > .info-item__label {
+    flex: 1 1 auto;
+    min-width: 0;
     margin-right: 0;
 }
 
@@ -543,25 +547,85 @@
 .ticket-item__label {
     color: var(--color-222);
 }
-.ticket-sell-label {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 4px;
-    min-width: 0;
+.sell-qty-row {
+    justify-content: space-between;
+    gap: 10px;
 }
-.ticket-sell-select {
-    display: inline-block;
-    width: auto;
-    min-width: 3.2em;
-    height: 28px;
-    margin-left: 2px;
-    padding: 0 4px;
+.sell-qty-trigger {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 36px;
+    padding: 5px 10px;
+    border: 1px solid rgba(0, 0, 0, .08);
+    border-radius: 10px;
+    background: rgba(0, 0, 0, .04);
+    color: var(--color-111, #111);
     font-size: 14px;
     font-weight: 700;
     line-height: 1.2;
 }
+.dark .sell-qty-trigger {
+    border-color: rgba(255, 255, 255, .12);
+    background: rgba(255, 255, 255, .08);
+    color: #f2f2f2;
+}
+@media (hover: hover) {
+    .sell-qty-trigger:not(:disabled):hover { background: rgba(0, 0, 0, .07); }
+    .dark .sell-qty-trigger:not(:disabled):hover { background: rgba(255, 255, 255, .12); }
+}
+.sell-qty-trigger[aria-expanded="true"] {
+    border-color: var(--gpop-accent, #1f7ae0);
+    background: rgba(31, 122, 224, .09);
+}
+.dark .sell-qty-trigger[aria-expanded="true"] {
+    border-color: var(--gpop-accent, #4a9df0);
+    background: rgba(74, 157, 240, .18);
+}
+.sell-qty-trigger__icon {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    line-height: 1;
+}
+.sell-qty-trigger__text {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    line-height: 1.2;
+}
+.sell-qty-trigger__picked {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 6px;
+    min-width: 0;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+}
+.sell-qty-trigger__picked > span:first-child {
+    display: inline-flex;
+    align-items: center;
+    line-height: 1;
+}
+.sell-qty-trigger__earn {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 99px;
+    background: rgba(31, 122, 224, .12);
+    color: var(--gpop-accent, #1f7ae0);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+}
+.dark .sell-qty-trigger__earn {
+    background: rgba(74, 157, 240, .2);
+}
 .bonus-token-button.ticket-sell-button {
+    flex: none;
+    white-space: nowrap;
     background-color: #dc3545;
     border-color: #dc3545;
     color: #fff;

@@ -42,7 +42,7 @@
             unitSet: 'セット単位', unitGame: '試合単位', clear: '条件をクリア', remove: '外す',
             count: (n, all, game) => `<b>${n}</b>${game ? '試合' : '件'} / 全${all}${game ? '試合' : '件'}`,
             capped: (n) => `バトルが多いため、直近の${n}試合が対象です。`,
-            mate: '味方: ', opp: '敵: ', search: (label) => `${label}を検索`, notFound: '見つかりません',
+            mate: '味方: ', opp: '敵: ', search: (label) => `${label}を検索`, notFound: '見つかりません', popClear: 'すべて外す', popSelCount: (n) => `${n}件選択中`,
             dims: { brawler: 'キャラ', mode: 'モード', map: 'マップ', fmt: '形式', mate: '味方のプレイヤー', tbr: '味方のキャラ', obr: '敵のキャラ', dow: '曜日', hour: '時間帯', ban: '自分のBAN' },
             fmt: { solo: 'ソロ', duo: 'デュオ', trio: 'トリオ', other: 'その他' }, fmtVs: (n) => `${n}対${n}`,
             summary: 'サマリー', lastBattles: (n, game) => `過去<b>${n}</b>${game ? '試合' : '件'}のバトル`,
@@ -93,7 +93,7 @@
             unitSet: 'By set', unitGame: 'By game', clear: 'Clear filters', remove: 'Remove',
             count: (n, all, game) => `<b>${n}</b> of ${all} ${game ? 'games' : 'battles'}`,
             capped: (n) => `This player has many battles, so the latest ${n} games are used.`,
-            mate: 'With: ', opp: 'Vs: ', search: (label) => `Search ${label.toLowerCase()}`, notFound: 'Nothing found',
+            mate: 'With: ', opp: 'Vs: ', search: (label) => `Search ${label.toLowerCase()}`, notFound: 'Nothing found', popClear: 'Clear all', popSelCount: (n) => `${n} selected`,
             dims: { brawler: 'Brawler', mode: 'Mode', map: 'Map', fmt: 'Format', mate: 'Teammate', tbr: 'Ally brawler', obr: 'Enemy brawler', dow: 'Day', hour: 'Hour', ban: 'Your ban' },
             fmt: { solo: 'Solo', duo: 'Duo', trio: 'Trio', other: 'Other' }, fmtVs: (n) => `${n}v${n}`,
             summary: 'Summary', lastBattles: (n, game) => `Last <b>${n}</b> ${game ? 'games' : 'battles'}`,
@@ -121,12 +121,8 @@
         },
     };
 
-    // いま表示している詳細分析（選択のポップアップを閉じる・画面幅が変わったときの詰め直しに使う）
+    // いま表示している詳細分析（画面幅が変わったときの詰め直し・タブ切替時のポップアップ終了に使う）
     let current = null;
-    document.addEventListener('pointerdown', (e) => {
-        if (current && current.pop && !current.pop.el.contains(e.target) && !(e.target.closest && e.target.closest('[data-pick]'))) current.closePop();
-    });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && current) current.closePop(); });
     window.addEventListener('resize', () => { if (current && document.body.contains(current.root)) current.fitWbars(); });
 
     window.initBattleAnalysis = function (root) {
@@ -380,7 +376,7 @@
                 <div class="bxf-row"><span class="bxf-label">${T.fType}</span>${T.types.map((l, i) => chip('types', i, l, F.types.has(i))).join('')}</div>
                 <div class="bxf-row"><span class="bxf-label">${T.fPeriod}</span>${T.periods.map(([v, l]) => chip('period', v, l, !custom && String(F.period) === String(v))).join('')}
                     <span class="bxf-dates">${dateInput('from')}<span>${T.dateTo}</span>${dateInput('to')}</span>${seasonSelect}</div>
-                <div class="bxf-row"><span class="bxf-label">${T.fPicks}</span>${PICKS.map((dim) => `<button type="button" class="bx-chip bx-chip--pick" data-pick="${dim}">${T.dims[dim]}${F[dim].size ? `<b>${F[dim].size}</b>` : ''}</button>`).join('')}
+                <div class="bxf-row"><span class="bxf-label">${T.fPicks}</span>${PICKS.map((dim) => `<button type="button" class="bx-chip bx-chip--pick" data-pick="${dim}" aria-haspopup="dialog" aria-expanded="${me.pop && me.pop.dim === dim ? 'true' : 'false'}">${T.dims[dim]}${F[dim].size ? `<b>${F[dim].size}</b>` : ''}</button>`).join('')}
                     <button type="button" class="bx-chip${S.moreOpen ? ' is-on' : ''}" data-act="fmore" aria-expanded="${S.moreOpen}">${T.fMore}</button></div>
                 <div class="bxf-more${S.moreOpen ? ' is-open' : ''}"><div>
                     <div class="bxf-row"><span class="bxf-label">${T.fResult}</span>${T.results.map((l, v) => chip('res', v, l, F.res.has(v))).join('')}${chip('mvp', 1, T.mvpOnly, F.mvp)}</div>
@@ -442,50 +438,99 @@
             if (F.res.size || F.fmt.size || F.dow.size || F.mvp || NUM_KEYS.some((key) => F[key] != null)) S.moreOpen = true;
         }
 
-        // ---------- 選択のポップアップ（キャラ・モード・マップ・味方など） ----------
-        function closePop() { if (me.pop) { me.pop.el.remove(); me.pop = null; } }
-        function placePop(el, btn) {
-            const rect = btn.getBoundingClientRect();
-            el.style.top = rect.bottom + window.scrollY + 5 + 'px';
-            el.style.left = Math.max(10, Math.min(rect.left + window.scrollX, window.scrollX + document.documentElement.clientWidth - el.offsetWidth - 10)) + 'px';
+        // ---------- 選択のポップアップ（キャラ・モード・マップ・味方など。すりガラスの共通土台 BIGlassPop を使用） ----------
+        const SEARCH_SVG = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="5.8"/><path d="M13.5 13.5L17 17"/></svg>';
+        function closePop() {
+            if (!me.pop) return;
+            me.pop = null;
+            if (window.BIGlassPop) window.BIGlassPop.close();
         }
         function openPop(btn, dim) {
-            closePop();
+            const G = window.BIGlassPop;
+            if (!G) return;
+            if (me.pop && me.pop.dim === dim) { closePop(); return; }
             const d = DIMS[dim], F = S.F;
             const counts = [...groupBy(typeRows(), d.key, 'game').entries()].sort((a, b) => b[1].g - a[1].g);
-            const el = document.createElement('div');
-            el.className = 'bx-pop';
-            el.innerHTML = `<input type="search" placeholder="${esc(T.search(T.dims[dim]))}"><div class="bx-pop__grid"></div>`;
-            document.body.appendChild(el);
-            placePop(el, btn);
-            const grid = el.querySelector('.bx-pop__grid'), input = el.querySelector('input');
-            const draw = () => {
-                const q = input.value.trim().toLowerCase();
-                let html = '', lastMode = null;
-                let list = counts.filter(([id]) => !q || String(d.name(id)).toLowerCase().includes(q));
-                if (dim === 'map') list = list.slice().sort((a, b) => mapMode(a[0]) - mapMode(b[0]) || b[1].g - a[1].g);
-                for (const [id, a] of list.slice(0, 300)) {
-                    if (dim === 'map') { const mode = mapMode(id); if (mode !== lastMode) { html += `<div class="bx-pop__group">${esc(mname(mode))}</div>`; lastMode = mode; } }
-                    const img = d.img && d.img(id);
-                    html += `<button type="button" class="bx-opt${F[dim].has(id) ? ' is-on' : ''}" data-id="${esc(id)}">${img ? `<img src="${img}" alt="" loading="lazy" onerror="this.remove()">` : ''}<span>${esc(d.name(id))}</span><em>${nf(a.g)}</em></button>`;
-                }
-                grid.innerHTML = html || `<div class="bx-empty" style="grid-column:1/-1">${T.notFound}</div>`;
-            };
-            draw();
-            input.addEventListener('input', draw);
-            grid.addEventListener('click', (e) => {
-                const o = e.target.closest('.bx-opt');
-                if (!o) return;
-                const id = parseId(o.dataset.id);
-                if (F[dim].has(id)) F[dim].delete(id); else F[dim].add(id);
-                o.classList.toggle('is-on');
-                S.bt.page = 0;
-                const keep = me.pop; me.pop = null; render(); me.pop = keep;  // 選び続けられるよう、ポップアップは開いたままにする
-                const again = filtersEl && filtersEl.querySelector(`[data-pick="${dim}"]`);
-                if (again) placePop(el, again);
+            const popEl = G.open(btn, (pop) => {
+                pop.innerHTML = `
+                    <div class="bx-gpop__head">
+                        <span class="bx-gpop__title">${esc(T.dims[dim])}<span class="bx-gpop__sel" hidden></span></span>
+                        <button type="button" class="bi-pop__link bx-gpop__clear" hidden>${esc(T.popClear)}</button>
+                    </div>
+                    <div class="bx-gpop__search">
+                        <span class="bx-gpop__sicon">${SEARCH_SVG}</span>
+                        <input type="search" placeholder="${esc(T.search(T.dims[dim]))}" autocomplete="off">
+                        <button type="button" class="bx-gpop__sclear" aria-label="${esc(T.remove)}" hidden>×</button>
+                    </div>
+                    <div class="bx-gpop__grid"></div>`;
+                const grid = pop.querySelector('.bx-gpop__grid');
+                const input = pop.querySelector('input');
+                const sClear = pop.querySelector('.bx-gpop__sclear');
+                const selEl = pop.querySelector('.bx-gpop__sel');
+                const clearBtn = pop.querySelector('.bx-gpop__clear');
+
+                const syncHead = () => {
+                    const n = F[dim].size;
+                    selEl.hidden = !n;
+                    if (n) selEl.textContent = T.popSelCount(n);
+                    clearBtn.hidden = !n;
+                };
+                const draw = () => {
+                    const q = input.value.trim().toLowerCase();
+                    sClear.hidden = !input.value;
+                    let html = '', lastMode = null;
+                    let list = counts.filter(([id]) => !q || String(d.name(id)).toLowerCase().includes(q));
+                    if (dim === 'map') list = list.slice().sort((a, b) => mapMode(a[0]) - mapMode(b[0]) || b[1].g - a[1].g);
+                    for (const [id, a] of list.slice(0, 300)) {
+                        if (dim === 'map') { const mode = mapMode(id); if (mode !== lastMode) { html += `<div class="bx-gpop__group">${esc(mname(mode))}</div>`; lastMode = mode; } }
+                        const img = d.img && d.img(id);
+                        const on = F[dim].has(id);
+                        html += `<button type="button" class="bx-gopt${on ? ' is-on' : ''}" data-id="${esc(id)}" aria-pressed="${on ? 'true' : 'false'}">`
+                            + `${img ? `<img class="bx-gopt__img" src="${img}" alt="" loading="lazy" onerror="this.remove()">` : ''}`
+                            + `<span class="bx-gopt__name">${esc(d.name(id))}</span>`
+                            + `<em class="bx-gopt__cnt">${nf(a.g)}</em>`
+                            + `<span class="bi-pop__box">${G.CHECK}</span>`
+                            + `</button>`;
+                    }
+                    grid.innerHTML = html || `<div class="bx-empty" style="grid-column:1/-1">${T.notFound}</div>`;
+                };
+                const commit = () => {
+                    syncHead();
+                    S.bt.page = 0;
+                    const keep = me.pop; me.pop = null; render(); me.pop = keep; // 選び続けられるよう、ポップアップは開いたままにする
+                    const again = filtersEl && filtersEl.querySelector(`[data-pick="${dim}"]`);
+                    if (again) G.reposition(again);
+                };
+                syncHead();
+                draw();
+                input.addEventListener('input', draw);
+                sClear.addEventListener('click', () => { input.value = ''; draw(); input.focus(); });
+                clearBtn.addEventListener('click', () => {
+                    if (!F[dim].size) return;
+                    F[dim].clear();
+                    draw();
+                    commit();
+                });
+                grid.addEventListener('click', (e) => {
+                    const o = e.target.closest('.bx-gopt');
+                    if (!o) return;
+                    const id = parseId(o.dataset.id);
+                    const on = !F[dim].has(id);
+                    if (on) F[dim].add(id); else F[dim].delete(id);
+                    o.classList.toggle('is-on', on);
+                    o.setAttribute('aria-pressed', on ? 'true' : 'false');
+                    commit();
+                });
+                if (window.matchMedia('(hover: hover)').matches) setTimeout(() => { if (input.isConnected) input.focus({ preventScroll: true }); }, 0);
+            }, {
+                className: 'bx-gpop',
+                maxHeight: 420,
+                keepOpenOnScroll: true,
+                scrollToActive: false,
+                ariaLabel: T.dims[dim],
+                onClose: () => { if (me.pop && me.pop.dim === dim) me.pop = null; },
             });
-            me.pop = { el, dim };
-            if (window.matchMedia('(hover: hover)').matches) input.focus();
+            if (popEl) me.pop = { el: popEl, dim };
         }
 
         // ---------- サマリー ----------

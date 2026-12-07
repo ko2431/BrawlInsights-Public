@@ -7,7 +7,7 @@
                 <div class="account-info-box">
                     <div class="info-item">
                         <span class="info-item__label">{% if lang == "ja" %}テーマ:{% else %}Theme:{% endif %}</span>
-                        <select id="theme" class="form-input" x-model="theme" @change="updateTheme()">
+                        <select id="theme" class="form-input" data-glass-select="row" x-model="theme" @change="updateTheme()">
                             <option value="auto">{% if lang == 'ja' %}自動{% else %}Auto{% endif %}</option>
                             <option value="light">{% if lang == 'ja' %}ライト{% else %}Light{% endif %}</option>
                             <option value="dark">{% if lang == 'ja' %}ダーク{% else %}Dark{% endif %}</option>
@@ -29,7 +29,7 @@
                 <div class="account-info-box">
                     <div class="info-item">
                         <span class="info-item__label">{% if lang == "ja" %}プレイヤーページでデフォルトで開くタブ:{% else %}Default player page tab:{% endif %}</span>
-                        <select class="form-input" x-model="defaultPlayerTab" @change="updateDefaultPlayerTab()">
+                        <select class="form-input" data-glass-select="row" x-model="defaultPlayerTab" @change="updateDefaultPlayerTab()">
                             <option value="profile">{% if lang == 'ja' %}プロフィール{% else %}Profile{% endif %}</option>
                             <option value="battles">{% if lang == 'ja' %}バトル履歴{% else %}Battle Log{% endif %}</option>
                             <option value="stats">{% if lang == 'ja' %}推移グラフ{% else %}Trends{% endif %}</option>
@@ -37,7 +37,7 @@
                     </div>
                     <div class="info-item">
                         <span class="info-item__label">{% if lang == "ja" %}バトル履歴タブでデフォルトで開くサブタブ:{% else %}Default battle log sub-tab:{% endif %}</span>
-                        <select class="form-input" x-model="defaultBattleSubtab" @change="updateDefaultBattleSubtab()">
+                        <select class="form-input" data-glass-select="row" x-model="defaultBattleSubtab" @change="updateDefaultBattleSubtab()">
                             <option value="all">{% if lang == 'ja' %}すべて{% else %}All{% endif %}</option>
                             <option value="trophy">{% if lang == 'ja' %}トロフィー{% else %}Trophy{% endif %}</option>
                             <option value="powerleague">{% if lang == 'ja' %}ガチバトル{% else %}Ranked{% endif %}</option>
@@ -60,7 +60,7 @@
                 <div class="account-info-box">
                     <div class="info-item">
                         <span class="info-item__label">{% if lang == "ja" %}デフォルトの掲示板:{% else %}Default Board:{% endif %}</span>
-                        <select class="form-input" x-model="defaultBoard" @change="updateDefaultBoard()">
+                        <select class="form-input" data-glass-select="row" x-model="defaultBoard" @change="updateDefaultBoard()">
                             <option value="team">{% if lang == 'ja' %}チーム募集掲示板{% else %}Team{% endif %}</option>
                             <option value="friend">{% if lang == 'ja' %}フレンド募集掲示板{% else %}Friend{% endif %}</option>
                             <option value="club">{% if lang == 'ja' %}クラブ募集掲示板{% else %}Club{% endif %}</option>

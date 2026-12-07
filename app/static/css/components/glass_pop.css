@@ -1,0 +1,545 @@
+/* /app/static/css/components/glass_pop.css
+   すりガラスのポップアップと独自セレクトの共通スタイル。
+   動きは js/glass_pop.js（BIGlassPop）。掲示板フィルター・投稿モーダル・詳細分析・アカウント設定で共用する。 */
+:root {
+    --gpop-accent: #1f7ae0;
+    --gpop-ease: cubic-bezier(.32, .72, 0, 1);
+    --gpop-ease-out: cubic-bezier(.22, .61, .36, 1);
+    --gpop-sep: rgba(60, 60, 67, .14);
+    --gpop-sub: #8a8a8e;
+}
+.dark {
+    --gpop-accent: #4a9df0;
+    --gpop-sep: rgba(235, 235, 245, .12);
+    --gpop-sub: #98989f;
+}
+
+/* ---------------------------------------------------------------- すりガラスのポップアップ本体 */
+.bi-pop {
+    position: fixed;
+    z-index: 2000;
+    box-sizing: border-box;
+    min-width: 220px;
+    max-width: min(360px, calc(100vw - 20px));
+    overflow-y: auto;
+    padding: 4px;
+    border-radius: 14px;
+    background: rgba(250, 250, 252, .84);
+    -webkit-backdrop-filter: saturate(1.8) blur(20px);
+    backdrop-filter: saturate(1.8) blur(20px);
+    box-shadow: 0 16px 44px -10px rgba(0, 0, 0, .34), 0 2px 6px rgba(0, 0, 0, .06), inset 0 0 0 .5px rgba(0, 0, 0, .08);
+    color: #111;
+    font-size: 14px;
+    overscroll-behavior: contain;
+    -webkit-user-select: none;
+    user-select: none;
+    animation: biPopIn .38s var(--gpop-ease) both;
+}
+.dark .bi-pop {
+    background: rgba(44, 44, 46, .82);
+    box-shadow: 0 16px 44px -10px rgba(0, 0, 0, .75), inset 0 0 0 .5px rgba(255, 255, 255, .1);
+    color: #f2f2f2;
+}
+.bi-pop.is-closing {
+    pointer-events: none;
+    animation: biPopOut .18s var(--gpop-ease-out) forwards;
+}
+@keyframes biPopIn {
+    from { opacity: 0; transform: scale(.92); }
+    60% { opacity: 1; }
+    to { opacity: 1; transform: none; }
+}
+@keyframes biPopOut {
+    to { opacity: 0; transform: scale(.95); }
+}
+
+/* セクション区切り（グループの間は太い帯） */
+.bi-pop__sec + .bi-pop__sec,
+.bi-pop__foot {
+    margin: 2px -4px 0;
+    padding: 2px 4px 0;
+    border-top: 5px solid rgba(0, 0, 0, .045);
+}
+.dark .bi-pop__sec + .bi-pop__sec,
+.dark .bi-pop__foot {
+    border-top-color: rgba(0, 0, 0, .25);
+}
+.bi-pop__t,
+.bi-pop__head {
+    margin: 6px 10px 2px;
+    color: var(--gpop-sub);
+    font-size: 11.5px;
+    font-weight: 700;
+}
+.bi-pop__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 4px 4px 0 10px;
+}
+.bi-pop__link {
+    padding: 5px 7px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--gpop-accent);
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color .18s ease;
+}
+@media (hover: hover) {
+    .bi-pop__link:hover { background: rgba(31, 122, 224, .08); }
+    .dark .bi-pop__link:hover { background: rgba(74, 157, 240, .14); }
+}
+.bi-pop__link:active { background: rgba(31, 122, 224, .14); }
+.bi-pop__foot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    padding-top: 2px;
+}
+
+/* 選択肢の行 */
+.bi-pop__opt {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 36px;
+    margin: 0;
+    padding: 7px 10px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    line-height: 1.32;
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color .18s ease;
+}
+.bi-pop__opt + .bi-pop__opt::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 10px;
+    right: 10px;
+    height: .5px;
+    background: var(--gpop-sep);
+    pointer-events: none;
+}
+@media (hover: hover) {
+    .bi-pop__opt:not(:disabled):hover { background: rgba(0, 0, 0, .05); }
+    .dark .bi-pop__opt:not(:disabled):hover { background: rgba(255, 255, 255, .07); }
+}
+.bi-pop__opt:not(:disabled):active { background: rgba(0, 0, 0, .09); }
+.dark .bi-pop__opt:not(:disabled):active { background: rgba(255, 255, 255, .11); }
+.bi-pop__opt:focus-visible {
+    outline: 2px solid var(--gpop-accent);
+    outline-offset: -2px;
+}
+.bi-pop__opt:disabled {
+    opacity: .42;
+    cursor: default;
+}
+.bi-pop__icon {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    object-fit: contain;
+}
+.bi-pop__label {
+    flex: 1;
+    min-width: 0;
+    word-break: break-word;
+}
+.bi-pop__label small {
+    display: block;
+    margin-top: 1px;
+    color: var(--gpop-sub);
+    font-size: 11.5px;
+    font-weight: 500;
+}
+.bi-pop__opt.is-on:not(.bi-pop__opt--switch) .bi-pop__label {
+    font-weight: 700;
+}
+.bi-pop__check {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    color: var(--gpop-accent);
+    opacity: 0;
+    transform: scale(.6);
+    transition: opacity .26s ease, transform .38s var(--gpop-ease);
+}
+.bi-pop__opt.is-on .bi-pop__check {
+    opacity: 1;
+    transform: none;
+}
+.bi-pop__check svg,
+.bi-pop__box svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+/* 複数選択用の四角チェック */
+.bi-pop__box {
+    display: grid;
+    flex: none;
+    place-items: center;
+    box-sizing: border-box;
+    width: 20px;
+    height: 20px;
+    border: 1.5px solid rgba(0, 0, 0, .22);
+    border-radius: 6px;
+    transition: background-color .22s ease, border-color .22s ease;
+}
+.dark .bi-pop__box {
+    border-color: rgba(255, 255, 255, .3);
+}
+.bi-pop__box svg {
+    width: 13px;
+    height: 13px;
+    color: #fff;
+    opacity: 0;
+    transform: scale(.5);
+    transition: opacity .22s ease, transform .36s var(--gpop-ease);
+}
+.bi-pop__opt.is-on .bi-pop__box,
+.is-on > .bi-pop__box {
+    border-color: var(--gpop-accent);
+    background: var(--gpop-accent);
+}
+.bi-pop__opt.is-on .bi-pop__box svg,
+.is-on > .bi-pop__box svg {
+    opacity: 1;
+    transform: none;
+}
+.bi-pop__opt--switch .bi-switch {
+    flex: none;
+    pointer-events: none;
+}
+
+/* ---------------------------------------------------------------- 独自セレクトのトリガーボタン */
+.bi-select-native-hidden {
+    display: none !important;
+}
+.bi-select {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    box-sizing: border-box;
+    min-width: 0;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color .18s ease, border-color .18s ease, transform .18s var(--gpop-ease-out);
+}
+.bi-select:not(:disabled):active {
+    transform: scale(.98);
+}
+.bi-select:focus-visible {
+    outline: 2px solid var(--gpop-accent);
+    outline-offset: -2px;
+}
+.bi-select:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+}
+.bi-select__v {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.bi-select__chev {
+    flex: none;
+    width: 11px;
+    height: 11px;
+    color: var(--gpop-sub);
+    transition: transform .3s var(--gpop-ease);
+}
+.bi-select__chev svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+.bi-select[aria-expanded="true"] .bi-select__chev {
+    transform: rotate(180deg);
+}
+.bi-select.is-placeholder .bi-select__v {
+    color: var(--gpop-sub);
+    font-weight: 500;
+}
+
+/* 設定行（.info-item）の右端に置くスタイル（iOS 風の角丸ボタン） */
+.bi-select--row {
+    flex: 0 0 auto;
+    max-width: 58%;
+    min-height: 32px;
+    margin-left: auto;
+    padding: 4px 10px 4px 11px;
+    border: 1px solid rgba(0, 0, 0, .1);
+    border-radius: 10px;
+    background: rgba(0, 0, 0, .04);
+    color: var(--color-111, #111);
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.25;
+}
+.dark .bi-select--row {
+    border-color: rgba(255, 255, 255, .14);
+    background: rgba(255, 255, 255, .08);
+    color: #f2f2f2;
+}
+@media (hover: hover) {
+    .bi-select--row:not(:disabled):hover {
+        border-color: rgba(0, 0, 0, .16);
+        background: rgba(0, 0, 0, .065);
+    }
+    .dark .bi-select--row:not(:disabled):hover {
+        border-color: rgba(255, 255, 255, .22);
+        background: rgba(255, 255, 255, .12);
+    }
+}
+.bi-select--row[aria-expanded="true"] {
+    border-color: var(--gpop-accent);
+    background: rgba(31, 122, 224, .09);
+}
+.dark .bi-select--row[aria-expanded="true"] {
+    border-color: var(--gpop-accent);
+    background: rgba(74, 157, 240, .18);
+}
+
+/* フォームのフル幅入力欄スタイル（秘密の質問など。長い文も折り返せる） */
+.bi-select--block {
+    display: flex;
+    width: 100%;
+    min-height: 40px;
+    padding: 8px 12px;
+    border: 1px solid #d4d4d8;
+    border-radius: 10px;
+    background: #fff;
+    color: var(--color-111, #111);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.4;
+}
+.dark .bi-select--block {
+    border-color: rgba(255, 255, 255, .14);
+    background: #2c2c2e;
+    color: #f2f2f2;
+}
+@media (hover: hover) {
+    .bi-select--block:not(:disabled):hover { border-color: #b4b4bc; }
+    .dark .bi-select--block:not(:disabled):hover { border-color: rgba(255, 255, 255, .24); }
+}
+.bi-select--block[aria-expanded="true"] {
+    border-color: var(--gpop-accent);
+    box-shadow: 0 0 0 2px rgba(31, 122, 224, .18);
+}
+.dark .bi-select--block[aria-expanded="true"] {
+    box-shadow: 0 0 0 2px rgba(74, 157, 240, .24);
+}
+.bi-select--block .bi-select__v {
+    white-space: normal;
+}
+
+/* ---------------------------------------------------------------- 数量ピッカー（売却UIなど） */
+.bi-pop--qty {
+    width: min(308px, calc(100vw - 24px));
+    max-width: calc(100vw - 24px);
+    padding: 12px;
+    overflow-y: visible;
+}
+.bi-qty__head {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: rgba(0, 0, 0, .04);
+}
+.dark .bi-qty__head {
+    background: rgba(255, 255, 255, .06);
+}
+.bi-qty__preview {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 14.5px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+.bi-qty__earn {
+    color: var(--gpop-accent);
+}
+.bi-qty__meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 11.5px;
+    color: var(--gpop-sub);
+    font-variant-numeric: tabular-nums;
+}
+.bi-qty__stepper {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+}
+.bi-qty__step {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: rgba(0, 0, 0, .07);
+    color: inherit;
+    font: inherit;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color .16s ease, transform .14s ease;
+}
+.dark .bi-qty__step {
+    background: rgba(255, 255, 255, .1);
+}
+.bi-qty__step:not(:disabled):active {
+    transform: scale(.92);
+}
+.bi-qty__step:disabled {
+    opacity: .32;
+    cursor: default;
+}
+.bi-qty__input {
+    flex: 1;
+    min-width: 0;
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid var(--gpop-sep);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, .75);
+    color: inherit;
+    font: inherit;
+    font-size: 16px;
+    font-weight: 800;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    -moz-appearance: textfield;
+}
+.bi-qty__input::-webkit-outer-spin-button,
+.bi-qty__input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+.dark .bi-qty__input {
+    background: rgba(0, 0, 0, .28);
+}
+.bi-qty__input:focus {
+    outline: 2px solid var(--gpop-accent);
+    outline-offset: -1px;
+}
+.bi-qty__range {
+    display: block;
+    width: 100%;
+    height: 28px;
+    margin: 6px 0 0;
+    accent-color: var(--gpop-accent);
+    cursor: pointer;
+}
+.bi-qty__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 8px;
+}
+.bi-qty__chip {
+    flex: 1 1 auto;
+    min-width: 52px;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: 9px;
+    background: rgba(0, 0, 0, .06);
+    color: inherit;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: center;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color .18s ease, color .18s ease, transform .14s ease;
+}
+.dark .bi-qty__chip {
+    background: rgba(255, 255, 255, .09);
+}
+.bi-qty__chip:active {
+    transform: scale(.95);
+}
+.bi-qty__chip.is-on {
+    background: var(--gpop-accent);
+    color: #fff;
+}
+.bi-qty__foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: .5px solid var(--gpop-sep);
+}
+.bi-qty__done {
+    padding: 6px 14px;
+    border: 0;
+    border-radius: 9px;
+    background: var(--gpop-accent);
+    color: #fff;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform .14s ease, filter .16s ease;
+}
+.bi-qty__done:active {
+    transform: scale(.95);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bi-pop,
+    .bi-pop.is-closing,
+    .bi-pop__check,
+    .bi-pop__box,
+    .bi-pop__box svg,
+    .bi-select,
+    .bi-select__chev {
+        animation: none !important;
+        transition: none !important;
+    }
+}
