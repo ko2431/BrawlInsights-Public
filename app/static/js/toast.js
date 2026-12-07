@@ -213,6 +213,7 @@
             node.classList.remove('is-dragging');
             if (side) node.classList.add('is-side');
             node.classList.add('is-leave');
+            if (!live().length) setOpen(false);
             setTimeout(() => {
                 node.remove();
                 const i = items.indexOf(x);

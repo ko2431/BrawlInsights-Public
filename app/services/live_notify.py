@@ -1,7 +1,7 @@
 """画面内の通知（B-122 フェーズ2。検討メモ docs/plans/notify_ui_plan_2026-12-08.md の14章）。
 
 - つなぐ人: 最近掲示板を使った人（board:active_user:{id}。投稿・メッセージ・いいね・リアクション・トークンを贈ったら24時間）と、
-  大会に関わっている人（tournament_notify の active_user）。全ページで1本の WebSocket（/{lang}/notify/ws。routers/notify.py）に、
+  大会に関わっている人（tournament_notify の active_user）。全ページで1本の WebSocket（/{lang}/boards/ws/notify。routers/notify.py）に、
   自分のチャネル（notify_u:{id}）と、大会を見られる人は大会のチャネル（tn_user_{id}）をまとめて入れる。
 - 配る中身: 掲示板・運営からの通知の見出し・本文・顔・絵・リンク（両方の言語）。受け取った画面（js/notify_live.js）が
   ナビのバッジを取り直し、共通の通知（js/toast.js）を出す。同じスレッドへの書き込みは group でまとめる。
@@ -215,8 +215,10 @@ async def set_visible(user_id: int, conn_id: str, visible: bool) -> None:
     key = VISIBLE_KEY.format(int(user_id))
     try:
         if visible:
+            now = time.time()
             async with redis.pipeline(transaction=False) as pipe:
-                pipe.zadd(key, {conn_id: time.time() + VISIBLE_TTL_SECONDS})
+                pipe.zremrangebyscore(key, "-inf", now)  # 異常な切断で消せなかった接続を掃除する
+                pipe.zadd(key, {conn_id: now + VISIBLE_TTL_SECONDS})
                 pipe.expire(key, VISIBLE_TTL_SECONDS)
                 await pipe.execute()
         else:

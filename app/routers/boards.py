@@ -27,6 +27,7 @@ from app.services.notification_service import (
     create_message_notifications,
     create_token_gift_notification,
     VALID_THREAD_NOTIFICATION_MODES,
+    THREAD_NOTIFICATION_MODE_OFF,
     empty_board_notification_context,
     get_board_notification_context,
     get_notification_settings,
@@ -2531,6 +2532,7 @@ async def repost_post(
 
     # 「最新」の一番上に移るので、新着として届く
     await board_live.post_reposted(post_id)
+    await live_notify.mark_board_active(user.id)
     return {
         "success": True,
         "message": "投稿をリポストしました。" if lang == "ja" else "Your post has been reposted.",
@@ -2694,7 +2696,7 @@ async def board_live_websocket(websocket: WebSocket):
     if board in board_live.LIVE_BOARDS:
         channels.append(board_live.channel(board))
     # 通知は「増えた」ことだけを届け、数はクライアントが自分の権限で取り直す（セッションは署名つき）。
-    # 画面内の通知（/{lang}/notify/ws）につないでいるページ（noti=0）は、そちらから届くので入れない
+    # 画面内の通知（/{lang}/boards/ws/notify）につないでいるページ（noti=0）は、そちらから届くので入れない
     session = websocket.scope.get("session")
     user_id = str(session.get("user_id") or "") if session else ""
     if user_id.isdigit() and websocket.query_params.get("noti") != "0":
@@ -2877,10 +2879,14 @@ async def update_thread_notification_setting(
         raise HTTPException(status_code=404, detail="Chat thread not found")
 
     try:
-        return await set_thread_notification_mode(db, user.id, post, setting_data.mode)
+        state = await set_thread_notification_mode(db, user.id, post, setting_data.mode)
     except DataBaseError as e:
         logger.error(f"スレッド通知設定の更新中(スレッド:{thread_id}, User ID: {user.id})にDBエラー: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail="Database error")
+    # 通知をオンにしたスレッドの書き込みが、画面内にも届くように（コメントせずに通知だけオンにしたとき）
+    if setting_data.mode != THREAD_NOTIFICATION_MODE_OFF:
+        await live_notify.mark_board_active(user.id)
+    return state
 
 
 def _token_gift_error_response(exc: TokenGiftError, lang: str) -> JSONResponse:

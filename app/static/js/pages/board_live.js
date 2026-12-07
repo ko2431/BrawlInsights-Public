@@ -22,6 +22,8 @@
     const lang = page.dataset.lang || 'ja';
     // 画面内の通知につないでいれば、自分あての通知はそちらから届く（js/notify_live.js はこの印を見てバッジを任せる）
     const viaNotify = Boolean(document.getElementById('bi-notify'));
+    // 通知の画面は一覧のできごとがなく、自分あての通知だけを受け取る。画面内の通知につないでいれば、一覧の WebSocket は張らない
+    const needSocket = !(board === 'notifications' && viaNotify);
     window.__boardLive = true;
     const POST_BOARDS = new Set(['team', 'friend', 'club', 'general']);
     const isPostBoard = POST_BOARDS.has(board);
@@ -401,6 +403,7 @@
     // ------------------------------------------------------------ つなぐ・切る
     function connect() {
         clearTimeout(retryTimer);
+        if (!needSocket) return;
         const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
         const socket = new WebSocket(`${proto}//${location.host}/${lang}/boards/ws/live?board=${encodeURIComponent(board)}${viaNotify ? '&noti=0' : ''}`);
         ws = socket;

@@ -1,7 +1,7 @@
 // /app/static/js/notify_live.js
 // 画面内の通知（B-122 フェーズ2。検討メモ docs/plans/notify_ui_plan_2026-12-08.md の14章）。
 // 最近掲示板を使った人・大会に関わっている人のページだけで読み込む（base.html の #bi-notify）。
-// - 1本の WebSocket（/{lang}/notify/ws）で、掲示板・運営からの通知（bn）と大会の通知（tn_notify・tn_unread）を受け取り、
+// - 1本の WebSocket（/{lang}/boards/ws/notify）で、掲示板・運営からの通知（bn）と大会の通知（tn_notify・tn_unread）を受け取り、
 //   共通の通知（js/toast.js の BIToast）を出す。見出し・本文・絵・リンクはサーバーが作る（live_notify・tournament_notify）。
 // - 掲示板: ナビの掲示板のバッジを取り直す（掲示板の一覧の画面では board_live.js に bi-board-noti イベントで任せる）。
 //   同じスレッドへの書き込みは1つにまとめ（件数と最新の人・中身に書き換える）、消えた後10分はそのスレッドはバッジだけ。
@@ -140,8 +140,8 @@
         else scheduleBadge();
         if (!window.BIToast || /^\/(ja|en)\/boards\/notifications\/?$/.test(location.pathname)) return;
         const href = pick(m.href);
-        // 開いているチャットの通知（リアクションなど）は出さない
-        if (href.includes('/boards/chat/') && samePath(href)) return;
+        // 開いているチャットの通知（リアクションなど）は出さない。警告は、警告文をチャットに送らないこともあるので出す
+        if (!m.urgent && href.includes('/boards/chat/') && samePath(href)) return;
         const item = {
             title: pick(m.head),
             text: pick(m.body),
@@ -199,7 +199,7 @@
     function connect() {
         clearTimeout(retryTimer);
         const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-        const socket = new WebSocket(`${proto}//${location.host}/${lang}/notify/ws`);
+        const socket = new WebSocket(`${proto}//${location.host}/${lang}/boards/ws/notify`);
         ws = socket;
         socket.onopen = () => {
             retry = 0;
@@ -255,7 +255,9 @@
     });
     window.addEventListener('pagehide', disconnect);
     window.addEventListener('pageshow', (e) => {
-        if (e.persisted && !document.hidden && !ws) connect();
+        if (!e.persisted || document.hidden || ws) return;
+        connect();
+        if (!window.__boardLive) scheduleBadge();
     });
     // アカウントタブのオプションで画面内の通知を切り替えたとき
     window.addEventListener('bi-toast-setting', report);

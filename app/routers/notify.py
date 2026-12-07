@@ -1,6 +1,7 @@
 """画面内の通知の WebSocket（B-122 フェーズ2。検討メモ docs/plans/notify_ui_plan_2026-12-08.md の14章）。
 
-全ページで1本（js/notify_live.js）。つなぐのは、最近掲示板を使った人・大会に関わっている人のページだけ（base.html の #bi-notify）。
+全ページで1本（js/notify_live.js）。パスは /{lang}/boards/ws/notify（本番の Nginx が WebSocket として通すのは
+/(ja|en)/(boards|tournaments)/ws/ だけなので、その中に置く）。つなぐのは、最近掲示板を使った人・大会に関わっている人のページだけ（base.html の #bi-notify）。
 - 届くもの: 掲示板・運営からの通知（live_notify のチャネル）と、大会を見られる人には大会の通知（tournament_notify のチャネル）。
 - クライアントから届くもの: "v"（画面が見えていて、画面内の通知を出す）・"h"（見えなくなった・出さない設定にした）だけ。
   見えている間は25秒ごとに "v" が届く。worker は「見ている」人には、画面内にも出る通知のプッシュを送らない。
@@ -18,19 +19,20 @@ from app.services import live_notify
 from app.services.user_service import get_user
 
 router = APIRouter(
-    prefix="/{lang}/notify",
+    prefix="/{lang}/boards",
     tags=["notify"],
 )
 
 VISIBLE_REFRESH_SECONDS = 20  # 「見ている」を書き直す間隔（クライアントは25秒ごとに送る。続けて届いても書かない）
 
 
-@router.websocket("/ws")
+@router.websocket("/ws/notify")
 async def notify_websocket(websocket: WebSocket, lang: str):
     await websocket.accept()
     user = None
     channels: list[str] = []
     tn_unread: int | None = None
+    failed = False
     try:
         async with get_db_connection_for_bg_task() as db:
             session = websocket.scope.get("session")
@@ -40,9 +42,11 @@ async def notify_websocket(websocket: WebSocket, lang: str):
                 channels.append(live_notify.channel(user.id))
                 # [この部分は公開用リポジトリでは非公開にされています]
     except Exception as e:
+        failed = True
         logger.warning(f"画面内の通知のWebSocketの初期化に失敗しました: {e}")
-    if not channels:
-        await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
+    if failed or not channels:
+        # DB の混雑などの一時的な失敗は 1011（クライアントは間をあけてつなぎ直す）。1008 はログインしていないときだけ（つなぎ直さない）
+        await websocket.close(code=status.WS_1011_INTERNAL_ERROR if failed else status.WS_1008_POLICY_VIOLATION)
         return
     conn_id = secrets.token_hex(6)
     visible = False

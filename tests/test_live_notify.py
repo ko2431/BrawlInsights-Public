@@ -53,6 +53,11 @@ class FakeRedis:
     async def zrem(self, key, member):
         self.data.get(key, {}).pop(member, None)
 
+    async def zremrangebyscore(self, key, low, high):
+        z = self.data.get(key, {})
+        for member in [m for m, score in z.items() if score <= high]:
+            z.pop(member)
+
     async def zcount(self, key, low, high):
         return sum(1 for score in self.data.get(key, {}).values() if score >= low)
 
@@ -153,9 +158,20 @@ async def test_visible_marks(redis):
     assert await live_notify.visible_user_ids([1]) == {1}
     await live_notify.set_visible(1, "c", False)
     assert await live_notify.visible_user_ids([1]) == set()
-    # 期限の切れた印（止まった画面）は数えない
+    # 期限の切れた印（止まった画面）は数えない。次に書くときに消える
     redis.data[live_notify.VISIBLE_KEY.format(2)]["b"] = time.time() - 1
     assert await live_notify.visible_user_ids([2]) == set()
+    await live_notify.set_visible(2, "d", True)
+    assert set(redis.data[live_notify.VISIBLE_KEY.format(2)]) == {"d"}
+
+
+def test_notify_websocket_path_is_proxied():
+    # 本番の Nginx が WebSocket として通すのは ^/(ja|en)/(boards|tournaments)/ws/ だけ
+    import re
+    from app.routers import notify
+    paths = [r.path for r in notify.router.routes]
+    assert paths == ["/{lang}/boards/ws/notify"]
+    assert re.match(r"^/(ja|en)/(boards|tournaments)/ws/", paths[0].replace("{lang}", "ja"))
 
 
 @pytest.mark.asyncio
