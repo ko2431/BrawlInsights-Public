@@ -432,6 +432,8 @@
         overlay.querySelector('[data-back-close]').addEventListener('click', closePicker);
         document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && ui.open) closePicker(); });
         if (window.BrawlInsightsModalBack) window.BrawlInsightsModalBack.register(overlay);
+        // 上の帯を下へ引いて閉じる（ほかのモーダルと同じ。sheet.js を読み込んでいるページだけ）
+        if (window.BISheet) window.BISheet.bindDrag(overlay, { content: '.bi-react-picker__sheet', head: '.bi-react-picker__head', body: null, close: '[data-back-close]' });
         return ui;
     }
     function openPicker(onPick) {

@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/chat.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/reactions.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/components/chat_kit.css') }}?v={{ app_version }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/components/sheet.css') }}?v={{ app_version }}">
 {% endblock %}
 
 {% block content %}
@@ -513,17 +514,18 @@ No email address is required to create an account.{% endif %}">{% if lang == "ja
 <div id="report-modal-overlay" data-back-closable class="post-modal-overlay report-modal-overlay">
     <div class="post-modal-content report-modal-content">
         <header class="post-modal-header">
-            <button id="report-modal-cancel-btn" data-back-close class="post-modal-close-btn">{% if lang == "ja" %}キャンセル{% else %}Cancel{% endif %}</button>
-            <button id="report-modal-submit-btn" class="button button--primary post-button" disabled>{% if lang == "ja" %}通報{% else %}Report{% endif %}</button>
+            <button id="report-modal-cancel-btn" data-back-close class="post-modal-close-btn" aria-label="{% if lang == 'ja' %}キャンセル{% else %}Cancel{% endif %}"></button>
+            <h2 class="post-modal-title">{% if lang == "ja" %}メッセージを通報{% else %}Report Message{% endif %}</h2>
+            <button id="report-modal-submit-btn" class="button button--primary post-button post-button--report" disabled>{% if lang == "ja" %}通報{% else %}Report{% endif %}</button>
         </header>
         <div class="post-modal-body">
             <div class="post-modal-section">
-                <p class="post-modal-section-title">1. {% if lang == "ja" %}カテゴリー{% else %}Category{% endif %}</p>
+                <p class="post-modal-section-title">{% if lang == "ja" %}カテゴリー{% else %}Category{% endif %}</p>
                 <p class="info-block__text post-modal-section-description">{% if lang == "ja" %}このメッセージに問題がある理由を選択してください。{% else %}Please select the reason why this message is problematic.{% endif %}</p>
                 <div class="filters__container post-modal-conditions">
                     <form method="get" class="filter-form post-modal-conditions-filter-form">
                         <label for="report-category" class="filter-form__label post-modal-conditions-filter-form__label">{% if lang == "ja" %}カテゴリー:{% else %}Category:{% endif %}</label>
-                        <select id="report-category" class="filter-form__select post-modal-conditions-filter-form__select">
+                        <select id="report-category" class="filter-form__select post-modal-conditions-filter-form__select" data-sheet-select="rows">
                             <option value="">{% if lang == "ja" %}選択してください{% else %}Select{% endif %}</option>
                             <option value="unpleasant_content">{% if lang == "ja" %}不快な内容{% else %}Unpleasant Content{% endif %}</option>
                             <option value="hateful_content">{% if lang == "ja" %}攻撃的な内容{% else %}Hateful Content{% endif %}</option>
@@ -534,7 +536,7 @@ No email address is required to create an account.{% endif %}">{% if lang == "ja
                 </div>
             </div>
             <div class="post-modal-section">
-                <p class="post-modal-section-title">2. {% if lang == "ja" %}詳細{% else %}Details{% endif %}</p>
+                <p class="post-modal-section-title">{% if lang == "ja" %}詳細{% else %}Details{% endif %}</p>
                 <textarea id="report-text-form" class="form-input post-modal-section-form-input" rows="3" placeholder="{% if lang == 'ja' %}詳細を入力 (任意){% else %}Enter details (optional){% endif %}"></textarea>
             </div>
         </div>
@@ -544,24 +546,25 @@ No email address is required to create an account.{% endif %}">{% if lang == "ja
 <div id="token-gift-modal-overlay" data-back-closable class="post-modal-overlay report-modal-overlay token-gift-modal-overlay">
     <div class="post-modal-content report-modal-content token-gift-modal-content">
         <header class="post-modal-header">
-            <button type="button" id="token-gift-modal-cancel-btn" data-back-close class="post-modal-close-btn">{% if lang == "ja" %}キャンセル{% else %}Cancel{% endif %}</button>
+            <button type="button" id="token-gift-modal-cancel-btn" data-back-close class="post-modal-close-btn" aria-label="{% if lang == 'ja' %}キャンセル{% else %}Cancel{% endif %}"></button>
+            <h2 class="post-modal-title">{% if lang == "ja" %}トークンを贈る{% else %}Gift Tokens{% endif %}</h2>
             <button type="button" id="token-gift-modal-submit-btn" class="button button--primary post-button" disabled>{% if lang == "ja" %}贈る{% else %}Gift{% endif %}</button>
         </header>
         <div class="post-modal-body">
             <div class="post-modal-section">
-                <p class="post-modal-section-title">1. {% if lang == "ja" %}贈る量を選ぶ{% else %}Choose amount{% endif %}</p>
+                <p class="post-modal-section-title">{% if lang == "ja" %}贈る量を選ぶ{% else %}Choose amount{% endif %}</p>
                 <p class="info-block__text post-modal-section-description" id="token-gift-modal-description"></p>
                 <div class="filters__container post-modal-conditions">
                     <form method="get" class="filter-form post-modal-conditions-filter-form" onsubmit="return false;">
                         <label for="token-gift-amount-select" class="filter-form__label post-modal-conditions-filter-form__label">{% if lang == "ja" %}贈る量:{% else %}Amount:{% endif %}</label>
-                        <select id="token-gift-amount-select" class="filter-form__select post-modal-conditions-filter-form__select">
+                        <select id="token-gift-amount-select" class="filter-form__select post-modal-conditions-filter-form__select" data-sheet-select="rows" data-sheet-tiers>
                             <option value="">-</option>
                         </select>
                     </form>
                 </div>
             </div>
             <div class="post-modal-section">
-                <p class="post-modal-section-title">2. {% if lang == "ja" %}コメント{% else %}Comment{% endif %}</p>
+                <p class="post-modal-section-title">{% if lang == "ja" %}コメント{% else %}Comment{% endif %}</p>
                 <textarea id="token-gift-comment-input" class="form-input post-modal-section-form-input" rows="3" maxlength="{{ token_gift_comment_max_length }}" placeholder="{% if lang == 'ja' %}コメントを入力 (任意){% else %}Enter a comment (optional){% endif %}"></textarea>
             </div>
         </div>
@@ -571,6 +574,7 @@ No email address is required to create an account.{% endif %}">{% if lang == "ja
 
 {% block scripts %}
     {{ super() }}
+    <script src="{{ url_for('static', path='/js/sheet.js') }}?v={{ app_version }}"></script>
     <script src="{{ url_for('static', path='/js/reactions.js') }}?v={{ app_version }}" data-emoji-data-version="{{ reaction_emoji_data_version }}"></script>
     <script src="{{ url_for('static', path='/js/chat_kit.js') }}?v={{ app_version }}"></script>
     <script src="{{ url_for('static', path='/js/mentions.js') }}?v={{ app_version }}"></script>
@@ -665,6 +669,7 @@ No email address is required to create an account.{% endif %}">{% if lang == "ja
             let currentUserTokens = {{ current_user_tokens | tojson }};
             let tokenGiftRemainingGiveCount = {{ token_gift_remaining_give_count | tojson }};
             const tokenGiftOptions = {{ token_gift_options | tojson }};
+            const tokenGiftTiers = {{ (token_gift_tiers if token_gift_tiers is defined else {}) | tojson }}; // 贈る量ごとの演出（行の左の色の丸。sheet.js）
             const tokenGiftCommentMaxLength = {{ token_gift_comment_max_length | tojson }};
             const tokenGiftModalOverlay = document.getElementById('token-gift-modal-overlay');
             const tokenGiftModalSubmitBtn = document.getElementById('token-gift-modal-submit-btn');
@@ -1942,6 +1947,7 @@ No email address is required to create an account.{% endif %}">{% if lang == "ja
                 affordable.forEach(([amount, fee]) => {
                     const option = document.createElement('option');
                     option.value = String(amount);
+                    if (tokenGiftTiers[String(amount)]) option.dataset.tier = tokenGiftTiers[String(amount)];
                     option.textContent = lang === 'ja'
                         ? `${amount} (+手数料${fee})`
                         : `${amount} (+fee ${fee})`;

@@ -109,7 +109,8 @@
     }
 }
 
-/* --- 全絵文字のピッカー（スマホは下から出るシート、PCは画面の中央） --- */
+/* --- 全絵文字のピッカー（ほかのモーダルと同じシート。スマホは下に付き、PC は中央。どちらも下から出て下へしまう。B-119 段階5） --- */
+/* 下へ引いて閉じる動きは js/sheet.js（読み込んでいるページだけ） */
 .bi-react-picker {
     position: fixed;
     inset: 0;
@@ -118,72 +119,96 @@
     align-items: center;
     justify-content: center;
     padding: 16px;
-    background: rgba(0, 0, 0, 0.35);
-    opacity: 0;
     visibility: hidden;
-    transition: opacity 0.2s ease, visibility 0.2s;
+    background: rgba(0, 0, 0, 0);
+    transition: background-color .45s ease, visibility 0s linear .45s;
 }
 .bi-react-picker.active {
-    opacity: 1;
     visibility: visible;
+    background: rgba(0, 0, 0, .32);
+    transition: background-color .45s ease, visibility 0s;
 }
 .bi-react-picker__sheet {
+    position: relative;
     display: flex;
     flex-direction: column;
-    width: min(380px, 100%);
-    height: min(440px, 80vh);
+    width: min(420px, 100%);
+    height: min(480px, 80dvh);
     overflow: hidden;
-    border: 1px solid #dcdcdc;
-    border-radius: 16px;
-    background: #fff;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
-    transform: scale(0.96);
-    transition: transform 0.2s ease;
+    border-radius: 22px;
+    background: #f2f2f7;
+    box-shadow: 0 24px 60px -16px rgba(0, 0, 0, .4), 0 0 0 .5px rgba(0, 0, 0, .06);
+    transform: translateY(100dvh);
+    transition: transform .36s cubic-bezier(.32, 0, .67, 0);
 }
 .bi-react-picker.active .bi-react-picker__sheet {
     transform: none;
+    transition: transform .55s cubic-bezier(.32, .72, 0, 1);
 }
 .dark .bi-react-picker__sheet {
-    border-color: #464646;
-    background: #262626;
+    background: #161618;
+    box-shadow: 0 24px 60px -16px rgba(0, 0, 0, .8), 0 0 0 .5px rgba(255, 255, 255, .08);
+}
+.bi-react-picker__sheet.is-dragging,
+.bi-react-picker.is-dragging {
+    transition: none !important;
+}
+.bi-react-picker__sheet.is-dismissing {
+    transition: transform .3s cubic-bezier(.32, 0, .67, 0) !important;
 }
 .bi-react-picker__head {
-    display: flex;
+    flex: none;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
     align-items: center;
     gap: 8px;
-    padding: 8px 8px 4px 14px;
+    min-height: 56px;
+    padding: 10px 12px;
+    border-bottom: .5px solid rgba(60, 60, 67, .14);
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: none;
+    cursor: grab;
+}
+.dark .bi-react-picker__head {
+    border-bottom-color: rgba(235, 235, 245, .12);
 }
 .bi-react-picker__title {
-    flex: 1;
-    font-size: 14px;
-    font-weight: 700;
+    grid-column: 2;
+    font-size: 16px;
+    font-weight: 800;
+    text-align: center;
+    white-space: nowrap;
     color: #111;
 }
 .dark .bi-react-picker__title {
     color: #ececec;
 }
 .bi-react-picker__close {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: start;
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 30px;
-    height: 30px;
+    width: 32px;
+    height: 32px;
     padding: 0;
     border: none;
     border-radius: 50%;
-    background: transparent;
-    color: #777;
+    background: rgba(120, 120, 128, .14);
+    color: #6b6b70;
     cursor: pointer;
-    transition: background-color 0.15s ease;
+    transition: transform .2s ease, background-color .2s ease;
 }
 .bi-react-picker__close:hover {
-    background: #eee;
+    background: rgba(120, 120, 128, .2);
+}
+.bi-react-picker__close:active {
+    transform: scale(.9);
 }
 .dark .bi-react-picker__close {
-    color: #aaa;
-}
-.dark .bi-react-picker__close:hover {
-    background: #3a3a3a;
+    color: #b0b0b6;
 }
 .bi-react-picker__body {
     flex: 1;
@@ -201,28 +226,30 @@
     height: 100%;
     --border-size: 0;
     --border-radius: 0;
-    --background: #fff;
+    --background: #f2f2f7;
     --emoji-size: 1.45rem;
     --emoji-padding: 0.4rem;
     --num-columns: 8;
     --category-emoji-size: 1.1rem;
     --category-font-size: 0.78rem;
     --category-font-color: #777;
-    --indicator-color: #319fe3;
-    --outline-color: #319fe3;
-    --button-hover-background: #ececec;
-    --button-active-background: #e0e0e0;
-    --input-border-color: #d6d6d6;
+    --indicator-color: #1f7ae0;
+    --outline-color: #1f7ae0;
+    --button-hover-background: #e4e4ea;
+    --button-active-background: #dadae0;
+    --input-border-color: rgba(0, 0, 0, .14);
     --input-border-radius: 10px;
     --input-font-size: 14px;
     --input-padding: 0.35rem 0.6rem;
 }
 .dark .bi-react-picker emoji-picker {
-    --background: #262626;
+    --background: #161618;
     --category-font-color: #aaa;
-    --button-hover-background: #3a3a3a;
-    --button-active-background: #444;
-    --input-border-color: #4a4a4a;
+    --indicator-color: #4a9df0;
+    --outline-color: #4a9df0;
+    --button-hover-background: #2c2c2e;
+    --button-active-background: #3a3a3c;
+    --input-border-color: #3a3a3c;
     --input-font-color: #ececec;
 }
 @media (max-width: 539px) {
@@ -232,11 +259,29 @@
     }
     .bi-react-picker__sheet {
         width: 100%;
-        height: min(420px, 72vh);
-        border-width: 1px 0 0;
-        border-radius: 18px 18px 0 0;
+        height: min(460px, 74dvh);
         padding-bottom: env(safe-area-inset-bottom);
-        transform: translateY(24px);
+        border-radius: 22px 22px 0 0;
+        transform: translateY(100%);
+    }
+    .bi-react-picker__head {
+        padding-top: 18px;
+    }
+    /* 取っ手 */
+    .bi-react-picker__sheet::before {
+        content: "";
+        position: absolute;
+        top: 6px;
+        left: 50%;
+        width: 36px;
+        height: 5px;
+        margin-left: -18px;
+        border-radius: 3px;
+        background: rgba(0, 0, 0, .18);
+        pointer-events: none;
+    }
+    .dark .bi-react-picker__sheet::before {
+        background: rgba(255, 255, 255, .25);
     }
     .bi-react-picker emoji-picker {
         --num-columns: 8;

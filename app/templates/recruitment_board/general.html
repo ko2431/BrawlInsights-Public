@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="{{ url_for('static', path='/css/components/glass_tabs.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/reactions.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/board_shell.css') }}?v={{ app_version }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/components/sheet.css') }}?v={{ app_version }}">
 {% endblock %}
 
 {% block content %}
@@ -156,27 +157,28 @@
 
 {# 投稿作成モーダル (ログインユーザーのみ) #}
 {% if current_user %}
-<div id="post-modal-overlay" data-back-closable class="post-modal-overlay">
-    <div class="post-modal-content">
+<div id="post-modal-overlay" data-back-closable data-sheet-draft="general" class="post-modal-overlay">
+    <div class="post-modal-content post-modal-content--tall">
         <header class="post-modal-header">
-            <button id="modal-close-btn" data-back-close class="post-modal-close-btn">{% if lang == "ja" %}キャンセル{% else %}Cancel{% endif %}</button>
+            <button id="modal-close-btn" data-back-close class="post-modal-close-btn" aria-label="{% if lang == 'ja' %}キャンセル{% else %}Cancel{% endif %}"></button>
+            <h2 class="post-modal-title">{% if lang == "ja" %}なんでも掲示板に投稿{% else %}Post to General{% endif %}</h2>
             <button id="modal-post-btn" class="button button--primary post-button" disabled>{% if lang == "ja" %}投稿{% else %}Post{% endif %}</button>
         </header>
 
         <div class="post-modal-body">
             {# 禁止事項ブロック #}
             <div class="general-board-warning-block">
-                <p style="margin-bottom: -0.4em;">❌ {% if lang == "ja" %}ブロスタに関係ない投稿{% else %}Posts unrelated to Brawl Stars{% endif %}</p>
+                <p style="margin-bottom: -0.4em;"><span class="sheet-x" aria-hidden="true"></span>{% if lang == "ja" %}ブロスタに関係ない投稿{% else %}Posts unrelated to Brawl Stars{% endif %}</p>
                 <p class="general-board-warning-exception">{% if lang == "ja" %}※オフトピック選択時に限りOK！{% else %}※OK only when Off Topic is selected!{% endif %}</p>
-                <p>❌ {% if lang == "ja" %}スパム・利用規約に違反する投稿{% else %}Spam or posts that violate the Terms of Service{% endif %}</p>
-                <p>❌ {% if lang == "ja" %}単なる乞食・配布目的の投稿{% else %}Begging or unauthorized giveaways{% endif %}</p>
-                <p>❌ {% if lang == "ja" %}ミッション達成目的の無意味な投稿{% else %}Posts for token farming purposes{% endif %}</p>
+                <p><span class="sheet-x" aria-hidden="true"></span>{% if lang == "ja" %}スパム・利用規約に違反する投稿{% else %}Spam or posts that violate the Terms of Service{% endif %}</p>
+                <p><span class="sheet-x" aria-hidden="true"></span>{% if lang == "ja" %}単なる乞食・配布目的の投稿{% else %}Begging or unauthorized giveaways{% endif %}</p>
+                <p><span class="sheet-x" aria-hidden="true"></span>{% if lang == "ja" %}ミッション達成目的の無意味な投稿{% else %}Posts for token farming purposes{% endif %}</p>
                 <p class="general-board-warning-note">{% if lang == "ja" %}プレゼント企画への応募がすべて無効となったり、アプリの利用制限の対象となる可能性があります。{% else %}All entries for the giveaway may be invalidated, or you may be subject to restrictions on the use of the app.{% endif %}</p>
             </div>
 
             {# 1. カテゴリー選択 #}
             <div class="post-modal-section">
-                <p class="post-modal-section-title">1. {% if lang == "ja" %}カテゴリー{% else %}Category{% endif %}</p>
+                <p class="post-modal-section-title">{% if lang == "ja" %}カテゴリー{% else %}Category{% endif %}</p>
                 <div class="general-board-category-grid{% if current_user.has_perm('board.post_brawl_info') %} general-board-category-grid--admin{% endif %}">
                     <div class="general-board-category-item" data-category="chat" style="--board-c1: #d4e6ff; --board-c2: #d4f0ff; --board-d1: {{ board_dark_color('#d4e6ff') }}; --board-d2: {{ board_dark_color('#d4f0ff') }};">
                         <img src="{{ url_for('static', path='/images/ui/family_friendly.png') }}" alt="雑談" class="general-icon--chat">
@@ -223,14 +225,14 @@
 
             {# 2. コメント #}
             <div class="post-modal-section">
-                <p class="post-modal-section-title">2. {% if lang == "ja" %}コメント{% else %}Comment{% endif %}</p>
+                <p class="post-modal-section-title">{% if lang == "ja" %}コメント{% else %}Comment{% endif %}</p>
                 <textarea id="comment-form" class="form-input post-modal-section-form-input" rows="3" placeholder="{% if lang == 'ja' %}コメントを入力{% else %}Enter your comment{% endif %}"></textarea> {# 改行して注意事項を追加する場合は&#10;を使用 #}
                 <div id="comment-status" class="form-field-status" style="font-size: 0.8em;"></div>
             </div>
 
             {# 3. リンクを追加 #}
             <div id="link-section" class="post-modal-section" style="display: none;">
-                <p class="post-modal-section-title">3. {% if lang == "ja" %}リンクを追加{% else %}Add Link{% endif %}</p>
+                <p class="post-modal-section-title">{% if lang == "ja" %}リンクを追加{% else %}Add Link{% endif %}</p>
                 <p id="link-description" class="info-block__text post-modal-section-description"></p>
                 <textarea id="link-form" class="form-input post-modal-section-form-input" rows="2" placeholder="https://..."></textarea>
                 <div id="link-status" class="form-field-status" style="font-size: 0.8em;"></div>
@@ -238,16 +240,16 @@
 
             {# 3. 大会のリンクを追加 (大会カテゴリのみ表示。主催・参加している大会から選ぶ) #}
             <div id="tournament-link-section" class="post-modal-section" style="display: none;">
-                <p class="post-modal-section-title">3. {% if lang == "ja" %}大会のリンクを追加{% else %}Add Tournament Link{% endif %}</p>
+                <p class="post-modal-section-title">{% if lang == "ja" %}大会のリンクを追加{% else %}Add Tournament Link{% endif %}</p>
                 <p class="info-block__text post-modal-section-description">{% if lang == "ja" %}主催・参加している大会を選ぶと、投稿に「大会ページ」ボタンが付きます。{% else %}Pick a tournament you're hosting or joining to add a "Tournament" button to your post.{% endif %}</p>
-                <select id="tournament-link-select" class="form-input post-modal-tournament-select" disabled>
+                <select id="tournament-link-select" class="form-input post-modal-tournament-select" aria-label="{% if lang == 'ja' %}大会{% else %}Tournament{% endif %}" disabled>
                     <option value="">{% if lang == "ja" %}読み込み中...{% else %}Loading...{% endif %}</option>
                 </select>
             </div>
 
             {# 4. 条件設定 (リンクカテゴリのみ表示) #}
             <div id="conditions-section" class="post-modal-section" style="display: none;">
-                <p class="post-modal-section-title" id="conditions-section-title">{% if lang == "ja" %}4. 条件設定{% else %}4. Set Conditions{% endif %}</p>
+                <p class="post-modal-section-title" id="conditions-section-title">{% if lang == "ja" %}条件設定{% else %}Set Conditions{% endif %}</p>
                 {% if main_account %}
                 <p class="info-block__text post-modal-section-description">{% if lang == "ja" %}追加したリンクをクリックできる人の<b>条件</b>を設定できます。<br>1つでも条件を設定すると、ログインしていない人はリンクをクリックできなくなり、ログインしていて登録済みの<b>メインアカウント</b>の情報が<b>条件</b>を満たしている人のみ、リンクをクリックできるようになります。<br>なお、あなたのメインアカウント(<b>"{{ main_account.name }}"</b>)より高すぎるレベルの条件を設定することはできません。{% else %}You can set <b>conditions</b> for who can click the added link.<br>Once any condition is set, only logged-in users whose registered <b>main account</b> meets the <b>conditions</b> will be able to click the link.<br>Note that you cannot set conditions that are too high compared to your main account (<b>"{{ main_account.name }}"</b>).{% endif %}</p>
                 <div class="filters__container post-modal-conditions">
@@ -294,7 +296,7 @@
 
             {# 5. チャットスレッド #}
             <div class="post-modal-section">
-                <p class="post-modal-section-title" id="chat-section-title">{% if lang == "ja" %}3. チャットスレッド{% else %}3. Chat Thread{% endif %}</p>
+                <p class="post-modal-section-title" id="chat-section-title">{% if lang == "ja" %}チャットスレッド{% else %}Chat Thread{% endif %}</p>
                 <p class="info-block__text post-modal-section-description">{% if lang == "ja" %}この投稿を作成すると、<b>チャットスレッド</b>が設置されます。チャット時、あなたのユーザー名である<b>"{{ current_user.name }}"</b>が名前として表示されます。{% if "@" in current_user.name %}メールアドレス等の個人情報をユーザー名に設定している場合は、<b>アカウント</b>タブからユーザー名の変更をお願いします。{% endif %}{% else %}When you create this post, a <b>chat thread</b> will be created. Your username, <b>"{{ current_user.name }}"</b>, will be displayed in the chat. {% if "@" in current_user.name %}If your username contains personal information such as an email address, please change it from the <b>Account</b> tab.{% endif %}{% endif %}</p>
             </div>
         </div>
@@ -306,17 +308,18 @@
 <div id="report-modal-overlay" data-back-closable class="post-modal-overlay report-modal-overlay">
     <div class="post-modal-content report-modal-content">
         <header class="post-modal-header">
-            <button id="report-modal-cancel-btn" data-back-close class="post-modal-close-btn">{% if lang == "ja" %}キャンセル{% else %}Cancel{% endif %}</button>
-            <button id="report-modal-submit-btn" class="button button--primary post-button" disabled>{% if lang == "ja" %}通報{% else %}Report{% endif %}</button>
+            <button id="report-modal-cancel-btn" data-back-close class="post-modal-close-btn" aria-label="{% if lang == 'ja' %}キャンセル{% else %}Cancel{% endif %}"></button>
+            <h2 class="post-modal-title">{% if lang == "ja" %}投稿を通報{% else %}Report Post{% endif %}</h2>
+            <button id="report-modal-submit-btn" class="button button--primary post-button post-button--report" disabled>{% if lang == "ja" %}通報{% else %}Report{% endif %}</button>
         </header>
         <div class="post-modal-body">
             <div class="post-modal-section">
-                <p class="post-modal-section-title">1. {% if lang == "ja" %}カテゴリー{% else %}Category{% endif %}</p>
+                <p class="post-modal-section-title">{% if lang == "ja" %}カテゴリー{% else %}Category{% endif %}</p>
                 <p class="info-block__text post-modal-section-description">{% if lang == "ja" %}この投稿に問題がある理由を選択してください。{% else %}Please select the reason why this post is problematic.{% endif %}</p>
                 <div class="filters__container post-modal-conditions">
                     <form method="get" class="filter-form post-modal-conditions-filter-form">
                         <label for="report-category" class="filter-form__label post-modal-conditions-filter-form__label">{% if lang == "ja" %}カテゴリー:{% else %}Category:{% endif %}</label>
-                        <select id="report-category" class="filter-form__select post-modal-conditions-filter-form__select">
+                        <select id="report-category" class="filter-form__select post-modal-conditions-filter-form__select" data-sheet-select="rows">
                             <option value="">{% if lang == "ja" %}選択してください{% else %}Select{% endif %}</option>
                             <option value="unpleasant_content">{% if lang == "ja" %}不快なコンテンツ{% else %}Unpleasant Content{% endif %}</option>
                             <option value="hateful_content">{% if lang == "ja" %}攻撃的なコンテンツ{% else %}Hateful Content{% endif %}</option>
@@ -327,7 +330,7 @@
                 </div>
             </div>
             <div class="post-modal-section">
-                <p class="post-modal-section-title">2. {% if lang == "ja" %}詳細{% else %}Details{% endif %}</p>
+                <p class="post-modal-section-title">{% if lang == "ja" %}詳細{% else %}Details{% endif %}</p>
                 <textarea id="report-text-form" class="form-input post-modal-section-form-input" rows="3" placeholder="{% if lang == 'ja' %}詳細を入力 (任意){% else %}Enter details (optional){% endif %}"></textarea>
             </div>
         </div>
@@ -339,6 +342,7 @@
     {{ super() }}
     <script src="{{ url_for('static', path='/js/url_detect.js') }}?v={{ app_version }}"></script>
     {# フィルターのボタンとポップアップ（各掲示板の JS より先） #}
+    <script src="{{ url_for('static', path='/js/sheet.js') }}?v={{ app_version }}"></script>
     <script src="{{ url_for('static', path='/js/board_filter.js') }}?v={{ app_version }}"></script>
     <script src="{{ url_for('static', path='/js/pages/board_shell.js') }}?v={{ app_version }}"></script>
     {# 一覧のリアルタイム更新（新着のボタン・数の自動更新）。board_shell.js の後 #}
@@ -419,8 +423,6 @@
         const linkForm = document.getElementById('link-form');
         const linkStatus = document.getElementById('link-status');
         const linkDescription = document.getElementById('link-description');
-        const conditionsSectionTitle = document.getElementById('conditions-section-title');
-        const chatSectionTitle = document.getElementById('chat-section-title');
         const tournamentLinkSection = document.getElementById('tournament-link-section');
         const tournamentLinkSelect = document.getElementById('tournament-link-select');
         const checkPostPermissionUrl = '{{ url_for('check_post_permission', lang=lang, post_type='general') }}';
@@ -534,8 +536,6 @@
                     conditionsSection.style.display = 'block';
                     const desc = LINK_DESCRIPTIONS[postState.selectedCategory];
                     linkDescription.textContent = desc ? desc[lang] || desc.en : '';
-                    conditionsSectionTitle.textContent = lang === 'ja' ? '4. 条件設定' : '4. Set Conditions';
-                    chatSectionTitle.textContent = lang === 'ja' ? '5. チャットスレッド' : '5. Chat Thread';
                     if (linkForm.value.trim()) {
                         linkForm.dispatchEvent(new Event('input', { bubbles: true }));
                     }
@@ -545,13 +545,10 @@
                     linkForm.value = '';
                     linkStatus.textContent = '';
                     postState.isValidLink = false;
-                    conditionsSectionTitle.textContent = lang === 'ja' ? '3. 条件設定' : '3. Set Conditions';
-                    chatSectionTitle.textContent = lang === 'ja' ? '3. チャットスレッド' : '3. Chat Thread';
                 }
                 const isTournament = postState.selectedCategory === TOURNAMENT_CATEGORY;
                 tournamentLinkSection.style.display = isTournament ? 'block' : 'none';
                 if (isTournament) {
-                    chatSectionTitle.textContent = lang === 'ja' ? '4. チャットスレッド' : '4. Chat Thread';
                     loadTournamentChoices();
                 }
                 updatePostButtonState();
@@ -673,6 +670,7 @@
                     body: JSON.stringify(payload)
                 });
                 if (res.ok) {
+                    window.BISheet?.clearDraft(modalOverlay); // 入力中の内容の下書き（sheet.js）を消す
                     closeModal();
                     const fab = document.getElementById('fab');
                     const cooldown = await fetchGeneralBoardCooldown(checkPostPermissionUrl);

@@ -10,8 +10,8 @@
      @keydown.escape.window="isOpen && close()">
     <div class="post-modal-content board-blocks-modal" role="dialog" aria-modal="true" aria-labelledby="board-blocks-modal-title">
         <header class="post-modal-header board-blocks-modal__header">
-            <button type="button" data-back-close class="post-modal-close-btn" @click="close()">{% if lang == "ja" %}閉じる{% else %}Close{% endif %}</button>
-            <h2 id="board-blocks-modal-title" class="board-blocks-modal__title">{% if lang == "ja" %}ブロックしたユーザー{% else %}Blocked Users{% endif %}</h2>
+            <button type="button" data-back-close class="post-modal-close-btn" @click="close()" aria-label="{% if lang == 'ja' %}閉じる{% else %}Close{% endif %}"></button>
+            <h2 id="board-blocks-modal-title" class="post-modal-title">{% if lang == "ja" %}ブロックしたユーザー{% else %}Blocked Users{% endif %}</h2>
             <span aria-hidden="true"></span>
         </header>
         <div class="post-modal-body board-blocks-modal__body">

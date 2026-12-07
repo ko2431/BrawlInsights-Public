@@ -25,8 +25,9 @@
         const r = anchor.getBoundingClientRect();
         const vw = document.documentElement.clientWidth;
         const vh = window.innerHeight;
-        // スマホの下のタブバー（.footer-mobile-nav。PC では隠れている）に重ならないように
-        const nav = document.querySelector('.footer-mobile-nav');
+        // スマホの下のタブバー（.footer-mobile-nav。PC では隠れている）に重ならないように。
+        // モーダルの中の選ぶ欄（sheet.js）から開いたときは、タブバーはモーダルの裏なので気にしない
+        const nav = document.body.classList.contains('modal-open') ? null : document.querySelector('.footer-mobile-nav');
         const navTop = nav && nav.getBoundingClientRect().height ? nav.getBoundingClientRect().top : vh;
         const bottomLimit = Math.min(vh, navTop) - 10;
         const w = pop.offsetWidth;

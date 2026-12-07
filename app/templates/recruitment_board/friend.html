@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="{{ url_for('static', path='/css/components/glass_tabs.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/reactions.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/board_shell.css') }}?v={{ app_version }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/components/sheet.css') }}?v={{ app_version }}">
 {% endblock %}
 
 {% block content %}
@@ -105,10 +106,11 @@
 </button>
 
 {# 投稿作成モーダル #}
-<div id="post-modal-overlay" data-back-closable class="post-modal-overlay">
-    <div class="post-modal-content">
+<div id="post-modal-overlay" data-back-closable data-sheet-draft="friend" class="post-modal-overlay">
+    <div class="post-modal-content post-modal-content--tall">
         <header class="post-modal-header">
-            <button id="modal-close-btn" data-back-close class="post-modal-close-btn">{% if lang == "ja" %}キャンセル{% else %}Cancel{% endif %}</button>
+            <button id="modal-close-btn" data-back-close class="post-modal-close-btn" aria-label="{% if lang == 'ja' %}キャンセル{% else %}Cancel{% endif %}"></button>
+            <h2 class="post-modal-title">{% if lang == "ja" %}フレンド募集を投稿{% else %}Post a Friend Recruit{% endif %}</h2>
             <button id="modal-post-btn" class="button button--primary post-button" disabled>{% if lang == "ja" %}投稿{% else %}Post{% endif %}</button>
         </header>
 
@@ -131,18 +133,18 @@
             </div>
             {% endif %}
             <div class="post-modal-section">
-                <p class="post-modal-section-title">1. {% if lang == "ja" %}フレンドリンクを貼り付け{% else %}Paste Friend Link{% endif %}</p>
+                <p class="post-modal-section-title">{% if lang == "ja" %}フレンドリンクを貼り付け{% else %}Paste Friend Link{% endif %}</p>
                 <p class="info-block__text post-modal-section-description">{% if lang == "ja" %}ブロスタを開き、<b>フレンド</b>→<b>フレンドを追加</b>→<b>リンクを共有</b>からリンクをコピーして、そのまま貼り付けてください。{% else %}Open Brawl Stars, go to <b>Friends</b> → <b>Add Friend</b> → <b>Share Link</b>, copy the link, and paste it here.{% endif %}</p>
                 <textarea id="invite-link-form" class="form-input post-modal-section-form-input" rows="3" placeholder="{% if lang == 'ja' %}このリンクをタップして、●●とブロスタでフレンドになりましょう！{% else %}Click this link to add ●● as a friend in Brawl Stars!{% endif %} https://link.brawlstars.com/invite/friend/xx/?tag=XXXXXXX"></textarea>
                 <div id="link-status" class="form-field-status" style="font-size: 0.8em;"></div>
             </div>
             <div class="post-modal-section">
-                <p class="post-modal-section-title">2. {% if lang == "ja" %}ひとこと{% else %}Comment{% endif %}</p>
+                <p class="post-modal-section-title">{% if lang == "ja" %}ひとこと{% else %}Comment{% endif %}</p>
                 <textarea id="comment-form" class="form-input post-modal-section-form-input" rows="3" placeholder="{% if lang == 'ja' %}コメントを追加できます。{% else %}You can add a comment.{% endif %}"></textarea>
                 <div id="comment-status" class="form-field-status" style="font-size: 0.8em;"></div>
             </div>
             <div class="post-modal-section">
-                <p class="post-modal-section-title">3. {% if lang == "ja" %}条件設定{% else %}Set Conditions{% endif %}</p>
+                <p class="post-modal-section-title">{% if lang == "ja" %}条件設定{% else %}Set Conditions{% endif %}</p>
                 {% if current_user and main_account %}
                 <p class="info-block__text post-modal-section-description">{% if lang == "ja" %}フレンド申請できる人の<b>条件</b>を設定できます。<br>1つでも条件を設定すると、ログインしていない人はフレンド申請できなくなり、ログインしていて登録済みの<b>メインアカウント</b>の情報が<b>条件</b>を満たしている人のみ、リンクをクリックできるようになります。<br>なお、あなたのメインアカウント(<b>"{{ main_account.name }}"</b>)より高すぎるレベルの条件を設定することはできません。{% else %}You can set <b>conditions</b> for who can apply to be friends.<br>Only logged-in users whose registered <b>main account</b> meets the conditions will be able to click the friend link.<br>Note that you cannot set conditions that are too high compared to your main account (<b>"{{ main_account.name }}"</b>).{% endif %}</p>
                 <div class="filters__container post-modal-conditions">
@@ -194,9 +196,9 @@
             </div>
             <div class="post-modal-section">
                 {# 現行のバージョンでは、ログイン済み:chat_permission_level=30、未ログイン:chat_permission_level=0で固定とするため、選択メニューは設けず説明のみ書いておく。 #}
-                <p class="post-modal-section-title">4. {% if lang == "ja" %}チャットスレッド{% else %}Chat Thread{% endif %}</p>
+                <p class="post-modal-section-title">{% if lang == "ja" %}チャットスレッド{% else %}Chat Thread{% endif %}</p>
                 {% if current_user %}
-                <p class="info-block__text post-modal-section-description">{% if lang == "ja" %}この募集を投稿すると、<b>チャットスレッド</b>が設置され、フレンドになる前の確認や、ゲーム内でチャットミュートの人とのやりとりに使うことができます。<br>なお、3.で設定した<b>条件</b>を満たしていない人でも、チャット画面から個別に許可することで、フレンド申請をできるようにさせることが可能ですので、ご活用ください。<br>チャット時、あなたのユーザー名である<b>"{{ current_user.name }}"</b>が名前として表示されます。{% if "@" in current_user.name %}メールアドレス等の個人情報をユーザー名に設定している場合は、<b>アカウント</b>タブからユーザー名の変更をお願いします。{% endif %}{% else %}When you post this recruitment, a <b>chat thread</b> will be created. You can use it for confirmation before becoming friends or to communicate with players who have muted chat in-game.<br>Even if someone does not meet the <b>conditions</b> set in step 3, you can individually permit them to apply from the chat screen.<br>Your username, <b>"{{ current_user.name }}"</b>, will be displayed in the chat. {% if "@" in current_user.name %}If your username contains personal information such as an email address, please change it from the <b>Account</b> tab.{% endif %}{% endif %}</p>
+                <p class="info-block__text post-modal-section-description">{% if lang == "ja" %}この募集を投稿すると、<b>チャットスレッド</b>が設置され、フレンドになる前の確認や、ゲーム内でチャットミュートの人とのやりとりに使うことができます。<br>なお、条件設定で選んだ<b>条件</b>を満たしていない人でも、チャット画面から個別に許可することで、フレンド申請をできるようにさせることが可能ですので、ご活用ください。<br>チャット時、あなたのユーザー名である<b>"{{ current_user.name }}"</b>が名前として表示されます。{% if "@" in current_user.name %}メールアドレス等の個人情報をユーザー名に設定している場合は、<b>アカウント</b>タブからユーザー名の変更をお願いします。{% endif %}{% else %}When you post this recruitment, a <b>chat thread</b> will be created. You can use it for confirmation before becoming friends or to communicate with players who have muted chat in-game.<br>Even if someone does not meet the <b>conditions</b> set above, you can individually permit them to apply from the chat screen.<br>Your username, <b>"{{ current_user.name }}"</b>, will be displayed in the chat. {% if "@" in current_user.name %}If your username contains personal information such as an email address, please change it from the <b>Account</b> tab.{% endif %}{% endif %}</p>
                 {% else %}
                 <div class="not-logged-in-block not-logged-in-block--board">
                     <div class="not-logged-in-block__text not-logged-in-block__text--board">
@@ -218,17 +220,18 @@
 <div id="report-modal-overlay" data-back-closable class="post-modal-overlay report-modal-overlay">
     <div class="post-modal-content report-modal-content">
         <header class="post-modal-header">
-            <button id="report-modal-cancel-btn" data-back-close class="post-modal-close-btn">{% if lang == "ja" %}キャンセル{% else %}Cancel{% endif %}</button>
-            <button id="report-modal-submit-btn" class="button button--primary post-button" disabled>{% if lang == "ja" %}通報{% else %}Report{% endif %}</button>
+            <button id="report-modal-cancel-btn" data-back-close class="post-modal-close-btn" aria-label="{% if lang == 'ja' %}キャンセル{% else %}Cancel{% endif %}"></button>
+            <h2 class="post-modal-title">{% if lang == "ja" %}投稿を通報{% else %}Report Post{% endif %}</h2>
+            <button id="report-modal-submit-btn" class="button button--primary post-button post-button--report" disabled>{% if lang == "ja" %}通報{% else %}Report{% endif %}</button>
         </header>
         <div class="post-modal-body">
             <div class="post-modal-section">
-                <p class="post-modal-section-title">1. {% if lang == "ja" %}カテゴリー{% else %}Category{% endif %}</p>
+                <p class="post-modal-section-title">{% if lang == "ja" %}カテゴリー{% else %}Category{% endif %}</p>
                 <p class="info-block__text post-modal-section-description">{% if lang == "ja" %}この投稿に問題がある理由を選択してください。{% else %}Please select the reason why this post is problematic.{% endif %}</p>
                 <div class="filters__container post-modal-conditions">
                     <form method="get" class="filter-form post-modal-conditions-filter-form">
                         <label for="report-category" class="filter-form__label post-modal-conditions-filter-form__label">{% if lang == "ja" %}カテゴリー:{% else %}Category:{% endif %}</label>
-                        <select id="report-category" class="filter-form__select post-modal-conditions-filter-form__select">
+                        <select id="report-category" class="filter-form__select post-modal-conditions-filter-form__select" data-sheet-select="rows">
                             <option value="">{% if lang == "ja" %}選択してください{% else %}Select{% endif %}</option>
                             <option value="unpleasant_content">{% if lang == "ja" %}不快なコンテンツ{% else %}Unpleasant Content{% endif %}</option>
                             <option value="hateful_content">{% if lang == "ja" %}攻撃的なコンテンツ{% else %}Hateful Content{% endif %}</option>
@@ -239,7 +242,7 @@
                 </div>
             </div>
             <div class="post-modal-section">
-                <p class="post-modal-section-title">2. {% if lang == "ja" %}詳細{% else %}Details{% endif %}</p>
+                <p class="post-modal-section-title">{% if lang == "ja" %}詳細{% else %}Details{% endif %}</p>
                 <textarea id="report-text-form" class="form-input post-modal-section-form-input" rows="3" placeholder="{% if lang == 'ja' %}詳細を入力 (任意){% else %}Enter details (optional){% endif %}"></textarea>
             </div>
         </div>
@@ -251,6 +254,7 @@
     {{ super() }}
     <script src="{{ url_for('static', path='/js/url_detect.js') }}?v={{ app_version }}"></script>
     {# フィルターのボタンとポップアップ（各掲示板の JS より先） #}
+    <script src="{{ url_for('static', path='/js/sheet.js') }}?v={{ app_version }}"></script>
     <script src="{{ url_for('static', path='/js/board_filter.js') }}?v={{ app_version }}"></script>
     <script src="{{ url_for('static', path='/js/pages/board_shell.js') }}?v={{ app_version }}"></script>
     {# 一覧のリアルタイム更新（新着のボタン・数の自動更新）。board_shell.js の後 #}
@@ -461,6 +465,7 @@
                         if (!{{ 'true' if current_user else 'false' }} && (termsCheckbox && termsCheckbox.checked)) {
                             localStorage.setItem(TERMS_AGREEMENT_KEY, 'true');
                         }
+                        window.BISheet?.clearDraft(modalOverlay); // 入力中の内容の下書き（sheet.js）を消す
                         closeModal();
                         const fab = document.getElementById('fab');
                         const cooldown = await fetchRecruitmentBoardCooldown(checkPostPermissionUrl);

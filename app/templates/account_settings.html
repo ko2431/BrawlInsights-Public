@@ -10,6 +10,7 @@
     {# アカウント設定ページ固有のCSS #}
     <link rel="stylesheet" href="{{ url_for('static', path='/css/components/glass_tabs.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/account.css') }}?v={{ app_version }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/components/sheet.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/components/image_viewer.css') }}?v={{ app_version }}">
 {% endblock %}
 
@@ -1565,6 +1566,7 @@
 
 {% include "components/board_blocks_modal.html" %}
 
+<script src="{{ url_for('static', path='/js/sheet.js') }}?v={{ app_version }}"></script>
 <script src="{{ url_for('static', path='/js/image_viewer.js') }}?v={{ app_version }}"></script>
 <script src="{{ url_for('static', path='/js/help_tip.js') }}?v={{ app_version }}"></script>
 <script src="{{ url_for('static', path='/js/drag_sort.js') }}?v={{ app_version }}"></script>

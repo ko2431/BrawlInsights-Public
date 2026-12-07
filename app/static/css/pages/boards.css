@@ -452,89 +452,7 @@
     }
 }
 
-/* 投稿作成モーダル  */
-/* 開いている間にスクロールを止めるのは layout.css（html:has(body.modal-open)） */
-
-.post-modal-overlay {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background-color: rgba(0, 0, 0, 0);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    z-index: 1050;
-    visibility: hidden;
-    transition: background-color 0.35s ease-in, visibility 0s linear 0.35s;
-}
-.post-modal-overlay.active {
-    visibility: visible;
-    /* activeになったら背景色を目標の不透明度に変更 */
-    background-color: rgba(0, 0, 0, 0.275);
-    /* visibilityは即時適用 */
-    transition: background-color 0.4s ease-out, visibility 0s;
-}
-
-.post-modal-content {
-    background-color: #fff;
-    border-radius: 20px;
-    box-shadow: 0 5px 20px rgba(0,0,0,0.25);
-    width: 90%;
-    max-width: 700px;
-    height: 80vh;
-    max-height: 700px;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    /* 初期位置を画面の真下に設定 */
-    transform: translateY(100dvh);
-    /* 退場時のアニメーション設定 (速め、加速して消える感じ) */
-    transition: transform 0.2s cubic-bezier(0.6, -0.05, 0.735, 0.045);
-}
-.dark .post-modal-content {
-    background-color: #080808;
-}
-.post-modal-overlay.active .post-modal-content {
-    /* 最終位置を画面中央に設定 */
-    transform: translateY(0);
-    /* 登場時のアニメーション設定 (少しゆっくり、減速して止まる感じ) */
-    transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.01);
-}
-
-.post-modal-header {
-    padding: 15px 15px;
-    border-bottom: 1px solid var(--color-eee);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-.post-modal-close-btn {
-    background: none;
-    border: none;
-    font-size: 16px;
-    cursor: pointer;
-    color: var(--color-888);
-}
-.post-modal-body {
-    padding: 15px;
-    flex-grow: 1;
-    overflow-y: auto; /* 内容が多ければスクロール */
-}
-.post-button {
-    border-radius: 13px;
-}
-
-.use-last-post-section {
-    border: 1px solid var(--color-666);
-    border-radius: 8px;
-    padding: 2px 6px;
-    margin-bottom: 9px;
-    background-color: var(--color-777);
-    color: var(--color-fff);
-    font-weight: bold;
-}
+/* 投稿・通報のモーダルの土台は css/components/sheet.css（B-119 段階5）。ここは掲示板だけの中身 */
 .agree-to-terms-content {
     display: flex;
     gap: 3px;
@@ -574,25 +492,6 @@
 .later-recruitment-option--disabled .form-checkbox {
     pointer-events: none;
 }
-.post-modal-section {
-    margin-bottom: 10px;
-}
-.post-modal-section:last-child {
-    margin-bottom: 0;
-}
-.post-modal-section-title {
-    font-weight: bold;
-}
-.post-modal-section-description {
-    display: block;
-    margin-top: 2px;
-}
-.post-modal-section-form-input {
-    margin-top: 5px;
-    max-width: 100%;
-    min-width: 100%;
-    min-height: 100px;
-}
 /* 大会のリンクを追加（主催・参加している大会から選ぶ） */
 .post-modal-tournament-select {
     margin-top: 5px;
@@ -618,44 +517,6 @@
     }
     .not-logged-in-block__text--board {
         font-size: 14px;
-    }
-}
-
-.post-modal-conditions {
-    border: 1px solid #ced4da;
-    border-radius: 9px;
-    margin: 5px auto 0;
-    width: 100%;
-    background-color: #fff;
-    font-size: 15px;
-}
-.dark .post-modal-conditions {
-    background-color: #333;
-    border-color: #555;
-    color: #fff;
-}
-.post-modal-conditions-filter-form__label {
-    color: #333;
-    font-size: 15px;
-}
-.dark .post-modal-conditions-filter-form__label {
-    color: #eee;
-}
-.post-modal-conditions-filter-form__select {
-    padding: 4px 7px;
-    font-size: 14px;
-    min-width: 40px;
-    max-width: calc(100% - 170px);
-}
-.post-modal-conditions-filter-form__select--application-type {
-    max-width: calc(100% - 120px);
-}
-@media (max-width: 539px) {
-    .post-modal-conditions-filter-form__label {
-        font-size: 14px;
-    }
-    .post-modal-conditions-filter-form__select {
-        font-size: 13px;
     }
 }
 
@@ -1303,18 +1164,6 @@
     border-color: rgba(255, 255, 255, 0.1);
 }
 
-/* 通報モーダル --- */
-.report-modal-overlay {
-    z-index: 1060; /* 投稿モーダルより手前に表示 */
-}
-.report-modal-content {
-    max-width: 500px; /* 少し最大幅を狭く */
-    max-height: 400px; /* 最大高さを小さく */
-}
-.token-gift-modal-content {
-    max-width: 500px;
-    max-height: 520px;
-}
 
 .post-modal-category-select__container {
     display: flex;
@@ -1343,6 +1192,24 @@
 }
 .post-modal-category-select.selected .post-modal-category-select__text {
     color: #fff;
+}
+/* ダーク: ほかの箱と同じ灰色。選んだものは明るく反転する（ライトの黒の反対） */
+.dark .post-modal-category-select {
+    border-color: #3a3a3c;
+    background-color: #2c2c2e;
+}
+.dark .post-modal-category-select:hover {
+    background-color: #3a3a3c;
+}
+.dark .post-modal-category-select__text {
+    color: #e6e6ea;
+}
+.dark .post-modal-category-select.selected {
+    border-color: #f2f2f2;
+    background-color: #f2f2f2;
+}
+.dark .post-modal-category-select.selected .post-modal-category-select__text {
+    color: #111;
 }
 .post-modal-category-select__icon {
     height: 22px;

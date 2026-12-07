@@ -1,0 +1,572 @@
+/* /app/static/css/components/sheet.css
+   投稿・通報などのモーダル（.post-modal-*）の見た目（B-119 段階5）。掲示板・チャット・大会・アカウントで共通。
+   - スマホは画面の下に付くシート（上に取っ手）、PC は中央のカード。どちらも下から出て下へしまう
+   - 上の帯は「× ｜ タイトル ｜ 投稿」、裏は暗くするだけ、中身は灰色の地に白い角丸の箱
+   - 選ぶ欄・入力欄の下の判定・下へ引いて閉じる動きは js/sheet.js
+   開いている間にスクロールを止めるのは layout.css（html:has(body.modal-open)） */
+:root {
+    --sheet-ease: cubic-bezier(.32, .72, 0, 1);
+    --sheet-ease-in: cubic-bezier(.32, 0, .67, 0);
+    --sheet-accent: #1f7ae0;
+    --sheet-report: #c2186b;
+    --sheet-sep: rgba(60, 60, 67, .14);
+    --sheet-sub: #8a8a8e;
+    --sheet-ground: #f2f2f7;
+    --sheet-cell: #fff;
+    --sheet-ok: #1e9e45;
+    --sheet-err: #e5352b;
+}
+.dark {
+    --sheet-accent: #4a9df0;
+    --sheet-report: #d6408a;
+    --sheet-sep: rgba(235, 235, 245, .12);
+    --sheet-sub: #98989f;
+    --sheet-ground: #0b0b0c;
+    --sheet-cell: #1c1c1e;
+    --sheet-ok: #4fd07a;
+    --sheet-err: #ff7a70;
+}
+
+/* ---------------------------------------------------------------- 土台 */
+.post-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1050;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    visibility: hidden;
+    background-color: rgba(0, 0, 0, 0);
+    transition: background-color .45s ease, visibility 0s linear .45s;
+}
+.post-modal-overlay.active {
+    visibility: visible;
+    background-color: rgba(0, 0, 0, .32);
+    transition: background-color .45s ease, visibility 0s;
+}
+.report-modal-overlay {
+    z-index: 1060; /* 投稿のモーダルより手前 */
+}
+.post-modal-content {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: min(92%, 640px);
+    height: auto;
+    max-height: min(86dvh, 760px);
+    overflow: hidden;
+    border-radius: 22px;
+    background: var(--sheet-ground);
+    box-shadow: 0 24px 60px -16px rgba(0, 0, 0, .4), 0 0 0 .5px rgba(0, 0, 0, .06);
+    transform: translateY(100dvh);
+    transition: transform .36s var(--sheet-ease-in);
+}
+.post-modal-overlay.active .post-modal-content {
+    transform: none;
+    transition: transform .55s var(--sheet-ease);
+}
+.dark .post-modal-content {
+    background: #161618;
+    box-shadow: 0 24px 60px -16px rgba(0, 0, 0, .8), 0 0 0 .5px rgba(255, 255, 255, .08);
+}
+/* 投稿のモーダルは中身が多いので、高さを決めておく（中身が変わっても箱の大きさが揺れない） */
+.post-modal-content--tall {
+    height: min(86dvh, 760px);
+}
+.report-modal-content {
+    max-width: 500px;
+}
+/* 下へ引いている間・引いて閉じるとき（js/sheet.js） */
+.post-modal-content.is-dragging,
+.post-modal-overlay.is-dragging {
+    transition: none !important;
+}
+.post-modal-content.is-dismissing {
+    transition: transform .3s var(--sheet-ease-in) !important;
+}
+
+@media (max-width: 839px) {
+    /* スマホ: 画面の下に付くシート */
+    .post-modal-overlay {
+        align-items: flex-end;
+    }
+    .post-modal-content,
+    .report-modal-content {
+        width: 100%;
+        max-width: none;
+        max-height: calc(100dvh - env(safe-area-inset-top) - 36px);
+        padding-bottom: env(safe-area-inset-bottom);
+        border-radius: 22px 22px 0 0;
+        transform: translateY(100%);
+    }
+    .post-modal-content--tall {
+        height: calc(100dvh - env(safe-area-inset-top) - 36px);
+    }
+    /* 取っ手 */
+    .post-modal-content::before {
+        content: "";
+        position: absolute;
+        top: 6px;
+        left: 50%;
+        z-index: 2;
+        width: 36px;
+        height: 5px;
+        margin-left: -18px;
+        border-radius: 3px;
+        background: rgba(0, 0, 0, .18);
+        pointer-events: none;
+    }
+    .dark .post-modal-content::before {
+        background: rgba(255, 255, 255, .25);
+    }
+    .post-modal-header {
+        padding-top: 18px;
+    }
+}
+
+/* ---------------------------------------------------------------- 上の帯（× ｜ タイトル ｜ 投稿） */
+.post-modal-header {
+    flex: none;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 8px;
+    min-height: 56px;
+    padding: 10px 12px;
+    border-bottom: .5px solid var(--sheet-sep);
+    background: var(--sheet-ground);
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: none; /* 下へ引いて閉じる */
+    cursor: grab;
+}
+.post-modal-header > :last-child {
+    justify-self: end;
+}
+.post-modal-header button {
+    cursor: pointer;
+}
+.post-modal-title {
+    max-width: 58vw;
+    margin: 0;
+    overflow: hidden;
+    font-size: 16px;
+    font-weight: 800;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--color-111, #111);
+}
+.post-modal-close-btn {
+    position: relative;
+    justify-self: start;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(120, 120, 128, .14);
+    color: transparent;
+    font-size: 0;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform .2s ease, background-color .2s ease;
+}
+.post-modal-close-btn::before,
+.post-modal-close-btn::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 13px;
+    height: 2px;
+    margin: -1px 0 0 -6.5px;
+    border-radius: 1px;
+    background: #6b6b70;
+    transform: rotate(45deg);
+}
+.post-modal-close-btn::after {
+    transform: rotate(-45deg);
+}
+.dark .post-modal-close-btn::before,
+.dark .post-modal-close-btn::after {
+    background: #b0b0b6;
+}
+.post-modal-close-btn:hover {
+    background: rgba(120, 120, 128, .2);
+}
+.post-modal-close-btn:active {
+    transform: scale(.9);
+}
+/* 右の「投稿」「通報」「贈る」 */
+.post-modal-header .post-button {
+    height: 34px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 17px;
+    background: var(--sheet-accent);
+    color: #fff;
+    font-size: 14.5px;
+    font-weight: 800;
+    white-space: nowrap;
+    transition: transform .2s ease, background-color .2s ease, color .2s ease;
+}
+.post-modal-header .post-button--report {
+    background: var(--sheet-report);
+}
+.post-modal-header .post-button:not(:disabled):active {
+    transform: scale(.95);
+}
+.post-modal-header .post-button:disabled {
+    background: rgba(120, 120, 128, .16);
+    color: var(--sheet-sub);
+    cursor: default;
+}
+
+/* ---------------------------------------------------------------- 中身（灰色の地に白い角丸の箱） */
+.post-modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 12px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+.post-modal-section {
+    margin-bottom: 10px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: var(--sheet-cell);
+}
+.post-modal-section:last-child {
+    margin-bottom: 0;
+}
+.post-modal-section-title {
+    font-size: 15px;
+    font-weight: 800;
+}
+.post-modal-section-description {
+    display: block;
+    margin-top: 2px;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--sheet-sub);
+}
+.post-modal-section-description b {
+    color: var(--color-333, #333);
+}
+.post-modal-section .form-input,
+.post-modal-section-form-input {
+    border: 0;
+    border-radius: 11px;
+    background: var(--sheet-ground);
+    color: inherit;
+}
+.post-modal-section-form-input {
+    min-width: 100%;
+    max-width: 100%;
+    min-height: 100px;
+    margin-top: 8px;
+}
+.post-modal-section .form-input:focus,
+.post-modal-section-form-input:focus {
+    outline: 2px solid var(--sheet-accent);
+    outline-offset: -2px;
+    background: var(--sheet-ground);
+    box-shadow: none;
+}
+/* 条件などの行（区切り線の真ん中に来るように、箱の隙間をやめて行の上下を同じだけ空ける） */
+.post-modal-conditions,
+.filters__container.post-modal-conditions {
+    box-sizing: border-box;
+    width: 100%;
+    margin: 8px 0 0; /* スマホの .filters__container（105%・左右にはみ出す）を打ち消す */
+    padding: 0 12px;
+    gap: 0;
+    border: 0;
+    border-radius: 11px;
+    background: var(--sheet-ground);
+    font-size: 15px;
+}
+.post-modal-conditions-filter-form {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    margin: 0;
+    padding: 5px 0;
+}
+.post-modal-conditions-filter-form + .post-modal-conditions-filter-form {
+    border-top: .5px solid var(--sheet-sep);
+}
+.post-modal-conditions-filter-form__label {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 14px;
+    color: inherit;
+}
+.post-modal-conditions-filter-form__select {
+    min-width: 40px;
+    max-width: 60%;
+    padding: 4px 7px;
+    font-size: 14px;
+}
+/* 箱の外に置く、案内・同意・「直近の投稿内容を再利用する」 */
+.post-modal-body .use-last-post-section {
+    margin-bottom: 10px;
+    padding: 10px 14px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--sheet-cell);
+    color: var(--sheet-accent);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform .2s ease;
+}
+.post-modal-body .use-last-post-section:active {
+    transform: scale(.98);
+}
+.post-modal-body .agree-to-terms-content {
+    margin-bottom: 10px;
+    border-radius: 12px;
+}
+.post-modal-body .general-board-warning-block {
+    margin-bottom: 10px;
+    border-radius: 14px;
+}
+.post-modal-body .not-logged-in-block--board {
+    margin-top: 8px;
+    border-radius: 11px;
+}
+/* 注意の行の × （❌ の絵文字の代わり） */
+.sheet-x {
+    display: inline-block;
+    width: 15px;
+    height: 15px;
+    margin-right: 5px;
+    vertical-align: -2px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23e5352b' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='10' cy='10' r='8.2'/%3E%3Cpath d='M7.3 7.3l5.4 5.4M12.7 7.3l-5.4 5.4'/%3E%3C/svg%3E") no-repeat center / contain;
+}
+.dark .sheet-x {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23ff7a70' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='10' cy='10' r='8.2'/%3E%3Cpath d='M7.3 7.3l5.4 5.4M12.7 7.3l-5.4 5.4'/%3E%3C/svg%3E");
+}
+
+/* ---------------------------------------------------------------- 選ぶ欄（js/sheet.js） */
+.sheet-native-hidden {
+    display: none !important;
+}
+/* 少ないもの（通報の理由・贈る量）は行で選ぶ */
+.sheet-rows {
+    display: flex;
+    flex-direction: column;
+    margin-top: 8px;
+    overflow: hidden;
+    border-radius: 11px;
+    background: var(--sheet-ground);
+}
+.sheet-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 15px;
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color .2s ease;
+}
+.sheet-row + .sheet-row::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 14px;
+    height: .5px;
+    background: var(--sheet-sep);
+}
+.sheet-row:active {
+    background: rgba(0, 0, 0, .06);
+}
+.dark .sheet-row:active {
+    background: rgba(255, 255, 255, .06);
+}
+.sheet-row__label {
+    flex: 1;
+    min-width: 0;
+}
+.sheet-row__check {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    color: var(--sheet-accent);
+    opacity: 0;
+    transform: scale(.6);
+    transition: opacity .3s ease, transform .42s var(--sheet-ease);
+}
+.sheet-row__check svg {
+    display: block;
+    width: 18px;
+    height: 18px;
+}
+.sheet-row.is-on {
+    font-weight: 700;
+}
+.sheet-row.is-on .sheet-row__check {
+    opacity: 1;
+    transform: none;
+}
+/* 多いもの（条件のランク・大会）は、押すとフィルターと同じすりガラスの一覧（js/board_filter.js） */
+.sheet-dd {
+    display: inline-flex;
+    align-items: center;
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 62%;
+    height: 34px;
+    margin-left: auto;
+    padding: 0 26px 0 10px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23999' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 9px center / 10px 7px;
+    color: var(--sheet-accent);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform .2s ease, background-color .2s ease;
+}
+.sheet-dd__v {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.sheet-dd:active {
+    transform: scale(.97);
+}
+.sheet-dd[aria-expanded="true"] {
+    background-color: rgba(0, 0, 0, .05);
+}
+.dark .sheet-dd[aria-expanded="true"] {
+    background-color: rgba(255, 255, 255, .07);
+}
+.sheet-dd:disabled {
+    color: var(--sheet-sub);
+    cursor: default;
+}
+/* 単独の選ぶ欄（大会のリンク）は、入力欄と同じ灰色の箱にする */
+.sheet-dd--block {
+    display: flex;
+    width: 100%;
+    max-width: none;
+    height: 40px;
+    margin-top: 8px;
+    padding-left: 12px;
+    border-radius: 11px;
+    background-color: var(--sheet-ground);
+    color: inherit;
+    font-weight: 600;
+}
+/* 贈る量の行の、演出の色の丸（チャットの進呈と同じ色。演出なしは白い丸） */
+.sheet-tier {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    margin-right: -2px;
+    border: 1px solid transparent;
+    border-radius: 50%;
+}
+.sheet-tier--none { background: #fff; border-color: #c7c7cc; }
+.sheet-tier--bronze { background: linear-gradient(135deg, #f3e0c2 0%, #d7a56a 55%, #b07838 100%); border-color: #c49a5a; }
+.sheet-tier--silver { background: linear-gradient(135deg, #f4f6f8 0%, #c5ccd3 55%, #8f9aa6 100%); border-color: #9aa4ae; }
+.sheet-tier--gold { background: linear-gradient(135deg, #fff4c2 0%, #e8c04a 50%, #c4921a 100%); border-color: #d4a017; }
+.sheet-tier--platinum { background: linear-gradient(135deg, #f2fbff 0%, #c9e7f2 45%, #8ec4d8 100%); border-color: #7fb7cc; }
+.sheet-tier--black { background: linear-gradient(135deg, #3a3a3a 0%, #1a1a1a 55%, #000 100%); border-color: #111; }
+/* ダークでは、白い丸は少しだけ落とし、ブラックの丸には明るい縁を付けて見分けられるようにする */
+.dark .sheet-tier--none { background: #e6e6ea; border-color: #e6e6ea; }
+.dark .sheet-tier--bronze { background: linear-gradient(135deg, #8a5a28 0%, #6b3f14 55%, #3d2208 100%); }
+.dark .sheet-tier--silver { background: linear-gradient(135deg, #8d959c 0%, #5c646c 55%, #3a4046 100%); }
+.dark .sheet-tier--gold { background: linear-gradient(135deg, #c9a227 0%, #8c6a12 50%, #5a4308 100%); }
+.dark .sheet-tier--platinum { background: linear-gradient(135deg, #6fa3b6 0%, #3d6d80 50%, #1e3f4c 100%); }
+.dark .sheet-tier--black { border-color: rgba(255, 255, 255, .45); }
+
+/* ---------------------------------------------------------------- 入力欄の下の判定（js/sheet.js） */
+/* 元の .form-field-status は JS が書き込む先として残し、見えるのは .sheet-status（何もないときは畳む） */
+.post-modal-content .form-field-status {
+    display: none;
+}
+.post-modal-section:has(.sheet-status:not(.is-empty)) {
+    padding-bottom: 9px; /* 判定が出ている箱は、下の余白を少し詰める */
+}
+.sheet-status {
+    display: grid;
+    grid-template-rows: 1fr;
+    margin-top: 5px;
+    transition: grid-template-rows .42s var(--sheet-ease), margin .42s var(--sheet-ease), opacity .3s ease;
+}
+.sheet-status.is-empty {
+    grid-template-rows: 0fr;
+    margin-top: 0;
+    opacity: 0;
+}
+.sheet-status__in {
+    display: flex;
+    align-items: flex-start;
+    gap: 3px;
+    min-height: 0;
+    overflow: hidden;
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--sheet-sub);
+}
+.sheet-status__icon {
+    flex: none;
+    display: inline-flex;
+    width: 15px;
+    height: 15px;
+    margin-top: 1.5px;
+}
+.sheet-status__icon svg {
+    width: 15px;
+    height: 15px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.sheet-status[data-state="ok"] .sheet-status__in { color: var(--sheet-ok); }
+.sheet-status[data-state="err"] .sheet-status__in { color: var(--sheet-err); }
+.sheet-status.is-swap .sheet-status__in {
+    animation: sheetStatusIn .42s var(--sheet-ease) both;
+}
+@keyframes sheetStatusIn {
+    from { opacity: 0; transform: translateY(-3px); }
+    to { opacity: 1; transform: none; }
+}
+.sheet-status__spin {
+    animation: sheetSpin .9s linear infinite;
+}
+@keyframes sheetSpin {
+    to { transform: rotate(360deg); }
+}
+#invite-link-fields,
+#link-fields {
+    margin-bottom: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .post-modal-overlay,
+    .post-modal-content,
+    .sheet-status,
+    .sheet-row__check {
+        transition: none !important;
+        animation: none !important;
+    }
+}
