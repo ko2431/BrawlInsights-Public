@@ -437,6 +437,30 @@
                 }, 500); // 500msのデバウンス
             });
             
+            const resetPostForm = () => {
+                clearTimeout(debounceTimer);
+                postState.isValidLink = false;
+                postState.isCommentValid = true;
+                postState.link = '';
+                postState.region = '';
+                postState.hostPlayerTag = '';
+                inviteLinkForm.value = '';
+                linkStatus.textContent = '';
+                linkStatus.className = 'form-field-status';
+                commentForm.value = '';
+                commentStatus.textContent = '';
+                commentStatus.className = 'form-field-status';
+                ['required-ranked-highest-rank', 'required-ranked-current-rank', 'required-solo-pl-rank', 'required-highest-trophies'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.value = '';
+                });
+                const appType = document.getElementById('conditions-application-type');
+                if (appType) appType.value = 'and';
+                const modalBody = modalOverlay.querySelector('.post-modal-body');
+                if (modalBody) modalBody.scrollTop = 0;
+                updatePostButtonState();
+            };
+
             // --- 2. 投稿作成処理 ---
             postBtn.addEventListener('click', async () => {
                 const payload = {
@@ -467,6 +491,7 @@
                         if (!{{ 'true' if current_user else 'false' }} && (termsCheckbox && termsCheckbox.checked)) {
                             localStorage.setItem(TERMS_AGREEMENT_KEY, 'true');
                         }
+                        resetPostForm();
                         window.BISheet?.clearDraft(modalOverlay); // 入力中の内容の下書き（sheet.js）を消す
                         closeModal();
                         const fab = document.getElementById('fab');

@@ -295,7 +295,7 @@
     }
     function saveDraft(ov) {
         const key = ov.dataset.sheetDraft;
-        if (!key || ov._sheetRestoring) return;
+        if (!key || ov._sheetRestoring || ov._sheetDraftCleared) return;
         try {
             const data = collectDraft(ov);
             if (data) sessionStorage.setItem(DRAFT_PREFIX + key, JSON.stringify(data));
@@ -306,6 +306,7 @@
         const el = typeof ov === 'string' ? document.getElementById(ov) : ov;
         if (!el || !el.dataset.sheetDraft) return;
         clearTimeout(el._sheetDraftTimer);
+        el._sheetDraftCleared = true;
         try { sessionStorage.removeItem(DRAFT_PREFIX + el.dataset.sheetDraft); } catch (e) { /* 何もしない */ }
     }
     function restoreDraft(ov) {
@@ -362,13 +363,17 @@
         const body = ov.querySelector('.post-modal-body');
         if (!body) return;
         const later = () => {
+            ov._sheetDraftCleared = false;
             clearTimeout(ov._sheetDraftTimer);
             ov._sheetDraftTimer = setTimeout(() => saveDraft(ov), 400);
         };
         ['input', 'change', 'click'].forEach((type) => body.addEventListener(type, later));
         // 閉じたとき・ページを離れるときにも残す（「直近の投稿内容を再利用する」は値をまとめて書き換えるため）
         window.addEventListener('pagehide', () => { if (ov._sheetOpened) saveDraft(ov); });
-        ov._sheetOnOpen = () => { if (!ov._sheetOpened) { ov._sheetOpened = true; restoreDraft(ov); } };
+        ov._sheetOnOpen = () => {
+            ov._sheetDraftCleared = false;
+            if (!ov._sheetOpened) { ov._sheetOpened = true; restoreDraft(ov); }
+        };
         ov._sheetOnClose = () => saveDraft(ov);
     }
 

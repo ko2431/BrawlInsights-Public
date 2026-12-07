@@ -579,8 +579,8 @@
             }
 
             // 0. ホストプレイヤータグのリアルタイム検証 (未ログイン時のみ)
+            let hostTagDebounceTimer;
             if (hostPlayerTagForm) {
-                let hostTagDebounceTimer;
                 hostPlayerTagForm.addEventListener('input', () => {
                     clearTimeout(hostTagDebounceTimer);
                     
@@ -717,9 +717,53 @@
                 });
             });
             
+            const resetPostForm = () => {
+                clearTimeout(hostTagDebounceTimer);
+                clearTimeout(debounceTimer);
+                postState.isHostValid = {{ 'true' if current_user and main_account else 'false' }};
+                postState.isValidLink = false;
+                postState.isCommentValid = true;
+                postState.isCategoryValid = false;
+                postState.isLaterRecruitment = false;
+                postState.link = '';
+                postState.region = '';
+                postState.hostPlayerTag = '{{ main_account.tag if current_user and main_account else "" }}';
+                postState.category = '';
+                postState.mode = null;
+                if (hostPlayerTagForm) {
+                    hostPlayerTagForm.value = '';
+                }
+                if (hostPlayerTagStatus) {
+                    hostPlayerTagStatus.textContent = '';
+                    hostPlayerTagStatus.className = 'form-field-status';
+                }
+                inviteLinkForm.value = '';
+                linkStatus.textContent = '';
+                linkStatus.className = 'form-field-status';
+                commentForm.value = '';
+                commentStatus.textContent = '';
+                commentStatus.className = 'form-field-status';
+                if (isLoggedIn && laterRecruitmentCheckbox) {
+                    setLaterRecruitment(false);
+                }
+                categoryButtons.forEach(btn => btn.classList.remove('selected'));
+                modeButtons.forEach(btn => btn.classList.remove('selected'));
+                modeSelectionContainer.style.display = 'none';
+                ['required-ranked-highest-rank', 'required-ranked-current-rank', 'required-solo-pl-rank', 'required-highest-trophies'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.value = '';
+                });
+                const appType = document.getElementById('conditions-application-type');
+                if (appType) appType.value = 'and';
+                const modalBody = modalOverlay.querySelector('.post-modal-body');
+                if (modalBody) modalBody.scrollTop = 0;
+                updatePostButtonState();
+            };
+
             // --- 2. 投稿作成処理 ---
             postBtn.addEventListener('click', async () => {
                 const isLater = postState.isLaterRecruitment;
+                const postedCategory = postState.category;
                 const payload = {
                     type: 'team',
                     link: isLater ? null : postState.link,
@@ -728,7 +772,7 @@
                     comment: commentForm.value.trim() || null,
                     chat_permission_level: isLater ? 20 : ({% if current_user %}30{% else %}0{% endif %}),
                     is_later_recruitment: isLater,
-                    category: postState.category,
+                    category: postedCategory,
                     mode: postState.mode,
                     required_ranked_highest_rank: document.getElementById('required-ranked-highest-rank')?.value || null,
                     required_ranked_current_rank: document.getElementById('required-ranked-current-rank')?.value || null,
@@ -750,6 +794,7 @@
                         if (!{{ 'true' if current_user else 'false' }} && (termsCheckbox && termsCheckbox.checked)) {
                             localStorage.setItem(TERMS_AGREEMENT_KEY, 'true');
                         }
+                        resetPostForm();
                         window.BISheet?.clearDraft(modalOverlay); // 入力中の内容の下書き（sheet.js）を消す
                         closeModal();
                         const fab = document.getElementById('fab');
@@ -759,7 +804,7 @@
                         }
                         // メッセージをプッシュ通知で受け取れることを1回だけ案内する（一覧を出し直した後。ページごと読み直したときは次のページで。push.js。ログインしている人だけ）
                         window.BIPush?.suggestLater('board');
-                        await navigateTeamBoardAfterPost(postState.category);
+                        await navigateTeamBoardAfterPost(postedCategory);
                         window.BIPush?.showPending(300);
                     } else {
                         const errorData = await response.json();

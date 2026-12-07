@@ -633,6 +633,36 @@
             alert('{% if lang == "ja" %}現在投稿機能が制限されています。一時的なシステムの障害時、または利用規約に違反する投稿が確認された場合、投稿機能が制限されることがあります。{% else %}Posting is currently restricted. Posting may be restricted due to system maintenance or violations of the terms of use.{% endif %}');
         });
 
+        const resetPostForm = () => {
+            clearTimeout(linkDebounce);
+            postState.selectedCategory = null;
+            postState.isValidLink = false;
+            postState.isCommentValid = true;
+            postState.comment = '';
+            postState.link = '';
+            document.querySelectorAll('.general-board-category-item').forEach(i => i.classList.remove('selected'));
+            commentForm.value = '';
+            commentStatus.textContent = '';
+            commentStatus.className = 'form-field-status';
+            linkForm.value = '';
+            linkStatus.textContent = '';
+            linkStatus.className = 'form-field-status';
+            linkDescription.textContent = '';
+            linkSection.style.display = 'none';
+            conditionsSection.style.display = 'none';
+            tournamentLinkSection.style.display = 'none';
+            if (tournamentLinkSelect && !tournamentLinkSelect.disabled) tournamentLinkSelect.value = '';
+            ['required-ranked-highest-rank', 'required-ranked-current-rank', 'required-solo-pl-rank', 'required-highest-trophies'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = '';
+            });
+            const appType = document.getElementById('conditions-application-type');
+            if (appType) appType.value = 'and';
+            const modalBody = modalOverlay.querySelector('.post-modal-body');
+            if (modalBody) modalBody.scrollTop = 0;
+            updatePostButtonState();
+        };
+
         postBtn.addEventListener('click', async () => {
             const postedCategory = postState.selectedCategory;
             const allowsConditions = LINK_CATEGORIES.includes(postedCategory);
@@ -672,6 +702,7 @@
                     body: JSON.stringify(payload)
                 });
                 if (res.ok) {
+                    resetPostForm();
                     window.BISheet?.clearDraft(modalOverlay); // 入力中の内容の下書き（sheet.js）を消す
                     closeModal();
                     const fab = document.getElementById('fab');
