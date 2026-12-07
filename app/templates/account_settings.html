@@ -164,7 +164,7 @@
         {# [この部分は公開用リポジトリでは非公開にされています] #}
 
         {#^ --- アカウント情報編集セクション --- #}
-        <section class="account-section" x-data="{ open: sessionStorage.getItem('bi_account_info_open') === 'true' }" id="account" x-init="$watch('open', val => sessionStorage.setItem('bi_account_info_open', val))">
+        <section class="account-section" x-data="{ open: sessionStorage.getItem('bi_account_info_open') !== 'false' }" id="account" x-init="$watch('open', val => sessionStorage.setItem('bi_account_info_open', val))">
             <h2 class="section-title" @click="open = !open" style="cursor: pointer;">
                 <span>{% if lang == "ja" %}アカウント情報{% else %}Account Information{% endif %}</span>
                 <span class="section-toggle-icon" x-text="open ? '△' : '▽'"></span>
