@@ -14,7 +14,7 @@
     const debounce = F.debounce;
     const isOk = (st) => !!st && st.s === 'ok';
     // 判定（パスワード・ユーザー名・プレイヤータグ・アイコン認証）は form_kit.js（アカウントタブと同じ）
-    const { vPass, vConf, username: usernameChecker, tag: tagChecker, tagVerify } = F.checks;
+    const { vPass, vConf, vQuestion, username: usernameChecker, tag: tagChecker, tagVerify } = F.checks;
 
     // 送信中（ボタンを「処理中」に。戻るで戻ってきたら元に戻す）
     function sending(btn) {
@@ -85,23 +85,16 @@
         function checkQuestions() {
             let all = true;
             q.forEach((x, i) => {
-                const other = q[1 - i];
-                const id = x.sel.value;
-                [...x.sel.options].forEach((o) => { o.disabled = !!o.value && o.value === other.sel.value; });
-                x.sel.parentElement.classList.toggle('is-empty', !id);
-                const a = x.ans.value.trim();
-                let st;
-                if (!id && !a) st = { s: 'idle', t: T('質問を選んで、答えを入力してください', 'Choose a question and enter your answer') };
-                else if (id && id === other.sel.value) st = { s: 'err', t: T('もう1つの質問と同じです', 'Same as the other question') };
-                else if (!id) st = { s: 'idle', t: T('質問を選んでください', 'Choose a question') };
-                else if (!a) st = { s: 'idle', t: T('答えを入力してください', 'Enter your answer') };
-                else st = { s: 'ok', t: 'OK' };
+                const other = q[1 - i].sel;
+                [...x.sel.options].forEach((o) => { o.disabled = !!o.value && o.value === other.value; });
+                x.sel.parentElement.classList.toggle('is-empty', !x.sel.value);
+                const st = vQuestion(x.sel, x.ans, other);
                 F.status(x.st, st);
                 if (!isOk(st)) all = false;
             });
             qOk = all;
         }
-        const ok1 = () => nameCheck.ok() && passOk();
+        const ok1 = () => { const p = passOk(); return nameCheck.ok() && p; };
         function update() {
             const s1 = ok1();
             root.querySelector('[data-next="2"]').disabled = !s1;
@@ -295,11 +288,13 @@
             const answers = {};
             answers[a1.dataset.qid] = a1.value;
             answers[a2.dataset.qid] = a2.value;
-            const { data, status } = await F.postJson(root.dataset.answersUrl, { answers });
+            const { ok, data, status } = await F.postJson(root.dataset.answersUrl, { answers });
             if (my !== seq) return;
-            qOk = !!data.verified;
+            qOk = ok && !!data.verified;
             if (status === 400) {
                 F.status(ast, { s: 'err', t: data.message || T('もう一度最初からお試しください', 'Please start over') });
+            } else if (!ok) {
+                F.status(ast, { s: 'err', t: T('確認できませんでした。もう一度お試しください', "Couldn't check. Please try again") });
             } else {
                 F.status(ast, qOk ? { s: 'ok', t: T('正解', 'Correct') } : { s: 'err', t: T('答えが正しくありません', 'The answers are not correct') });
             }

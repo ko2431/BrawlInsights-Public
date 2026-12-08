@@ -1,5 +1,5 @@
 // /app/static/js/login_need.js
-// 「ログインが必要です」のシート（B-123 段階③。検討メモ docs/plans/account_ui_plan_2026-12-08.md）。全ページで読み込む（base.html）。
+// 「ログインが必要です」のシート（B-123 段階③。検討メモ docs/plans/account_ui_plan_2026-12-08.md）。未ログインのページで読み込む（base.html）。
 // 今までの alert()「この機能を利用するにはログインが必要です。アカウントタブより〜」の代わり。見た目は css/components/login_cta.css。
 //
 // BINeedLogin.open(key | { icon, title, desc })  シートを出す。key は下の NEED の名前
@@ -47,8 +47,8 @@
         person: '<circle cx="12" cy="8.3" r="3.8"/><path d="M4.8 19.8c1.2-3.5 4-5.3 7.2-5.3s6 1.8 7.2 5.3"/>',
     };
     const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    // 中央にそろえて何行かになる見出し: 句読点・助詞の後ろで折り返す（CSS の keep-all と組み合わせる。日本語だけ）
-    const wb = (t) => (ja ? esc(t).replace(/、/g, '、<wbr>').replace(/(を|に|の|が|は)(?=[^、<]{4,})/g, '$1<wbr>') : esc(t));
+    // 中央にそろえて何行かになる見出し: 句読点・助詞の後ろで折り返す（CSS の keep-all と組み合わせる。日本語だけ。「この」の後ろと「のみ」の途中は避ける）
+    const wb = (t) => (ja ? esc(t).replace(/、/g, '、<wbr>').replace(/(この)|(を|に|の(?!み)|が|は)(?=[^、<]{4,})/g, (m, kono) => (kono ? kono : `${m}<wbr>`)) : esc(t));
 
     let ov = null;
     function build() {

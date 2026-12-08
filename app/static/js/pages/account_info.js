@@ -356,6 +356,8 @@
                 working(btn, true);
                 const { ok, data } = await F.postJson(U.urlDelete, { current_password: pass.value });
                 if (ok && data.success) {
+                    // この端末のプッシュ通知の購読状態を消してから（共有端末で前の購読が残らないように）
+                    try { if (window.BIPush) await window.BIPush.beforeLogout(); } catch (e) { /* 遷移は続ける */ }
                     // セッションは消えている。アカウントタブへ（そこで「アカウントが削除されました」の通知）
                     location.href = `/${lang}/account`;
                     return;
