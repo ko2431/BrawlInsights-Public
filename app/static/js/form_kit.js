@@ -110,14 +110,40 @@
     });
 
     // ---------------------------------------------------------------- プレイヤータグの欄
+    // 全角の英数字・＃（日本語キーボードの変換で入るもの）は NFKC で半角にしてから整える
     const normalizeTag = (v) => {
-        const t = String(v || '').toUpperCase().replace(/[^#0-9A-Z]/g, '').replace(/#/g, '');
+        const t = String(v || '').normalize('NFKC').toUpperCase().replace(/[^#0-9A-Z]/g, '').replace(/#/g, '');
         return t ? '#' + t : '';
     };
+    // IME で変換中に値を書き換えると、変換中の文字と二重になって文字が増える。
+    // 変換中は触らず、確定（compositionend）の時点で整えて input を送り直す。
+    const composing = new WeakSet();
+    const isComposing = (input, e) => composing.has(input) || !!(e && e.isComposing);
     function tagInput(input) {
-        input.addEventListener('input', () => {
+        if (input.dataset.biTagInput) return;
+        input.dataset.biTagInput = '1';
+        input.addEventListener('compositionstart', () => composing.add(input));
+        input.addEventListener('compositionend', () => {
+            composing.delete(input);
+            // Safari は compositionend の後に input が来るため、1拍待ってから整える
+            setTimeout(() => {
+                if (composing.has(input)) return;
+                const v = normalizeTag(input.value);
+                if (v !== input.value) input.value = v;
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+            }, 0);
+        });
+        input.addEventListener('input', (e) => {
+            if (isComposing(input, e)) return;
             const v = normalizeTag(input.value);
-            if (v !== input.value) input.value = v;
+            if (v === input.value) return;
+            // カーソルの位置は、その手前までを整えた長さで保つ
+            let pos = null;
+            try { pos = input.selectionStart; } catch (err) { /* 対応しない type */ }
+            const head = pos == null ? v : normalizeTag(input.value.slice(0, pos));
+            const before = head ? head.length : (v && pos > 0 ? 1 : 0);
+            input.value = v;
+            try { input.setSelectionRange(before, before); } catch (err) { /* 対応しない type */ }
         });
     }
 
@@ -287,7 +313,7 @@
             set(data.is_valid ? { s: 'ok', t: data.text || T('使用できます', 'Available') } : { s: 'err', t: data.text || T('このユーザー名は使用できません', "This username can't be used") });
         }, 550);
         function check() {
-            const v = input.value.trim();
+            const v = normalizeTag(input.value);
             const my = ++seq;
             if (opt.current != null && v === opt.current) return set({ s: 'none' });
             if (!v) return set({ s: 'idle', t: T('2〜32文字。日本語や絵文字も使用できます。', '2–32 characters. Emoji are allowed too.') });
@@ -320,7 +346,7 @@
             const { data } = await postJson(`/${lang}/validate/player-tag`, { player_tag: value });
             if (my !== seq) return;
             if (data.is_valid) {
-                if (input.value !== data.formatted_tag) input.value = data.formatted_tag;
+                if (input.value !== data.formatted_tag && !isComposing(input)) input.value = data.formatted_tag;
                 const msg = known(data.formatted_tag);
                 if (msg) { player = null; set({ s: 'idle', t: msg }); return; }
                 player = { name: data.player_name, tag: data.formatted_tag, icon: data.icon_url };
@@ -331,7 +357,7 @@
             }
         }, 650);
         function check() {
-            const v = input.value.trim();
+            const v = normalizeTag(input.value);
             const my = ++seq;
             player = null;
             if (v.length < 4) return set({ s: 'idle', i: 'tag', t: T('プレイヤータグを入力してください', 'Enter a player tag') });
@@ -340,6 +366,7 @@
             set({ s: 'wait' });
             remote(v, my);
         }
+        // 変換中も判定は進める（値は書き換えない。確定後に tagInput が input を送り直す）
         input.addEventListener('input', check);
         return { check, ok: () => isOk(st), player: () => player, fail: (t) => set({ s: 'err', t }) };
     }
