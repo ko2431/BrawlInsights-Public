@@ -1,0 +1,129 @@
+/* /app/static/css/pages/admin_stats.css
+   管理者向けの統計データ（templates/admin/stats.html・js/pages/admin_stats.js）。
+   カード・セグメント・吹き出しは、バトル履歴ページのグラフ（css/pages/battles.css の .bx-*）と同じ見た目にそろえる。 */
+
+.as, .as-tip {
+    --as-accent: #5b7fd6; --as-accent-soft: rgba(91, 127, 214, .14);
+    --as-up: #1fa863; --as-down: #e5534b; --as-track: rgba(0, 0, 0, .065); --as-mut: var(--color-777);
+    --as-card: var(--bg-fdfdfd); --as-line: var(--color-ddd); --as-band: rgba(0, 0, 0, .045);
+}
+.dark .as, .dark .as-tip {
+    --as-accent: #7797e6; --as-accent-soft: rgba(119, 151, 230, .2);
+    --as-up: #2dbb74; --as-down: #ec6a62; --as-track: rgba(255, 255, 255, .085);
+    --as-card: #1c1c1c; --as-band: rgba(255, 255, 255, .05);
+}
+.as-page { max-width: 1180px; }
+.as [hidden] { display: none !important; }
+.as small { font-size: .72em; font-weight: 600; margin-left: 1px; }
+
+/* --- タブ（数が多いので横にスクロール） --- */
+.as-tabs { overflow-x: auto; scrollbar-width: none; }
+.as-tabs::-webkit-scrollbar { display: none; }
+.as-tabs .gtab { flex: 0 0 auto; padding: 7px 12px; cursor: pointer; border: 0; background: none; font-family: inherit; }
+
+/* --- 期間・粒度の操作 --- */
+.as-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 12px; }
+.as-bar__range { margin-left: auto; font-size: 12px; color: var(--as-mut); }
+.as-seg { display: inline-flex; flex-wrap: wrap; max-width: 100%; padding: 2px; border-radius: 9px; background: var(--as-track); }
+.as-seg button { padding: 3px 10px; border: 0; border-radius: 7px; background: transparent; color: var(--color-555); font: inherit; font-size: 12.5px; line-height: 1.45; white-space: nowrap; cursor: pointer; transition: background-color .15s ease, color .15s ease, box-shadow .15s ease; }
+.as-seg button:hover { color: var(--color-111); }
+.as-seg button.is-on { background: var(--bg-main); color: var(--color-111); font-weight: 700; box-shadow: 0 1px 2px rgba(0, 0, 0, .16); }
+.as-seg--s button { padding: 2px 8px; font-size: 11.5px; }
+.as-check { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; color: var(--color-444); cursor: pointer; }
+.as-check input { margin: 0; accent-color: var(--as-accent); }
+
+/* --- カードの並び --- */
+.as-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
+@media (min-width: 840px) { .as-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .as-span2 { grid-column: 1 / -1; } }
+.as-card { min-width: 0; padding: 11px 13px 12px; border: 1px solid var(--as-line); border-radius: 16px; background: var(--as-card); }
+.as-card__head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 6px; }
+.as-card__title { margin: 0; font-size: 15.5px; font-weight: 700; line-height: 1.3; color: var(--color-111); }
+.as-card__cap { font-size: 11.5px; line-height: 1.35; color: var(--as-mut); }
+.as-card__tools { margin-left: auto; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.as-card__note { margin: 6px 0 0; font-size: 11.5px; line-height: 1.5; color: var(--as-mut); }
+.as-card__now { display: flex; align-items: baseline; gap: 8px; margin: 0 0 4px; }
+.as-card__now b { font-size: 22px; font-weight: 800; letter-spacing: -.01em; color: var(--color-111); font-variant-numeric: tabular-nums; }
+.as-help { display: inline-grid; place-items: center; width: 17px; height: 17px; border: 0; border-radius: 50%; background: var(--as-track); color: var(--color-666); font-size: 11px; font-weight: 700; line-height: 1; cursor: help; }
+.as-copy { padding: 3px 8px; border: 1px solid var(--as-line); border-radius: 8px; background: transparent; color: var(--color-555); font: inherit; font-size: 11.5px; line-height: 1.4; cursor: pointer; transition: background-color .15s ease, color .15s ease; }
+.as-copy:hover { background: var(--as-track); color: var(--color-111); }
+.as-copy.is-done { color: var(--as-up); border-color: currentColor; }
+.as-chart { position: relative; height: 210px; }
+.as-chart--s { height: 150px; }
+.as-chart--l { height: 260px; }
+.as-empty { margin: 18px 0; text-align: center; font-size: 13px; color: var(--as-mut); }
+.as-loading { margin: 40px 0; text-align: center; color: var(--as-mut); font-size: 13px; }
+.as-section { margin: 18px 0 8px; font-size: 13px; font-weight: 700; color: var(--color-555); }
+
+/* --- 差（前の期間と比べて） --- */
+.as-delta { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.as-delta.is-up { color: var(--as-up); }
+.as-delta.is-down { color: var(--as-down); }
+.as-delta.is-flat { color: var(--as-mut); font-weight: 600; }
+
+/* --- 概要のタイル --- */
+.as-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+@media (min-width: 640px) { .as-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 980px) { .as-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.as-tile { position: relative; display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 9px 11px 6px; border: 1px solid var(--as-line); border-radius: 14px; background: var(--as-card); text-align: left; font: inherit; color: inherit; cursor: pointer; transition: border-color .15s ease, transform .15s ease; }
+.as-tile:hover { border-color: var(--color-bbb); }
+.as-tile:active { transform: scale(.985); }
+.as-tile__label { font-size: 11.5px; color: var(--as-mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.as-tile__value { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 20px; font-weight: 800; letter-spacing: -.01em; color: var(--color-111); font-variant-numeric: tabular-nums; line-height: 1.2; }
+.as-tile__value small { margin-left: 2px; font-size: .62em; font-weight: 700; color: var(--color-555); }
+.as-tile__foot { display: flex; align-items: center; gap: 6px; min-height: 16px; }
+.as-tile__spark { height: 30px; margin: 2px -3px 0; }
+.as-tile__spark canvas { width: 100% !important; height: 30px !important; }
+
+/* --- 大きく動いたもの --- */
+.as-movers { margin: 0; padding: 0; list-style: none; }
+.as-movers li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: baseline; padding: 6px 2px; border-top: 1px solid var(--as-line); font-size: 13px; }
+.as-movers li:first-child { border-top: 0; }
+.as-movers__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-222); }
+.as-movers__vals { font-size: 11.5px; color: var(--as-mut); font-variant-numeric: tabular-nums; }
+
+/* --- 注釈 --- */
+.as-notes { margin: 0; padding: 0; list-style: none; max-height: 340px; overflow-y: auto; }
+.as-notes li { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 8px; padding: 6px 2px; border-top: 1px solid var(--as-line); font-size: 12.5px; line-height: 1.45; }
+.as-notes li:first-child { border-top: 0; }
+.as-notes time { color: var(--as-mut); font-variant-numeric: tabular-nums; }
+.as-kind { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 6px; font-size: 10.5px; font-weight: 700; line-height: 1.6; color: #fff; vertical-align: 1px; }
+.as-kinds { display: flex; flex-wrap: wrap; gap: 5px; }
+.as-kinds button { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px 2px 7px; border: 1px solid var(--as-line); border-radius: 999px; background: transparent; color: var(--color-555); font: inherit; font-size: 11.5px; cursor: pointer; transition: opacity .15s ease, background-color .15s ease; }
+.as-kinds button i { width: 8px; height: 8px; border-radius: 50%; }
+.as-kinds button:not(.is-on) { opacity: .45; }
+
+/* --- 概要のタイルを並べるカード（枠なし） --- */
+.as-card--bare { padding: 0; border: 0; background: transparent; }
+.as-card__now--pair { flex-wrap: wrap; gap: 4px 8px; }
+.as-card__now--pair b { font-size: 18px; margin-right: 6px; }
+
+/* --- 注釈の追加・編集 --- */
+.as-btn { padding: 4px 14px; border: 0; border-radius: 8px; background: var(--as-accent); color: #fff; font: inherit; font-size: 12.5px; font-weight: 700; line-height: 1.5; cursor: pointer; transition: filter .15s ease, transform .15s ease; }
+.as-btn:hover { filter: brightness(1.06); }
+.as-btn:active { transform: scale(.97); }
+.as-form { display: grid; gap: 8px; margin: 0 0 10px; padding: 10px; border-radius: 12px; background: var(--as-track); }
+.as-form label { display: grid; gap: 3px; font-size: 11.5px; color: var(--color-555); }
+.as-form__row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.as-form input, .as-form select, .as-form textarea { width: 100%; min-width: 0; box-sizing: border-box; padding: 6px 8px; border: 1px solid var(--as-line); border-radius: 8px; background: var(--bg-main); color: var(--color-111); font: inherit; font-size: 13px; }
+.as-form textarea { resize: vertical; line-height: 1.5; }
+.as-form__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.as-form__msg { margin-right: auto; font-size: 12px; color: var(--as-down); }
+.as-form__danger { color: var(--as-down); border-color: currentColor; }
+.as-note-edit { margin-left: 6px; padding: 0 6px; border: 0; border-radius: 6px; background: var(--as-track); color: var(--color-555); font: inherit; font-size: 11px; line-height: 1.7; cursor: pointer; }
+.as-note-edit:hover { color: var(--color-111); }
+.as-movers li[data-tab] { cursor: pointer; }
+.as-movers li[data-tab]:hover .as-movers__name { color: var(--as-accent); }
+
+/* --- 分布（最新の日の棒） --- */
+.as-bars { margin: 2px 0 0; padding: 0; list-style: none; }
+.as-bars li { display: grid; grid-template-columns: minmax(64px, 168px) minmax(0, 1fr) 64px; gap: 8px; align-items: center; padding: 2px 0; font-size: 12px; }
+.as-bars span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-444); text-align: right; }
+.as-bars b { text-align: right; }
+.as-bars i { display: block; height: 12px; border-radius: 4px; background: var(--as-accent); min-width: 2px; transition: width .35s ease; }
+.as-bars b { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--color-222); }
+
+/* --- 吹き出し（ページに1つ） --- */
+.as-tip { position: fixed; z-index: 90; max-width: 300px; padding: 7px 10px; border-radius: 9px; background: rgba(28, 28, 28, .95); color: #fff; font-size: 12px; line-height: 1.55; white-space: pre-line; pointer-events: none; opacity: 0; transform: translateY(3px); transition: opacity .1s ease, transform .1s ease; }
+.as-tip.is-on { opacity: 1; transform: none; }
+
+@media (prefers-reduced-motion: reduce) { .as-tile, .as-bars i, .as-copy, .as-btn { transition: none; } }

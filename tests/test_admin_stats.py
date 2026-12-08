@@ -652,3 +652,113 @@ async def test_activity_rows_wait_for_recorded_days(test_db_pool):
         assert rows[(day7, "users.wau")] == 7 and (day7, "users.mau") not in rows
         assert rows[(day7, "users.activity_days_recorded")] == 7
         await _clear_stats_tables(conn)
+
+
+# ---------- 段階3a: 定義の一覧と時系列（14.2・14.3） ----------
+def test_registry_categories_and_permissions():
+    from app.core import admin_permissions as ap
+    from app.services import stats_registry
+
+    assert all(m.category in stats_registry.CATEGORIES for m in stats_registry.METRICS.values())
+    assert all(m.kind in ("flow", "snapshot", "gauge", "stat", "distinct", "cumulative", "ratio") for m in stats_registry.METRICS.values())
+    admin = SimpleNamespace(is_admin=True)
+    sub = SimpleNamespace(is_admin=False, is_sub_admin=True, admin_permissions=["page.stats.usage"])
+    assert stats_registry.visible_categories(admin) == frozenset(stats_registry.CATEGORIES)
+    assert stats_registry.visible_categories(sub) == frozenset({"usage"})  # 親（page.stats.view）は自動で付く
+    tabs = {t["key"] for t in stats_registry.catalog(frozenset({"usage"}))["tabs"]}
+    assert tabs == {"overview", "users", "access", "features"}
+    assert ap.resolve_admin_route_permission("GET", "/ja/admin/api/stats/series") == ap.PERM_STATS_VIEW
+    assert ap.resolve_admin_route_permission("POST", "/ja/admin/api/stats/annotations") == ap.PERM_STATS_ANNOTATE
+
+
+def test_latency_percentile_interpolates_within_bucket():
+    from app.services import stats_query
+
+    assert stats_query._percentile({"50": 50, "100": 50}, 0.5) == 50
+    assert stats_query._percentile({"50": 50, "100": 50}, 0.75) == 75
+    assert stats_query._percentile({}, 0.5) is None
+
+
+QDAY = datetime.date(2099, 4, 6)  # 月曜日
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_series_groups_filters_and_weeks(test_db_pool):
+    from app.services import stats_query
+
+    d = lambda i: QDAY + datetime.timedelta(days=i)  # noqa: E731
+    async with test_db_pool.acquire() as conn:
+        await _clear_stats_tables(conn)
+        for i in range(8):
+            await stats_collector.set_daily(conn, d(i), [
+                ("req.count", "auth=out;bot=0;lang=ja;platform=ios;route=home", 10),
+                ("req.count", "auth=out;bot=0;lang=ja;platform=web;route=home", 5),
+                ("req.count", "auth=out;bot=1;lang=ja;platform=web;route=(none)", 100),
+                ("users.total", {}, 1000 + i),
+                ("req.server", "bucket=50;server=Parent", 80), ("req.server", "bucket=100;server=Parent", 20),
+                ("db.xact_commit_total", {}, 100 * i if i != 5 else 3),  # 5日目にリセット
+            ])
+        # 内訳と絞り込み（ボットを除いたプラットフォーム別）
+        r = await stats_query.series(conn, "req.count", d(0), d(1), by="platform", where=(("bot", "0"),))
+        assert {s["key"]: s["points"][0][1] for s in r["series"]} == {"ios": 10, "web": 5}
+        assert r["first"] == d(0).isoformat()
+        # 合計（内訳の行を足す）と、上位1つ＋その他
+        r = await stats_query.series(conn, "req.count", d(0), d(0), by="platform", top=1)
+        assert [(s["key"], s["points"][0][1]) for s in r["series"]] == [("web", 105), ("(other)", 10)]
+        # 週: 件数は合計、スナップショットは最後の日
+        r = await stats_query.series(conn, "req.count", d(0), d(7), grain="week")
+        assert [p[1] for p in r["series"][0]["points"]] == [115 * 7, 115]
+        r = await stats_query.series(conn, "users.total", d(0), d(7), grain="week")
+        assert [p[1] for p in r["series"][0]["points"]] == [1006, 1007]
+        # 応答時間の分位（幅の数から）
+        r = await stats_query.series(conn, "calc.latency", d(0), d(0))
+        assert {s["key"]: s["points"][0][1] for s in r["series"]} == {"p50": 31.25, "p95": 87.5}
+        # 累計は前の日との差（リセットの日は出さない）
+        r = await stats_query.series(conn, "db.xact_commit_total", d(0), d(7))
+        assert [p[1] for p in r["series"][0]["points"]] == [None, 100, 100, 100, 100, None, 597, 100]
+        with pytest.raises(stats_query.QueryError):
+            await stats_query.series(conn, "req.count", d(0), d(1), by="unknown")
+        await _clear_stats_tables(conn)
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_series_ratio_and_zero_fill(test_db_pool):
+    from app.services import stats_query
+
+    async with test_db_pool.acquire() as conn:
+        await _clear_stats_tables(conn)
+        await stats_collector.set_daily(conn, QDAY, [
+            ("board.posts", {}, 10), ("board.posts", "deleted=0;type=team", 10), ("board.replied_24h", {}, 2),
+            ("board.replied_24h", "type=team", 2), ("req.count", "auth=in;bot=0;lang=ja;platform=web;route=home", 3),
+        ])
+        await stats_collector.set_daily(conn, QDAY + datetime.timedelta(days=2), [("req.count", "auth=in;bot=0;lang=ja;platform=web;route=home", 4)])
+        r = await stats_query.series(conn, "calc.reply_rate", QDAY, QDAY, by="type")
+        assert r["series"][0]["key"] == "team" and r["series"][0]["points"][0][1] == 20
+        # 毎時のカウンターは起きなかった日に行が無いので、記録の始まりから値のある最後の日までは 0 で埋める
+        r = await stats_query.series(conn, "req.count", QDAY - datetime.timedelta(days=1), QDAY + datetime.timedelta(days=3))
+        assert [(p[1], p[2]) for p in r["series"][0]["points"]] == [(None, None), (3, "live"), (0, "fill"), (4, "live"), (None, None)]
+        await _clear_stats_tables(conn)
+
+
+# ---------- 段階3c: 注釈の追加・編集・削除（手で足したものだけ） ----------
+@pytest.mark.asyncio(loop_scope="session")
+async def test_manual_annotations_can_be_saved_and_deleted(test_db_pool):
+    from app.services import stats_query
+
+    async with test_db_pool.acquire() as conn:
+        await _clear_stats_tables(conn)
+        saved = await stats_query.save_annotation(conn, {"kind": "game_update", "title": "新キャラ", "start": "2099-05-01T12:00"}, None)
+        notes = await stats_query.annotations(conn, datetime.date(2099, 5, 1), datetime.date(2099, 5, 1))
+        assert [(n["title"], n["source"], n["start"]) for n in notes] == [("新キャラ", "manual", "2099-05-01T12:00")]
+        await stats_query.save_annotation(conn, {"id": saved["id"], "kind": "outage", "title": "障害", "start": "2099-05-01 13:00", "end": "2099-05-01 14:00"}, None)
+        assert (await stats_query.annotations(conn, datetime.date(2099, 5, 1), datetime.date(2099, 5, 1)))[0]["kind"] == "outage"
+        with pytest.raises(stats_query.QueryError):
+            await stats_query.save_annotation(conn, {"kind": "outage", "title": "x", "start": "2099-05-02 10:00", "end": "2099-05-01 10:00"}, None)
+        # 自動で記録した注釈は編集・削除できない
+        await stats_jobs.add_annotation(conn, start_at=datetime.datetime(2099, 5, 3, tzinfo=datetime.timezone.utc), kind="release", title="Ver", ref="release:test")
+        auto_id = await conn.fetchval("SELECT id FROM stats_annotations WHERE ref = 'release:test'")
+        with pytest.raises(stats_query.QueryError):
+            await stats_query.delete_annotation(conn, auto_id)
+        await stats_query.delete_annotation(conn, saved["id"])
+        assert await conn.fetchval("SELECT count(*) FROM stats_annotations WHERE source = 'manual'") == 0
+        await _clear_stats_tables(conn)

@@ -109,17 +109,17 @@ async def _main(args: argparse.Namespace) -> int:
     )
     try:
         await db.execute(f"SET statement_timeout = '{STATEMENT_TIMEOUT}'")
-        mode = "（書かずに数えるだけ）" if args.dry_run else ""
+        mode = "（集計のみ。書き込みなし）" if args.dry_run else ""
         started = time.perf_counter()
         if not args.skip_flow:
             print(f"1. その日に起きた件数{mode}")
             rows = await backfill_flow(db, args)
             print(f"   計 {rows}行")
         if not args.skip_usage:
-            print(f"2. usage_stats の写し{mode}")
+            print(f"2. usage_stats のコピー{mode}")
             print(f"   計 {await stats_flow.copy_usage_stats(db, args.since, args.to, dry_run=args.dry_run)}行")
         if not args.skip_activity:
-            print(f"3. DAU などの書き直し{mode}")
+            print(f"3. DAU などの再集計{mode}")
             print(f"   計 {await fix_activity(db, args)}行")
         print(f"終わり（{time.perf_counter() - started:.1f}秒）")
     finally:
