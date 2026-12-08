@@ -2,7 +2,7 @@
 {% extends "base.html" %}
 
 {% block title %}{% if lang == "ja" %}【ブロスタ】マップ一覧{% else %}All Maps{% endif %} - Brawl Insights{% endblock %}
-{% block og_description %}{% if lang == "ja" %}ブロスタのマップ一覧です。現在出現していないマップを含め、すべてのマップを画像付きで確認できます。マップをタップすると詳細を表示します。{% else %}A list of all maps in Brawl Stars, including maps not currently in rotation. You can view all maps with images. Tap a map to see its details.{% endif %}{% endblock %}
+{% block og_description %}{% if lang == "ja" %}ブロスタのマップ一覧です。現在出現していないマップを含め、すべてのマップを画像付きで確認できます。マップをタップすると詳細が表示されます。{% else %}A list of all maps in Brawl Stars, including maps not currently in rotation. You can view all maps with images. Tap a map to see its details.{% endif %}{% endblock %}
 
 {% block head_extra %}
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/tools.css') }}?v={{ app_version }}">
@@ -33,7 +33,7 @@
 
     <p class="tools-page__description">
     {% if lang == "ja" %}
-    ブロスタのマップ一覧です。現在出現していないマップを含め、すべてのマップを画像付きで確認できます。マップをタップすると詳細を表示します。
+    ブロスタのマップ一覧です。現在出現していないマップを含め、すべてのマップを画像付きで確認できます。マップをタップすると詳細が表示されます。
     {% else %}
     A list of all maps in Brawl Stars, including maps not currently in rotation. You can view all maps with images. Tap a map to see its details.
     {% endif %}
@@ -61,7 +61,7 @@
                    autocomplete="off"
                    :value="query"
                    @input="setQuery($event.target.value)"
-                   placeholder="{% if lang == 'ja' %}マップ名で検索...{% else %}Search by map name...{% endif %}">
+                   placeholder="{% if lang == 'ja' %}マップ名で検索…{% else %}Search by map name…{% endif %}">
             <button type="button" class="gfilters__clear" aria-label="{% if lang == 'ja' %}検索をクリア{% else %}Clear search{% endif %}"></button>
         </form>
     </div>

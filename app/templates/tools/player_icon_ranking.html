@@ -28,9 +28,9 @@
     <div class="info-block" style="padding: 0;">
         <p class="info-block__text">
             {% if lang == "ja" %}多くのアクティブなプレイヤーデータから集計した、<b>プレイヤーアイコンの使用率</b>をランキングでまとめています。データは毎日更新されます。
-            <br>「？」マークで表示されているアイコンは、新しいアイコンのため、画像準備中となります。申し訳ございません。 
+            <br>「？」マークで表示されているアイコンは、新しいアイコンのため画像準備中です。
             {% else %}This section provides a <b>player icon usage rate ranking</b>, aggregated from a large amount of active player data. Updated daily.
-            <br>Icons marked with a '?' are new icons and their images are still being prepared. Sorry for the inconvenience.
+            <br>Icons marked with a '?' are new icons and their images are still being prepared.
             {% endif %}
         </p>
     </div>
@@ -92,7 +92,7 @@
                     this.$refs.content.innerHTML = html;
                 } catch (e) {
                     console.error('フラグメント取得エラー:', e);
-                    this.$refs.content.innerHTML = '<p style="text-align:center;color:#888;padding:30px 0;">データの取得に失敗しました。</p>';
+                    this.$refs.content.innerHTML = '<p style="text-align:center;color:#888;padding:30px 0;">{% if lang == "ja" %}データの取得に失敗しました。{% else %}Failed to load data.{% endif %}</p>';
                 } finally {
                     this.loading = false;
                 }

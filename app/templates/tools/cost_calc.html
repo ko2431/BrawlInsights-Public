@@ -161,7 +161,7 @@
                         </select>{% endset %}
                     <p class="tools-page__description" style="margin-top: 10px;">
                         {% if lang == "ja" %}
-                        {% if cost_accounts | length > 1 %}{{ account_select }}の{% else %}あなたのメインアカウント({{ cost_accounts[0].name }})の{% endif %}、残りの育成に必要なコストを計算できます。下のメニューから、どこまでのコストを計算するか選択できます。
+                        {% if cost_accounts | length > 1 %}{{ account_select }}の{% else %}あなたのメインアカウント（{{ cost_accounts[0].name }}）の{% endif %}、残りの育成に必要なコストを計算できます。下のメニューから、どこまでのコストを計算するか選択できます。
                         <br><span style="display: block; font-size: 0.9em; color: var(--color-555); line-height: 1.5;">※データの更新には数時間程度の遅延があることがありますが、その際はプレイヤーページにアクセスすることで最新のデータが反映されます。</span>
                         {% else %}
                         You can calculate the remaining cost to upgrade {% if cost_accounts | length > 1 %}{{ account_select }}{% else %}your main account ({{ cost_accounts[0].name }}){% endif %}. From the menu below, select the scope of the calculation.

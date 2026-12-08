@@ -787,7 +787,7 @@ def draw_polygon(
     if style is None:
         style = PolygonStyle()
     if len(vertices) < 3:
-        logger.warning("draw_polygon: 頂点は3つ以上必要です。")
+        logger.warning("draw_polygon: 頂点は3つ以上必要です")
         return
 
     # バウンディングボックスを計算

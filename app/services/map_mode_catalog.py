@@ -805,7 +805,7 @@ async def sync_maps_and_modes_from_bsinfo(
             mode_records,
         )
     except asyncpg.PostgresError as exc:
-        logger.error(f"モード同期中にエラー: {exc}", exc_info=True)
+        logger.error(f"モード同期中にエラーが発生しました: {exc}", exc_info=True)
         raise DataBaseError(str(exc)) from exc
 
     map_records = []
@@ -840,7 +840,7 @@ async def sync_maps_and_modes_from_bsinfo(
             map_records,
         )
     except asyncpg.PostgresError as exc:
-        logger.error(f"マップ同期中にエラー: {exc}", exc_info=True)
+        logger.error(f"マップ同期中にエラーが発生しました: {exc}", exc_info=True)
         raise DataBaseError(str(exc)) from exc
 
     modes_inserted = 0

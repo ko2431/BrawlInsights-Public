@@ -157,8 +157,7 @@ def _load_svg(path: Path) -> Image.Image | None:
     """
     if cairosvg is None:
         logger.error(
-            "SVG の読み込みには cairosvg が必要です。"
-            "`pip install cairosvg` でインストールしてください。"
+            "SVGの読み込みには cairosvg が必要です (`pip install cairosvg` でインストールしてください)"
         )
         return None
 

@@ -324,5 +324,5 @@ def render_profile_image(job: ImageGenerationJobData, player: Player | None, ava
             raise ValueError(f"未対応のプロフィール画像種別です: {job.image_type}")
 
     image.save(output_path, format="PNG")
-    logger.debug(f"プロフィール画像を生成しました。job_id={job.id}, path={output_path}")
+    logger.debug(f"プロフィール画像を生成しました (job_id={job.id}, path={output_path})")
     return filename, f"/generated/profile_images/{filename}"

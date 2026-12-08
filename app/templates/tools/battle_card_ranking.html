@@ -117,7 +117,7 @@
                     this.$refs.content.innerHTML = html;
                 } catch (e) {
                     console.error('フラグメント取得エラー:', e);
-                    this.$refs.content.innerHTML = '<p style="text-align:center;color:#888;padding:30px 0;">データの取得に失敗しました。</p>';
+                    this.$refs.content.innerHTML = '<p style="text-align:center;color:#888;padding:30px 0;">{% if lang == "ja" %}データの取得に失敗しました。{% else %}Failed to load data.{% endif %}</p>';
                 } finally {
                     this.loading = false;
                 }

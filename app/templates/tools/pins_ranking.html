@@ -28,10 +28,10 @@
     <div class="info-block" style="padding: 0;">
         <p class="info-block__text">
             {% if lang == "ja" %}多くのアクティブなプレイヤーデータから集計した、バトルカードの装備ピンズの使用率をランキングでまとめています。データは毎日更新されます。
-            <br>「？」マークで表示されているピンズは、新しいピンズのため、画像準備中となります。申し訳ございません。
-            <br>キャラに装備しているピンズではなく、バトルカードに装備しているピンズのランキングとなります。キャラに装備しているピンズの情報は外部から取得できないため、ランキングを見ることはできません。ご了承ください。
+            <br>「？」マークで表示されているピンズは、新しいピンズのため画像準備中です。
+            <br>キャラに装備しているピンズではなく、バトルカードに装備しているピンズのランキングです。キャラに装備しているピンズの情報は外部から取得できないため集計対象外です。
             {% else %}This ranking summarizes the usage rate of battle card pins, aggregated from a large amount of active player data. Updated daily.
-            <br>If a pin is shown with a '?', that pin is newly added and its image is still being prepared. We apologize for the inconvenience.
+            <br>If a pin is shown with a '?', that pin is newly added and its image is still being prepared.
             {% endif %}
         </p>
     </div>
@@ -93,7 +93,7 @@
                     this.$refs.content.innerHTML = html;
                 } catch (e) {
                     console.error('フラグメント取得エラー:', e);
-                    this.$refs.content.innerHTML = '<p style="text-align:center;color:#888;padding:30px 0;">データの取得に失敗しました。</p>';
+                    this.$refs.content.innerHTML = '<p style="text-align:center;color:#888;padding:30px 0;">{% if lang == "ja" %}データの取得に失敗しました。{% else %}Failed to load data.{% endif %}</p>';
                 } finally {
                     this.loading = false;
                 }

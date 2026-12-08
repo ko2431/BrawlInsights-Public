@@ -2143,8 +2143,8 @@ async def _get_box_luck_table(
             table = await asyncio.to_thread(_build_box_luck_table, box_key, box, dynamic_targets)
         _BOX_LUCK_TABLE_CACHE[cache_key] = (time.monotonic() + BOX_LUCK_CACHE_TTL_SECONDS, data_mtime, table)
         logger.info(
-            f"Built box luck table: box={box_key} open_count={open_count} support={len(table['values'])} "
-            f"elapsed_ms={(time.perf_counter() - started_at) * 1000:.1f}"
+            f"ボックス運判定テーブルを構築しました (box={box_key}, open_count={open_count}, "
+            f"support={len(table['values'])}, elapsed_ms={(time.perf_counter() - started_at) * 1000:.1f})"
         )
         return table
 
@@ -2279,7 +2279,7 @@ def _get_profile_image_error_message(lang: str, key: str) -> str:
             "Player with the specified tag does not exist or is currently unavailable.",
         ),
         "not_enough_tickets": (
-            "チケットが足りないため、高速生成を開始できません。",
+            "チケットが不足しているため、高速生成を開始できません。",
             "You do not have enough tickets to start fast generation.",
         ),
         "job_not_found": (
@@ -2291,7 +2291,7 @@ def _get_profile_image_error_message(lang: str, key: str) -> str:
             "A database error occurred.",
         ),
         "unexpected_error": (
-            "予期せぬエラーが発生しました。",
+            "予期しないエラーが発生しました。",
             "An unexpected error occurred.",
         ),
     }
@@ -2332,7 +2332,7 @@ async def _build_profile_image_player_entry(
         if icon_result is not None:
             icon_id = icon_result
     except Exception as e:
-        logger.warning(f"プロフィール画像生成ツール用のプレイヤー表示情報取得に失敗: tag={player_tag}, error={e}")
+        logger.warning(f"プロフィール画像生成ツール用のプレイヤー表示情報取得に失敗しました (tag={player_tag}): {e}")
 
     return {
         "tag": player_tag,
@@ -2415,7 +2415,7 @@ async def profile_image_tool(
                     "icon_url": f"/static/images/player_icon/{player.icon_id}.webp" if player.icon_id else "/static/images/player_icon/0.png",
                 }
         except Exception as e:
-            logger.warning(f"プロフィール画像生成ツールの初期プレイヤー取得に失敗: tag={selected_tag}, error={e}")
+            logger.warning(f"プロフィール画像生成ツールの初期プレイヤー取得に失敗しました (tag={selected_tag}): {e}")
 
     image_type_options = [
         {
@@ -2561,19 +2561,19 @@ async def create_profile_image_job_api(
             force_refresh=payload.force_regenerate,
         )
     except BrawlStarsAPIError as e:
-        logger.warning(f"プロフィール画像生成対象プレイヤー取得に失敗: tag={normalized_tag}, error={e}")
+        logger.warning(f"プロフィール画像生成対象プレイヤーの取得に失敗しました (tag={normalized_tag}): {e}")
         return JSONResponse(
             {"success": False, "message": _get_profile_image_error_message(lang, "player_not_found")},
             status_code=404,
         )
     except DataBaseError as e:
-        logger.error(f"プロフィール画像生成対象プレイヤー取得中にデータベースエラー: tag={normalized_tag}, error={e}")
+        logger.error(f"プロフィール画像生成対象プレイヤーの取得中にデータベースエラーが発生しました (tag={normalized_tag}): {e}")
         return JSONResponse(
             {"success": False, "message": _get_profile_image_error_message(lang, "database_error")},
             status_code=500,
         )
     except Exception as e:
-        logger.error(f"プロフィール画像生成対象プレイヤー取得中に予期せぬエラー: tag={normalized_tag}, error={e}", exc_info=True)
+        logger.error(f"プロフィール画像生成対象プレイヤーの取得中に予期しないエラーが発生しました (tag={normalized_tag}): {e}", exc_info=True)
         return JSONResponse(
             {"success": False, "message": _get_profile_image_error_message(lang, "unexpected_error")},
             status_code=500,
@@ -2594,7 +2594,7 @@ async def create_profile_image_job_api(
             cache_version=_build_profile_image_cache_version(player),
         )
     except ValueError as e:
-        logger.debug(f"プロフィール画像生成リクエストのバリデーションに失敗: {e}")
+        logger.debug(f"プロフィール画像生成リクエストのバリデーションに失敗しました: {e}")
         key = "invalid_player_tag" if "プレイヤータグ" in str(e) else "invalid_image_type"
         if "向き" in str(e):
             key = "invalid_orientation"
@@ -2674,7 +2674,7 @@ async def create_profile_image_job_api(
     except DataBaseError as e:
         if consume_ticket and current_user is not None and original_ticket_balance is not None:
             current_user.ad_skip_tickets = original_ticket_balance
-        logger.error(f"プロフィール画像生成ジョブ作成中にデータベースエラー: tag={normalized_tag}, error={e}")
+        logger.error(f"プロフィール画像生成ジョブの作成中にデータベースエラーが発生しました (tag={normalized_tag}): {e}")
         return JSONResponse(
             {"success": False, "message": _get_profile_image_error_message(lang, "database_error")},
             status_code=500,
@@ -2682,7 +2682,7 @@ async def create_profile_image_job_api(
     except Exception as e:
         if consume_ticket and current_user is not None and original_ticket_balance is not None:
             current_user.ad_skip_tickets = original_ticket_balance
-        logger.error(f"プロフィール画像生成ジョブ作成中に予期せぬエラー: tag={normalized_tag}, error={e}", exc_info=True)
+        logger.error(f"プロフィール画像生成ジョブの作成中に予期しないエラーが発生しました (tag={normalized_tag}): {e}", exc_info=True)
         return JSONResponse(
             {"success": False, "message": _get_profile_image_error_message(lang, "unexpected_error")},
             status_code=500,
@@ -2713,13 +2713,13 @@ async def get_profile_image_job_api(
             }
         )
     except DataBaseError as e:
-        logger.error(f"プロフィール画像生成ジョブ状態取得中にデータベースエラー: job_id={job_id}, error={e}")
+        logger.error(f"プロフィール画像生成ジョブ状態の取得中にデータベースエラーが発生しました (job_id={job_id}): {e}")
         return JSONResponse(
             {"success": False, "message": _get_profile_image_error_message(lang, "database_error")},
             status_code=500,
         )
     except Exception as e:
-        logger.error(f"プロフィール画像生成ジョブ状態取得中に予期せぬエラー: job_id={job_id}, error={e}", exc_info=True)
+        logger.error(f"プロフィール画像生成ジョブ状態の取得中に予期しないエラーが発生しました (job_id={job_id}): {e}", exc_info=True)
         return JSONResponse(
             {"success": False, "message": _get_profile_image_error_message(lang, "unexpected_error")},
             status_code=500,
@@ -2878,7 +2878,7 @@ async def tools(
     try:
         return templates.TemplateResponse("tools/tools.html", context)
     except Exception as render_err: # テンプレートレンダリングエラーも捕捉
-        logger.error(f"Template rendering error: {render_err}", exc_info=True)
+        logger.error(f"テンプレートのレンダリング中にエラーが発生しました: {render_err}", exc_info=True)
         raise HTTPException(status_code=500, detail="Error rendering page")
 
 # [この部分は公開用リポジトリでは非公開にされています]

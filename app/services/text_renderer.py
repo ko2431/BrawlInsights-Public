@@ -77,7 +77,7 @@ def _get_font_cached(font_key: str, size: int, weight: int | None = None) -> Ima
     """
     config = FONT_CONFIG.get(font_key)
     if not config:
-        logger.warning(f"指定されたフォントキー '{font_key}' が見つかりません。デフォルトを使用します。")
+        logger.warning(f"指定されたフォントキー '{font_key}' が見つからないためデフォルトを使用します")
         return ImageFont.load_default()
 
     font_path = FONT_DIR / config["file"]

@@ -49,7 +49,7 @@
                 :aria-current="currentPhase === 'select' ? 'step' : null"
                 @click="goToPhase('select')">
             <span class="profile-image-tool__step-num" aria-hidden="true">1</span>
-            <span class="gtab__label">{% if lang == "ja" %}プレイヤーを選ぶ{% else %}Select Player{% endif %}</span>
+            <span class="gtab__label">{% if lang == "ja" %}プレイヤーを選択{% else %}Select Player{% endif %}</span>
         </button>
         <button type="button" class="gtab"
                 :class="{ 'is-active': currentPhase === 'generate', 'is-disabled': !selectedPlayer }"
@@ -94,7 +94,7 @@
                         @click="selectByTag()"
                         :disabled="isSelectingPlayer">
                     <span x-text="isSelectingPlayer
-                        ? (lang === 'ja' ? '確認中...' : 'Checking...')
+                        ? (lang === 'ja' ? '確認中…' : 'Checking…')
                         : (lang === 'ja' ? '選択' : 'Select')"></span>
                 </button>
             </div>
@@ -269,7 +269,7 @@
                                     @click="startGeneration(false, false)"
                                     :disabled="isSubmittingJob || !selectedPlayer">
                                 <span x-text="isSubmittingJob
-                                    ? (lang === 'ja' ? '送信中...' : 'Submitting...')
+                                    ? (lang === 'ja' ? '送信中…' : 'Submitting…')
                                     : (lang === 'ja' ? '生成を開始' : 'Start Generation')"></span>
                             </button>
                             <button type="button"
@@ -761,26 +761,26 @@
                         const count = this.job.queue_ahead_count;
                         if (count > 20) {
                             if (this.lang === 'ja') {
-                                return `あと<b>${count}人</b>待ち...<br><b>再読み込み</b>せずにお待ちください。<br>現在多くの方が画像生成をしており、大変混み合っております。待ち時間が長い場合は、申し訳ありませんが混雑の少ない時間帯のご利用をご検討ください。`;
+                                return `あと<b>${count}人</b>待ち…<br><b>再読み込み</b>せずにお待ちください。<br>現在多くの方が画像生成をしており、大変混雑しています。待ち時間が長い場合は、混雑の少ない時間帯にご利用ください。`;
                             } else {
-                                return `<b>${count}</b> ${count === 1 ? 'person' : 'people'} ahead...<br>Please wait <b>without reloading</b>.<br>Many users are currently generating images, and the queue is very crowded. If the wait time is too long, please consider using the service during less busy hours.`;
+                                return `<b>${count}</b> ${count === 1 ? 'person' : 'people'} ahead…<br>Please wait <b>without reloading</b>.<br>Many users are currently generating images, and the queue is very crowded. If the wait time is too long, please consider using the service during less busy hours.`;
                             }
                         } else {
                             if (this.lang === 'ja') {
-                                return `あと<b>${count}人</b>待ち...<br><b>再読み込み</b>せずにお待ちください。`;
+                                return `あと<b>${count}人</b>待ち…<br><b>再読み込み</b>せずにお待ちください。`;
                             } else {
-                                return `<b>${count}</b> ${count === 1 ? 'person' : 'people'} ahead...<br>Please wait <b>without reloading</b>.`;
+                                return `<b>${count}</b> ${count === 1 ? 'person' : 'people'} ahead…<br>Please wait <b>without reloading</b>.`;
                             }
                         }
                     }
                     if (this.platform === 'web') {
                         return this.lang === 'ja'
-                            ? '画像を生成中...<br>画像生成にかかる時間は、通常10秒程度です。'
-                            : 'Generating image...<br>Image generation usually takes about 10 seconds.';
+                            ? '画像を生成中…<br>画像生成にかかる時間は、通常10秒程度です。'
+                            : 'Generating image…<br>Image generation usually takes about 10 seconds.';
                     } else {
                         return this.lang === 'ja'
-                            ? '画像を生成中...<br>画像生成にかかる時間は、通常5〜10秒程度です。'
-                            : 'Generating image...<br>Image generation usually takes about 5-10 seconds.';
+                            ? '画像を生成中…<br>画像生成にかかる時間は、通常5〜10秒程度です。'
+                            : 'Generating image…<br>Image generation usually takes about 5-10 seconds.';
                     }
                 },
 
@@ -814,7 +814,7 @@
                     }
                     if (this.ticketBalance <= 0) {
                         window.biNotice(this.lang === 'ja'
-                            ? 'チケットが足りません\nチケットはアカウントタブで獲得できます'
+                            ? 'チケットが不足しています\nチケットはアカウントタブで獲得できます'
                             : 'Not enough tickets\nYou can earn tickets in the Account tab', 'info');
                         return;
                     }
