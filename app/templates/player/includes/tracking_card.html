@@ -125,7 +125,7 @@
             <template x-if="!pay('track')">
                 <div class="ptc__lack">
                     <template x-if="!cfg.loggedIn"><a class="ptc__submit ptc__submit--track" :href="loginUrl()">{{ "ログインして延長する" if ja else "Log in to extend" }}</a></template>
-                    <template x-if="cfg.loggedIn"><p>{{ "トークン・エリクサーが足りません。トークンは" if ja else "Not enough tokens or elixir. You can earn tokens in the " }}<a href="/{{ lang }}/account">{{ "アカウント" if ja else "Account" }}</a>{{ "タブで獲得できます。" if ja else " tab." }}</p></template>
+                    <template x-if="cfg.loggedIn"><p>{{ "トークン・エリクサーが不足しています。トークンは" if ja else "Not enough tokens or elixir. You can earn tokens in the " }}<a href="/{{ lang }}/account">{{ "アカウント" if ja else "Account" }}</a>{{ "タブで獲得できます。" if ja else " tab." }}</p></template>
                 </div>
             </template>
             <p class="ptc__error" x-show="track.error" x-cloak x-text="track.error"></p>
@@ -200,7 +200,7 @@
             <template x-if="!pay('ret')">
                 <div class="ptc__lack">
                     <template x-if="!cfg.loggedIn"><a class="ptc__submit ptc__submit--ret" :href="loginUrl()">{{ "ログインして延長する" if ja else "Log in to extend" }}</a></template>
-                    <template x-if="cfg.loggedIn"><p>{{ "トークン・エリクサーが足りません。トークンは" if ja else "Not enough tokens or elixir. You can earn tokens in the " }}<a href="/{{ lang }}/account">{{ "アカウント" if ja else "Account" }}</a>{{ "タブで獲得できます。" if ja else " tab." }}</p></template>
+                    <template x-if="cfg.loggedIn"><p>{{ "トークン・エリクサーが不足しています。トークンは" if ja else "Not enough tokens or elixir. You can earn tokens in the " }}<a href="/{{ lang }}/account">{{ "アカウント" if ja else "Account" }}</a>{{ "タブで獲得できます。" if ja else " tab." }}</p></template>
                 </div>
             </template>
             <p class="ptc__error" x-show="ret.error" x-cloak x-text="ret.error"></p>

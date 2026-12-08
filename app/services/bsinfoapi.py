@@ -34,7 +34,7 @@ class ApiClient:
 
     def __init__(self, base_url: str):
         self._client = httpx.AsyncClient(base_url=base_url, timeout=10.0)
-        logger.info(f"BSInfo ApiClient initialized for {base_url}")
+        logger.info(f"BSInfo ApiClient: {base_url} への接続クライアントを初期化しました")
 
     async def get(
         self,
@@ -53,7 +53,7 @@ class ApiClient:
             error_text = e.response.text.replace("\n", " ").replace("\r", "")
             summary = (error_text[:200] + "...") if len(error_text) > 200 else error_text
             logger.warning(
-                f"BSInfo HTTP error: {e.response.status_code} - {e.request.url} response summary: {summary}"
+                f"BSInfo HTTPエラー: {e.response.status_code} - {e.request.url} 要約レスポンス: {summary}"
             )
             return None
         except httpx.RequestError as e:
@@ -61,13 +61,13 @@ class ApiClient:
                 "bsinfo", endpoint, None, time.perf_counter() - started,
                 failure="timeout" if isinstance(e, httpx.TimeoutException) else "error",
             )
-            logger.warning(f"BSInfo request error: {e.request.url} - {e}")
+            logger.warning(f"BSInfo リクエストエラー: {e.request.url} - {e}")
             return None
 
     async def aclose(self):
         """Close internal httpx client."""
         await self._client.aclose()
-        logger.info("BSInfo ApiClient closed")
+        logger.info("BSInfo ApiClient: 接続クライアントを正常に終了しました")
 
 
 _api_client = ApiClient(base_url=BSINFO_BASE_URL)

@@ -410,7 +410,7 @@ async def run_flow(
             written += await run_source(db, src, first, last, source=source)
         except Exception as e:
             failed.append(src.name)
-            logger.error(f"統計の流れの集計（{src.name}）でエラー: {e}", exc_info=True)
+            logger.error(f"統計フロー集計中にエラーが発生しました (source={src.name}): {e}", exc_info=True)
     if failed:
         raise RuntimeError(f"流れの集計の一部が失敗しました（{', '.join(failed)}）。書けたもの: {written}行")
     return written

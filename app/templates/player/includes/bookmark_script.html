@@ -48,7 +48,7 @@ function bookmarkButtonHandler(viewedPlayerTag, viewedPlayerName) {
                 }
             } else { // 枠空きなし
                 // TODO: 将来的な広告視聴ロジックはここ
-                const overwriteMsg = `{% if lang == "ja" %}ブックマーク枠が足りません。一番最後の枠に上書きして追加しますか？{% else %}Bookmark limit reached. Overwrite the last bookmark?{% endif %}`;
+                const overwriteMsg = `{% if lang == "ja" %}ブックマーク枠が不足しています。末尾の枠に上書きして追加しますか？{% else %}Bookmark limit reached. Overwrite the last bookmark?{% endif %}`;
                 if (confirm(overwriteMsg)) {
                     performAdd = true;
                     overwriteLast = true;
@@ -56,7 +56,7 @@ function bookmarkButtonHandler(viewedPlayerTag, viewedPlayerName) {
             }
 
             if (performAdd) {
-                this.message = '{% if lang=="ja" %}処理中...{% else %}Processing...{% endif %}';
+                this.message = '{% if lang=="ja" %}処理中…{% else %}Processing…{% endif %}';
                 try {
                     const response = await fetch("{{ url_for('account_add_bookmark', lang=lang) }}", {
                         method: 'POST',
@@ -88,7 +88,7 @@ function bookmarkButtonHandler(viewedPlayerTag, viewedPlayerName) {
         async confirmRemoveBookmark() {
             const confirmMsg = `{% if lang == "ja" %}「${this.viewedPlayerName}」をブックマークから削除しますか？{% else %}Remove "${this.viewedPlayerName}" from bookmarks?{% endif %}`;
             if (confirm(confirmMsg)) {
-                this.message = '{% if lang=="ja" %}処理中...{% else %}Processing...{% endif %}';
+                this.message = '{% if lang=="ja" %}処理中…{% else %}Processing…{% endif %}';
                 try {
                     const response = await fetch("{{ url_for('account_remove_bookmark', lang=lang) }}", {
                         method: 'POST',

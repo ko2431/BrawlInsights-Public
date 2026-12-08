@@ -1,7 +1,7 @@
 {# /app/templates/stats/legacy_prestige_borders.html #}
 {% extends "base.html" %}
 
-{% block title %}{% if lang == "ja" %}トップランカーボーダー一覧 (仮実装版){% else %}Prestige Borders (Beta){% endif %} - Brawl Insights{% endblock %}
+{% block title %}{% if lang == "ja" %}トップランカーボーダー一覧（仮実装版）{% else %}Prestige Borders (Beta){% endif %} - Brawl Insights{% endblock %}
 {% block og_description %}{% if lang == "ja" %}ブロスタのトップランカーボーダー一覧を閲覧できます。{% else %}View the prestige border list.{% endif %}{% endblock %}
 
 {% block head_extra %}
@@ -10,14 +10,14 @@
 
 {% block content %}
 <div class="stats-page__container" x-data="prestigeBordersSorter()">
-    <h1 class="page-title--main">{% if lang == "ja" %}トップランカーボーダー一覧 (仮実装版){% else %}Prestige Borders (Beta){% endif %}</h1>
+    <h1 class="page-title--main">{% if lang == "ja" %}トップランカーボーダー一覧（仮実装版）{% else %}Prestige Borders (Beta){% endif %}</h1>
 
     {% if not borders or not brawlers %}
     <p>{% if lang == "ja" %}この日のボーダーは記録されていません。閲覧できるデータがありません。{% else %}No Data{% endif %}</p>
     {% else %}
     <p style="margin-bottom: 10px;">
         <b>{{ date }}</b>
-        {% if lang == "ja" %}のボーダーを表示しています。集計は原則として毎日17:59に自動で行っています。ほかの日付のボーダーを見るには、URLに.../prestige<b>?date=2025-06-01</b> (日付は例)のように太字部分を手動で追記してください(シーズンごとのボーダーを見るには、各シーズンの最終日を指定します)。この機能は簡易的な仮実装版です。今後のアップデートで、より高度なトップランカーボーダー確認ページを実装予定です。{% endif %}
+        {% if lang == "ja" %}のボーダーを表示しています。集計は原則として毎日17:59に自動で行っています。他の日付のボーダーを見るには、URLに.../prestige<b>?date=2025-06-01</b>（日付は例）のように太字部分を手動で追記してください（シーズンごとのボーダーを見るには、各シーズンの最終日を指定します）。この機能は簡易的な仮実装版です。今後のアップデートで、より高度なトップランカーボーダー確認ページを実装予定です。{% endif %}
     </p>
 
     {% if has_stats %} {# サーバーから渡された has_stats フラグで表示を制御 #}

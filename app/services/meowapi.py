@@ -15,7 +15,7 @@ class ApiClient:
     
     def __init__(self, base_url: str):
         self._client = httpx.AsyncClient(base_url=base_url, timeout=10.0)
-        logger.info(f"ApiClient: {base_url} への接続クライアントを初期化しました。")
+        logger.info(f"ApiClient: {base_url} への接続クライアントを初期化しました")
 
     async def get(self, endpoint: str, params: dict[str, Any] | None = None) -> dict | list | None:
         """GETリクエストを送信し、JSONレスポンスを返す。"""
@@ -45,6 +45,6 @@ class ApiClient:
     async def aclose(self):
         """内部のhttpxクライアントを安全に閉じる。アプリケーション終了時に呼び出す。"""
         await self._client.aclose()
-        logger.info("ApiClient: 接続クライアントを正常に終了しました。")
+        logger.info("ApiClient: 接続クライアントを正常に終了しました")
 
 # [この部分は公開用リポジトリでは非公開にされています]

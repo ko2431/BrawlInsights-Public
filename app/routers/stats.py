@@ -70,7 +70,7 @@ async def stats(
     try:
         return templates.TemplateResponse("stats/stats.html", context)
     except Exception as render_err: # テンプレートレンダリングエラーも捕捉
-        logger.error(f"Template rendering error: {render_err}", exc_info=True)
+        logger.error(f"テンプレートのレンダリング中にエラーが発生しました: {render_err}", exc_info=True)
         raise HTTPException(status_code=500, detail="Error rendering page")
 
 # [この部分は公開用リポジトリでは非公開にされています]

@@ -282,7 +282,7 @@ async def get_trophy_filter_pool(
             end_date,
         )
     except asyncpg.UndefinedTableError:
-        logger.warning("trophy_stats_brawler テーブルが未作成のため、空のフィルター候補を返します。")
+        logger.warning("trophy_stats_brawler テーブルが未作成のため、空のフィルター候補を返します")
         return []
     grouped: dict[int, dict[str, list[tuple]]] = defaultdict(lambda: defaultdict(list))
     for row in rows:

@@ -122,7 +122,7 @@ async def announcements(
     try:
         page = await announcement_service.get_list_page(platform, lang, category, 0, limit)
     except (DataBaseError, PoolAcquireTimeoutError) as e:
-        logger.error(f"お知らせの一覧の取得中にエラー: {e}", exc_info=True)
+        logger.error(f"お知らせ一覧の取得中にエラーが発生しました: {e}", exc_info=True)
         raise HTTPException(status_code=503, detail="データベースエラー")
     return templates.TemplateResponse("announcements.html", {
         "request": request,
@@ -149,7 +149,7 @@ async def announcements_page(
     try:
         page = await announcement_service.get_list_page(platform, lang, category, offset, announcement_service.LIST_PAGE_SIZE)
     except (DataBaseError, PoolAcquireTimeoutError) as e:
-        logger.error(f"お知らせの一覧の取得中にエラー: {e}", exc_info=True)
+        logger.error(f"お知らせ一覧の取得中にエラーが発生しました: {e}", exc_info=True)
         raise HTTPException(status_code=503, detail="データベースエラー")
     return templates.TemplateResponse("announcements/_page.html", {
         "request": request,
@@ -167,7 +167,7 @@ async def announcement_legacy(request: Request, lang: str, key: str):
     try:
         post_id = await announcement_service.resolve_legacy_key(key)
     except (DataBaseError, PoolAcquireTimeoutError) as e:
-        logger.error(f"お知らせの旧 ID の解決中にエラー: {e}", exc_info=True)
+        logger.error(f"お知らせの旧ID解決中にエラーが発生しました: {e}", exc_info=True)
         post_id = None
     if post_id is None:
         return RedirectResponse(request.url_for("announcements", lang=lang), status_code=302)
@@ -181,7 +181,7 @@ async def announcement_detail(request: Request, lang: str, post_id: int):
     try:
         data = await announcement_service.get_public_post(post_id, platform, lang)
     except (DataBaseError, PoolAcquireTimeoutError) as e:
-        logger.error(f"お知らせ #{post_id} の取得中にエラー: {e}", exc_info=True)
+        logger.error(f"お知らせ #{post_id} の取得中にエラーが発生しました: {e}", exc_info=True)
         raise HTTPException(status_code=503, detail="データベースエラー")
     admin_preview = None
     user = getattr(request.state, "current_user", None)

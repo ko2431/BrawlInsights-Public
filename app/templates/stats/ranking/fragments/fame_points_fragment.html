@@ -18,7 +18,7 @@
     </div>
 
     <div class="info-block" style="padding: 0;">
-        <p class="info-block__text">{% if lang == "ja" %}累計<span class="tight"> 名声<span class="tight"> ポイント</span>の非公式<span class="tight"> ランキング</span><span class="tight"> です</span>。アースIからの累計の名声ポイント数を掲載しています。各プレイヤーをクリックすると、そのプレイヤーのプロフィールページに移動します。多くのプレイヤーを集計していますが、すべてのプレイヤーを集計しているわけではありません。ランキングに掲載されていないプレイヤーは、Brawl Insightsで一度でも閲覧されれば集計対象となり、掲載されるようになります。{% else %}This is an unofficial leaderboard of fame points. Click on a player to go to their profile page. While it includes data from many players, not all players are covered. If a player does not appear in the rankings, they will be added automatically after being viewed at least once on Brawl Insights.{% endif %}</p>
+        <p class="info-block__text">{% if lang == "ja" %}累計<span class="tight"> 名声</span><span class="tight"> ポイント</span>の非公式<span class="tight"> ランキング</span><span class="tight"> です</span>。アースIからの累計の名声ポイント数を掲載しています。各プレイヤーをクリックすると、そのプレイヤーのプロフィールページに移動します。多くのプレイヤーを集計していますが、すべてのプレイヤーを集計しているわけではありません。ランキングに掲載されていないプレイヤーは、Brawl Insightsで一度でも閲覧されれば集計対象となり、掲載されるようになります。{% else %}This is an unofficial leaderboard of fame points. Click on a player to go to their profile page. While it includes data from many players, not all players are covered. If a player does not appear in the rankings, they will be added automatically after being viewed at least once on Brawl Insights.{% endif %}</p>
     </div>
 
     {% if ranking %}
@@ -67,7 +67,7 @@
             </div>
         </div>
     {% else %}
-        <p style="margin-top: 20px; text-align: center;">{% if lang == "ja" %}ランキングデータを取得できませんでした。申し訳ありませんが、しばらく待ってから再度お試しください。{% else %}Could not retrieve leaderboard data. Sorry, please wait a while and try again.{% endif %}</p>
+        <p style="margin-top: 20px; text-align: center;">{% if lang == "ja" %}ランキングデータを取得できませんでした。しばらく待ってからもう一度お試しください。{% else %}Could not retrieve leaderboard data. Please wait a moment and try again.{% endif %}</p>
     {% endif %}
 
     {# バナー広告 #}

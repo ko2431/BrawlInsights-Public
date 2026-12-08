@@ -14,7 +14,7 @@
                 {% if club.description %}
                     <p class="club-description__text">{{ club.description|safe|replace('\n', '<br>') }}</p>
                 {% else %}
-                    <p class="club-description__text club-description__text--empty">{% if lang == "ja" %}(クラブの説明文はありません){% else %}(No Club Description){% endif %}</p>
+                    <p class="club-description__text club-description__text--empty">{% if lang == "ja" %}（クラブの説明文はありません）{% else %}(No Club Description){% endif %}</p>
                 {% endif %}
             </div>
         </section>
@@ -115,7 +115,7 @@
                             </td>
                         </tr>
                         <tr>
-                            <td>{% if lang == "ja" %}直近のメガピッグの参加者数{% else %}Played Previous Megapig Members{% endif %}</td>
+                            <td>{% if lang == "ja" %}直近のメガピッグの参加者数{% else %}Previous Megapig Participants{% endif %}</td>
                             <td>
                                 <div class="td-content-flex">
                                     <img src="{{ url_for('static', path='/images/ui/member.png') }}" alt="メンバー数" class="icon--stat">
@@ -124,7 +124,7 @@
                             </td>
                         </tr>
                         <tr>
-                            <td>{% if lang == "ja" %}うちチケットを全消費したメンバー数{% else %}Used All Tickets Members{% endif %}</td>
+                            <td>{% if lang == "ja" %}うちチケットを全消費したメンバー数{% else %}Members Who Used All Tickets{% endif %}</td>
                             <td>
                                 <div class="td-content-flex">
                                     <img src="{{ url_for('static', path='/images/ui/member.png') }}" alt="メンバー数" class="icon--stat">

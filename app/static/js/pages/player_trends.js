@@ -19,11 +19,11 @@
         ja: {
             period: '期間', quick: { 30: '30日', 60: '60日', 90: '90日', 180: '180日', 365: '1年', all: '全期間' },
             pick: '指定', cal: { thisMonth: '今月', lastMonth: '先月', thisYear: '今年', lastYear: '去年' }, dateTo: '〜', seasonPick: 'ガチバトルシーズン',
-            shown: (n) => `<b>${n}</b>日ぶんの記録`,
-            recorded: (from, to, n) => `記録のある期間: ${from}〜${to}（${n}日ぶん）。日付の区切りは日本時間の9時です。`,
+            shown: (n) => `<b>${n}</b>日分の記録`,
+            recorded: (from, to, n) => `記録のある期間: ${from}〜${to}（${n}日分）。日付の区切りは日本時間の9時です。`,
             emptyRange: 'この期間の記録はありません', noData: 'この期間に表示できるデータはありません',
             seasonLines: '縦の線: ガチバトルシーズンの始まり', rankedCurrent: '現在ポイント', rankedBest: '最高ポイント',
-            accessoryNote: 'ハイパーチャージとバフィーの記録は、2026年3月からです。', hours: '時間', paren: (v) => `（${v}）`,
+            accessoryNote: 'ハイパーチャージとバフィーの記録は2026年3月からです。', hours: '時間', paren: (v) => `（${v}）`,
         },
         en: {
             period: 'Period', quick: { 30: '30d', 60: '60d', 90: '90d', 180: '180d', 365: '1y', all: 'All time' },

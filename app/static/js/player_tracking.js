@@ -276,7 +276,7 @@
                     return;
                 }
                 if (res.status === 401) {
-                    s.error = ja ? 'ログインの有効期限が切れています。ログインし直してください。' : 'Your session has expired. Please log in again.';
+                    s.error = ja ? 'ログインの有効期限が切れています。再度ログインしてください。' : 'Your session has expired. Please log in again.';
                     return;
                 }
                 if (!res.ok || !data.success) {

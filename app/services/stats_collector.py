@@ -142,7 +142,7 @@ def gauge(metric: str, value: float, **dims: Any) -> None:
 def _restore(counters: dict, gauges: dict) -> None:
     """送れなかった分をメモリへ戻す（次の送信で送る）。多すぎるときは捨てる。"""
     if len(_counters) + len(counters) > MAX_PENDING_KEYS:
-        logger.warning(f"統計のカウンターを Redis に送れない状態が続いているため、{len(counters)}件を捨てます。")
+        logger.warning(f"統計カウンターをRedisへ送信できない状態が続いているため、{len(counters)}件を破棄します")
         return
     for key, value in counters.items():
         _counters[key] = _counters.get(key, 0.0) + value
@@ -185,7 +185,7 @@ async def flush() -> None:
             if is_transient_redis_error(e):
                 log_transient_redis_warning(f"統計のカウンターを Redis に送れませんでした（次の回で送ります）: {e}")
             else:
-                logger.error(f"統計のカウンターを Redis に送る処理でエラー: {e}", exc_info=True)
+                logger.error(f"統計カウンターのRedis送信中にエラーが発生しました: {e}", exc_info=True)
 
 
 _host_hour_checked = -1
@@ -220,7 +220,7 @@ async def _flush_loop() -> None:
         try:
             await _maybe_record_host_gauges()
         except Exception as e:
-            logger.debug(f"サーバーの状態を記録できませんでした: {e}")
+            logger.debug(f"サーバー状態の記録に失敗しました: {e}")
         await flush()
         await asyncio.sleep(FLUSH_SECONDS)
 
@@ -249,7 +249,7 @@ async def stop_stats_flusher() -> None:
     try:
         await asyncio.wait_for(flush(), timeout=5.0)
     except Exception as e:
-        logger.warning(f"終了時に統計のカウンターを送れませんでした: {e}")
+        logger.warning(f"終了時の統計カウンター送信に失敗しました: {e}")
 
 
 # ---------- DB に書く ----------

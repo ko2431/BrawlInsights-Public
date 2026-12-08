@@ -37,11 +37,11 @@ async def get_club_profile(
 ):
     # 1. タグの整形とバリデーション
     if not tag:
-        logger.debug("Club profile tag is empty. Redirecting to homepage.")
+        logger.debug("クラブタグが空のためトップページへリダイレクトします")
         try:
             home_url = request.url_for('home', lang=lang)
         except Exception as e:
-            logger.warning(f"Could not generate URL for 'home', falling back to '/': {e}")
+            logger.warning(f"'home' のURL生成に失敗したため '/' へフォールバックします: {e}")
             home_url = f"/{lang}" # url_forが失敗した場合のフォールバック
         # 302 Found (一時的なリダイレクト) でリダイレクトレスポンスを返す
         return RedirectResponse(url=home_url, status_code=status.HTTP_302_FOUND)
@@ -99,7 +99,7 @@ async def get_club_profile_fragment(
         try:
             member.icon_path = "/" + get_icon_path(member.icon_id)
         except Exception as icon_err:
-            logger.error(f"Error getting icon path for member {member.tag} (icon_id={member.icon_id}): {icon_err}")
+            logger.error(f"メンバーアイコンのパス取得に失敗しました (tag={member.tag}, icon_id={member.icon_id}): {icon_err}")
             member.icon_path = "/" + get_icon_path(0)
 
     current_login_user: User | None = getattr(request.state, "current_user", None)
@@ -107,7 +107,7 @@ async def get_club_profile_fragment(
         try:
             await current_login_user.add_to_viewed_clubs(club.tag, db)
         except Exception as e:
-            logger.error(f"クラブ閲覧履歴追加エラー: {e}", exc_info=True)
+            logger.error(f"クラブ閲覧履歴の追加に失敗しました: {e}", exc_info=True)
 
     add_log_info(request, f"クラブ(fragment): {club.name} - {club.tag}")
 
@@ -131,11 +131,11 @@ async def search_clubs_page(
 ):
     query = q.strip() if q else None
     if not query:
-        logger.debug("Club search query is empty. Redirecting to homepage.")
+        logger.debug("クラブ検索クエリが空のためトップページへリダイレクトします")
         try:
             home_url = request.url_for('home', lang=lang)
         except Exception as e:
-            logger.warning(f"Could not generate URL for 'home', falling back to '/': {e}")
+            logger.warning(f"'home' のURL生成に失敗したため '/' へフォールバックします: {e}")
             home_url = f"/{lang}"
         return RedirectResponse(url=home_url, status_code=status.HTTP_302_FOUND)
 
@@ -199,7 +199,7 @@ async def get_club_search_fragment(
         }
 
     except Exception as e:
-        logger.error(f"Error in club search fragment for query '{query}': {e}", exc_info=True)
+        logger.error(f"クラブ検索フラグメントの処理中にエラーが発生しました (query='{query}'): {e}", exc_info=True)
         return templates.TemplateResponse(
             "club/fragments/search_error.html",
             {"request": request, "lang": lang, "error_type": "server_error"},

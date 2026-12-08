@@ -31,7 +31,7 @@ function clubBookmarkButtonHandler(viewedClubTag, viewedClubName) {
                     performAdd = true;
                 }
             } else {
-                const overwriteMsg = `{% if lang == "ja" %}ブックマーク枠が足りません。一番最後の枠に上書きして追加しますか？{% else %}Bookmark limit reached. Overwrite the last bookmark?{% endif %}`;
+                const overwriteMsg = `{% if lang == "ja" %}ブックマーク枠が不足しています。末尾の枠に上書きして追加しますか？{% else %}Bookmark limit reached. Overwrite the last bookmark?{% endif %}`;
                 if (confirm(overwriteMsg)) {
                     performAdd = true;
                     overwriteLast = true;

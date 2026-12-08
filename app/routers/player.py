@@ -317,11 +317,11 @@ async def get_player_battles(
 ):
     # タグの形式を確認
     if not tag:
-        logger.debug("Player profile tag is empty. Redirecting to homepage.")
+        logger.debug("プレイヤータグが空のためトップページへリダイレクトします")
         try:
             home_url = request.url_for('home', lang=lang)
         except Exception as e:
-            logger.warning(f"Could not generate URL for 'home', falling back to '/': {e}")
+            logger.warning(f"'home' のURL生成に失敗したため '/' へフォールバックします: {e}")
             home_url = f"/{lang}" # url_forが失敗した場合のフォールバック
         # 302 Found (一時的なリダイレクト) でリダイレクトレスポンスを返す
         return RedirectResponse(url=home_url, status_code=status.HTTP_302_FOUND)
@@ -453,7 +453,7 @@ async def get_player_profile_fragment(
             club_name = await get_club_name(club_tag, db) if club_tag else None
             previous_clubs[date] = (club_name, club_tag)
     except BrawlStarsAPIError as e:
-        logger.debug(f"{tag}のプレイヤーデータ取得中にAPIエラー。DBフォールバック: {e}")
+        logger.debug(f"プレイヤーデータ取得中にAPIエラーが発生したためDBへフォールバックします (tag={tag}): {e}")
         player = await get_player_from_db(tag, db)
         if not player:
             return templates.TemplateResponse(
@@ -467,7 +467,7 @@ async def get_player_profile_fragment(
             club_name = await get_club_name(club_tag, db) if club_tag else None
             previous_clubs[date] = (club_name, club_tag)
     except Exception as e:
-        logger.error(f"{tag}のプレイヤーデータ取得中にエラー: {e}", exc_info=True)
+        logger.error(f"プレイヤーデータ取得中にエラーが発生しました (tag={tag}): {e}", exc_info=True)
         return templates.TemplateResponse(
             "player/fragments/profile_error.html",
             {"request": request, "lang": lang, "tag": tag, "error_type": "server_error"},
@@ -515,7 +515,7 @@ async def get_player_profile_fragment(
         try:
             await current_login_user.add_to_viewed_accounts(player.tag, db)
         except Exception as e:
-            logger.error(f"閲覧履歴追加エラー: {e}", exc_info=True)
+            logger.error(f"閲覧履歴の追加に失敗しました: {e}", exc_info=True)
         if player.tag == current_login_user.main_account:
             await try_claim_tutorial_mission(current_login_user, db, "view_main_profile")
 
@@ -564,7 +564,7 @@ async def get_player_battles_fragment(
     try:
         player = await get_player(formatted_tag, db)
     except BrawlStarsAPIError as e:
-        logger.debug(f"Player {formatted_tag} not found from API for battles fragment, trying DB fallback: {e}")
+        logger.debug(f"バトル履歴フラグメント用プレイヤーをAPIで取得できなかったためDBへフォールバックします (tag={formatted_tag}): {e}")
         player = await get_player_from_db(formatted_tag, db)
         if not player:
             return templates.TemplateResponse(
@@ -573,14 +573,14 @@ async def get_player_battles_fragment(
                 status_code=404
             )
     except DataBaseError as e:
-        logger.error(f"Database error fetching player {formatted_tag} for battles fragment: {e}", exc_info=True)
+        logger.error(f"バトル履歴フラグメント用プレイヤーの取得中にDBエラーが発生しました (tag={formatted_tag}): {e}", exc_info=True)
         return templates.TemplateResponse(
             "player/fragments/battles_error.html",
             {"request": request, "lang": lang, "tag": formatted_tag, "error_type": "server_error"},
             status_code=500
         )
     except Exception as e:
-        logger.error(f"Unexpected error fetching player {formatted_tag} for battles fragment: {e}", exc_info=True)
+        logger.error(f"バトル履歴フラグメント用プレイヤーの取得中に予期しないエラーが発生しました (tag={formatted_tag}): {e}", exc_info=True)
         return templates.TemplateResponse(
             "player/fragments/battles_error.html",
             {"request": request, "lang": lang, "tag": formatted_tag, "error_type": "server_error"},
@@ -611,7 +611,7 @@ async def get_player_battles_fragment(
             else:
                 before_datetime_utc = datetime.datetime.combine(dt_obj_naive.date(), datetime.time.max, tzinfo=datetime.timezone.utc)
         except ValueError:
-            logger.warning(f"Invalid 'before_date' format: {before_date_str}. Ignoring filter.")
+            logger.warning(f"before_date の形式が不正なためフィルターを無視します (before_date={before_date_str})")
             before_date_str = None
 
     after_datetime_utc: Optional[datetime.datetime] = None
@@ -625,7 +625,7 @@ async def get_player_battles_fragment(
             else:
                 after_datetime_utc = datetime.datetime.combine(dt_obj_naive.date(), datetime.time.min, tzinfo=datetime.timezone.utc)
         except ValueError:
-            logger.warning(f"Invalid 'after_date' format: {after_date_str}. Ignoring filter.")
+            logger.warning(f"after_date の形式が不正なためフィルターを無視します (after_date={after_date_str})")
             after_date_str = None
 
     # [この部分は公開用リポジトリでは非公開にされています]
@@ -679,7 +679,7 @@ async def _battles_analysis_fragment(request: Request, lang: str, player: Any, d
         try:
             await current_login_user.add_to_viewed_accounts(player.tag, db)
         except Exception as e:
-            logger.error(f"閲覧履歴追加エラー: {e}", exc_info=True)
+            logger.error(f"閲覧履歴の追加に失敗しました: {e}", exc_info=True)
         if player.tag == current_login_user.main_account:
             await try_claim_tutorial_mission(current_login_user, db, "view_main_profile")
 
@@ -778,7 +778,7 @@ async def get_player_stats_fragment(
     try:
         player = await get_player(tag, db)
     except BrawlStarsAPIError as e:
-        logger.debug(f"{tag}のプレイヤーデータ取得中にAPIエラー。DBフォールバック: {e}")
+        logger.debug(f"プレイヤーデータ取得中にAPIエラーが発生したためDBへフォールバックします (tag={tag}): {e}")
         player = await get_player_from_db(tag, db)
         if not player:
             return templates.TemplateResponse(
@@ -787,7 +787,7 @@ async def get_player_stats_fragment(
                 status_code=404
             )
     except Exception as e:
-        logger.error(f"{tag}のプレイヤーデータ取得中にエラー: {e}", exc_info=True)
+        logger.error(f"プレイヤーデータ取得中にエラーが発生しました (tag={tag}): {e}", exc_info=True)
         return templates.TemplateResponse(
             "player/fragments/stats_error.html",
             {"request": request, "lang": lang, "tag": tag, "error_type": "server_error"},
@@ -798,10 +798,10 @@ async def get_player_stats_fragment(
     try:
         player_stats_data: PlayerStatsPageData = await get_player_log_trends(db, player.tag, None)
     except DataBaseError as e:
-        logger.error(f"プレイヤー({player.tag})の統計推移データ取得中にエラー: {e}", exc_info=True)
+        logger.error(f"統計推移データの取得中にエラーが発生しました (tag={player.tag}): {e}", exc_info=True)
         player_stats_data = {"log_trends": None, "oldest_log_date": None, "latest_log_date": None, "total_log_days": 0}
     except Exception as e:
-        logger.error(f"プレイヤー({player.tag})の統計推移データ取得中に予期せぬエラー: {e}", exc_info=True)
+        logger.error(f"統計推移データの取得中に予期しないエラーが発生しました (tag={player.tag}): {e}", exc_info=True)
         player_stats_data = {"log_trends": None, "oldest_log_date": None, "latest_log_date": None, "total_log_days": 0}
 
     is_auto_activate = await player.is_auto_activate()
@@ -832,7 +832,7 @@ async def get_player_stats_fragment(
         try:
             await current_login_user.add_to_viewed_accounts(player.tag, db)
         except Exception as e:
-            logger.error(f"閲覧履歴追加エラー: {e}", exc_info=True)
+            logger.error(f"閲覧履歴の追加に失敗しました: {e}", exc_info=True)
         if player.tag == current_login_user.main_account:
             await try_claim_tutorial_mission(current_login_user, db, "view_main_profile")
 
@@ -862,11 +862,11 @@ async def search_players_page(
     # 検索語句のチェックとリダイレクト
     query = q.strip() if q else None
     if not query:
-        logger.debug("Player search query is empty. Redirecting to homepage.")
+        logger.debug("プレイヤー検索クエリが空のためトップページへリダイレクトします")
         try:
             home_url = request.url_for('home', lang=lang)
         except Exception as e:
-            logger.warning(f"Could not generate URL for 'home', falling back to '/': {e}")
+            logger.warning(f"'home' のURL生成に失敗したため '/' へフォールバックします: {e}")
             home_url = f"/{lang}"
         return RedirectResponse(url=home_url, status_code=status.HTTP_302_FOUND)
 
@@ -947,8 +947,8 @@ async def get_player_search_fragment(
         elapsed = time.perf_counter() - search_started
         stats_collector.incr("search.count", kind="player", opt="exact" if exact_on else "old" if old_on else "normal", result="timeout")
         logger.warning(
-            f"Player search timed out for query '{query}' "
-            f"(exact={exact_on}, old={old_on}, page={page}, len={len(query)}, elapsed={elapsed:.2f}s)"
+            f"プレイヤー検索がタイムアウトしました "
+            f"(query='{query}', exact={exact_on}, old={old_on}, page={page}, len={len(query)}, elapsed={elapsed:.2f}s)"
         ) # タイムアウトエラーはWARNINGに
         return templates.TemplateResponse(
             "player/fragments/search_error.html",
@@ -958,8 +958,8 @@ async def get_player_search_fragment(
     except DataBaseError as db_err:
         elapsed = time.perf_counter() - search_started
         logger.error(
-            f"Database error during player search fragment for query '{query}' "
-            f"(exact={exact_on}, old={old_on}, page={page}, elapsed={elapsed:.2f}s): {db_err}"
+            f"プレイヤー検索フラグメントの処理中にDBエラーが発生しました "
+            f"(query='{query}', exact={exact_on}, old={old_on}, page={page}, elapsed={elapsed:.2f}s): {db_err}"
         )
         return templates.TemplateResponse(
             "player/fragments/search_error.html",
@@ -969,8 +969,8 @@ async def get_player_search_fragment(
     except Exception as e:
         elapsed = time.perf_counter() - search_started
         logger.error(
-            f"Error in player search fragment for query '{query}' "
-            f"(exact={exact_on}, old={old_on}, page={page}, elapsed={elapsed:.2f}s): {e}",
+            f"プレイヤー検索フラグメントの処理中にエラーが発生しました "
+            f"(query='{query}', exact={exact_on}, old={old_on}, page={page}, elapsed={elapsed:.2f}s): {e}",
             exc_info=True
         )
         return templates.TemplateResponse(
@@ -1030,8 +1030,8 @@ def _choose_extension_payment(current_user: User, pay: Any, token_cost: int, eli
     pay が "elixir" / "token" ならそれを使う。指定なし(旧UI)は、エリクサーが足りればエリクサー、足りなければトークン。
     """
     elixirs = current_user.auto_track_elixirs or 0
-    no_elixir = "エリクサーが足りません。" if lang == "ja" else "Not enough elixir."
-    no_token = f"トークンが足りません。(現在所持: {current_user.tokens})" if lang == "ja" else f"Not enough tokens. (You have: {current_user.tokens})"
+    no_elixir = "エリクサーが不足しています。" if lang == "ja" else "Not enough elixir."
+    no_token = f"トークンが不足しています（現在所持: {current_user.tokens}）。" if lang == "ja" else f"Not enough tokens. (You have: {current_user.tokens})"
     if pay == "elixir":
         return (True, None) if elixirs >= elixir_cost else (None, no_elixir)
     if pay == "token":
@@ -1124,14 +1124,14 @@ async def _extend_player_tracking(
                    else f"This would exceed the {TRACKING_MAX_DAYS}-day limit.")
         return JSONResponse({"success": False, "message": message}, status_code=400)
     except ValueError as e:
-        logger.warning(f"自動追跡時間の延長処理を中断 (User: {current_user.name}): {e}")
+        logger.warning(f"自動追跡時間の延長処理を中断しました (user={current_user.name}): {e}")
         if use_elixir:
-            message = "エリクサーが足りません。" if lang == "ja" else "Not enough elixir."
+            message = "エリクサーが不足しています。" if lang == "ja" else "Not enough elixir."
         else:
-            message = "トークンが足りません。" if lang == "ja" else "Not enough tokens."
+            message = "トークンが不足しています。" if lang == "ja" else "Not enough tokens."
         return JSONResponse({"success": False, "message": message}, status_code=400)
     except Exception as e:
-        logger.error(f"自動追跡時間の延長処理中にエラー (User: {current_user.name}, Player: {player.tag}): {e}", exc_info=True)
+        logger.error(f"自動追跡時間の延長処理中にエラーが発生しました (user={current_user.name}, tag={player.tag}): {e}", exc_info=True)
         message = "処理中にエラーが発生しました。" if lang == "ja" else "An error occurred during processing."
         return JSONResponse({"success": False, "message": message}, status_code=500)
 
@@ -1247,14 +1247,14 @@ async def extend_player_retention(
         message = "保存期間の上限（10年）を超えるため、延長できません。" if lang == "ja" else "This would exceed the 10-year limit."
         return JSONResponse({"success": False, "message": message}, status_code=400)
     except ValueError as e:
-        logger.warning(f"バトル履歴保存期間の延長処理を中断 (User: {current_user.name}): {e}")
+        logger.warning(f"バトル履歴保存期間の延長処理を中断しました (user={current_user.name}): {e}")
         if use_elixir:
-            message = "エリクサーが足りません。" if lang == "ja" else "Not enough elixir."
+            message = "エリクサーが不足しています。" if lang == "ja" else "Not enough elixir."
         else:
-            message = "トークンが足りません。" if lang == "ja" else "Not enough tokens."
+            message = "トークンが不足しています。" if lang == "ja" else "Not enough tokens."
         return JSONResponse({"success": False, "message": message}, status_code=400)
     except Exception as e:
-        logger.error(f"バトル履歴保存期間の延長処理中にエラー (User: {current_user.name}, Player: {formatted_tag}): {e}", exc_info=True)
+        logger.error(f"バトル履歴保存期間の延長処理中にエラーが発生しました (user={current_user.name}, tag={formatted_tag}): {e}", exc_info=True)
         message = "処理中にエラーが発生しました。" if lang == "ja" else "An error occurred during processing."
         return JSONResponse({"success": False, "message": message}, status_code=500)
 
@@ -1266,7 +1266,7 @@ async def extend_player_retention(
             cached_player_data["battle_log_retention_months"] = new_months
             await set_cache(key=player_cache_key, value=cached_player_data, ttl=1800)
     except Exception as e:
-        logger.warning(f"プレイヤーキャッシュの部分更新に失敗 (Player: {formatted_tag}): {e}")
+        logger.warning(f"プレイヤーキャッシュの部分更新に失敗しました (tag={formatted_tag}): {e}")
 
     add_log_info(request, f"保存期間を{months}ヶ月延長 ({'エリクサー' if use_elixir else 'トークン'})")
     pay_kind = "elixir" if use_elixir else "token"

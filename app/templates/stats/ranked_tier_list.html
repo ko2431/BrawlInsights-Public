@@ -223,7 +223,7 @@
                 {% endfor %}
                 {% if not brawler_stats %}
                 <tr>
-                    <td colspan="6" style="text-align: center; color: #777;">データはありません。</td>
+                    <td colspan="6" style="text-align: center; color: #777;">{% if lang == "ja" %}データはありません。{% else %}No data available.{% endif %}</td>
                 </tr>
                 {% endif %}
             </tbody>
@@ -233,7 +233,7 @@
 
     {# ^ 7. 集計方法についての詳細 #}
     <section class="about-section">
-        <h2 class="page-title--sub">{% if lang == "ja" %}集計方法についての詳細{% else %}Details on Data Aggregation{% endif %}</h1>
+        <h2 class="page-title--sub">{% if lang == "ja" %}集計方法についての詳細{% else %}Details on Data Aggregation{% endif %}</h2>
         {% if lang == "ja" %}
         <p>
             勝敗データの集計期間は過去30日間で、すべてのランク帯が集計対象です。ただし、できる限り実態にそったTier表になるよう、バトルの新しさやランク帯によって、最大で1000倍以上<b>重み</b>を変えて集計しています。

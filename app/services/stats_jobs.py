@@ -123,15 +123,14 @@ async def stats_rollup_task(db: asyncpg.Connection, ctx=None) -> dict[str, Any]:
     try:
         await record_db_gauges(db)
     except Exception as e:
-        logger.warning(f"統計: DB の状態を記録できませんでした: {e}")
+        logger.warning(f"統計: DB状態の記録に失敗しました: {e}")
     try:
         await record_redis_gauges()
     except Exception as e:
-        logger.warning(f"統計: Redis の状態を記録できませんでした: {e}")
+        logger.warning(f"統計: Redis状態の記録に失敗しました: {e}")
     result = await stats_collector.rollup(db)
     logger.info(
-        f"統計のカウンターを DB に移しました: {result['hours']}時間・{result['rows']}行"
-        f"（90日を過ぎた1時間ごとの行 {result['deleted_hourly']}件を削除）"
+        f"統計カウンターをDBへ反映しました (hours={result['hours']}, rows={result['rows']}, deleted_hourly={result['deleted_hourly']})"
     )
     return result
 
@@ -368,7 +367,7 @@ async def sync_auto_annotations(db: asyncpg.Connection) -> int:
                                  ref=f"release:{version}")
             count += 1
     except (OSError, ValueError) as e:
-        logger.warning(f"統計の注釈: バージョン履歴を読めませんでした: {e}")
+        logger.warning(f"統計注釈: バージョン履歴の読み込みに失敗しました: {e}")
 
     campaign_tables = (
         ("board_campaigns", "掲示板企画", "board_campaign"),
@@ -417,14 +416,14 @@ async def stats_daily_snapshot_task(db: asyncpg.Connection, ctx=None, *, day: da
             written += await run()
         except Exception as e:
             failed.append(name)
-            logger.error(f"統計の毎日の記録（{name}）でエラー: {e}", exc_info=True)
+            logger.error(f"日次統計の記録中にエラーが発生しました (job={name}): {e}", exc_info=True)
     try:
         annotations = await sync_auto_annotations(db)
     except Exception as e:
         annotations = 0
         failed.append("annotations")
-        logger.error(f"統計の注釈の同期でエラー: {e}", exc_info=True)
-    logger.info(f"統計の毎日の記録（{day}）: {written}行・注釈 {annotations}件" + (f"・失敗 {', '.join(failed)}" if failed else ""))
+        logger.error(f"統計注釈の同期中にエラーが発生しました: {e}", exc_info=True)
+    logger.info(f"日次統計を記録しました (day={day}, rows={written}, annotations={annotations}" + (f", failed={','.join(failed)}" if failed else "") + ")")
     if failed:
         # 1つでも失敗したらタスクを失敗にする（同じ UTC の日のうち＝JST 9時までは追い実行で前日分をやり直す。
         # 書く値はどれも上書きなので、やり直しても二重にならない）

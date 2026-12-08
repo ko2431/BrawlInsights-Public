@@ -18,7 +18,7 @@
         {% if lang == "ja" %}の値を表示{% else %}values{% endif %}<span x-show="showMine">{% if lang == "ja" %}（{% else %} ({% endif %}<button type="button"
                 class="ranked-dist-mine-check__refresh"
                 :class="{ 'is-refreshing': isRefreshing }"
-                @click.stop.prevent="refreshMine()">{% if lang == "ja" %}更新...{% else %}Update...{% endif %}</button>{% if lang == "ja" %}）{% else %}){% endif %}</span>
+                @click.stop.prevent="refreshMine()">{% if lang == "ja" %}更新…{% else %}Update…{% endif %}</button>{% if lang == "ja" %}）{% else %}){% endif %}</span>
     </label>
     {% else %}
     <label for="distMineCheckbox" class="form-checkbox-label">
@@ -26,7 +26,7 @@
             {% if lang == "ja" %}自分のメインアカウントの値を表示（{% else %}Show main account ({% endif %}<button type="button"
                     class="ranked-dist-mine-check__refresh"
                     :class="{ 'is-refreshing': isRefreshing }"
-                    @click.stop.prevent="refreshMine()">{% if lang == "ja" %}更新...{% else %}Update...{% endif %}</button>{% if lang == "ja" %}）{% else %}){% endif %}
+                    @click.stop.prevent="refreshMine()">{% if lang == "ja" %}更新…{% else %}Update…{% endif %}</button>{% if lang == "ja" %}）{% else %}){% endif %}
         </span>
         <span x-show="!hasMainAccount || !showMine">
             {% if lang == "ja" %}自分のメインアカウントの値を表示{% else %}Show main account{% endif %}

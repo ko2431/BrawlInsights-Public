@@ -28,7 +28,7 @@
             <div x-show="open" x-transition>
             {# <div class="info-block table-description">
                 <img src="{{ url_for('static', path='/images/ui/info.png') }}" alt="情報" class="info-block__icon">
-                <p class="info-block__text">{% if lang == "ja" %}点線がついている項目は、クリックするとその項目の<b>推移</b>を見ることができます。{% else %}Items with dotted lines can be clicked on to see the <b>transition</b> for that item.{% endif %}</p>
+                <p class="info-block__text">{% if lang == "ja" %}点線がついている項目は、クリックするとその項目の<b>推移</b>を見ることができます。{% else %}Items with dotted lines can be clicked on to see the <b>trend</b> for that item.{% endif %}</p>
             </div> #} {# 別途ボタンを設けるようにしたため説明文は削除 #}
             {# テーブル横スクロール用ラッパー #}
             <div class="table-wrapper basic-stats-table-wrapper">
@@ -91,7 +91,7 @@
                                     <span class="stats-table-label">{% if lang == "ja" %}現在トロフィー{% else %}Current Trophies{% endif %}</span>
                                     <a href="{{ url_for('get_player_stats', lang=lang, tag=player.tag[1:]) }}#trophies-trend">
                                         <div class="stats-table-link-button">
-                                            {% if lang == "ja" %}推移 ＞{% else %}Trend ＞{% endif %}
+                                            {% if lang == "ja" %}推移 ＞{% else %}Trend >{% endif %}
                                         </div>
                                     </a>
                                 </div>
@@ -154,7 +154,7 @@
                                     <span class="stats-table-label">{% if lang == "ja" %}{{ label_with_help("平均最多トロフィー", "キャラ1体あたりの最多トロフィーの平均です。", "トロフィー") }}{% else %}{{ label_with_help("Avg. Highest Trophies", "Average highest trophies per brawler.") }}{% endif %}</span>
                                     <a href="{{ url_for('get_player_stats', lang=lang, tag=player.tag[1:]) }}#average-trophies-trend">
                                         <div class="stats-table-link-button">
-                                            {% if lang == "ja" %}推移 ＞{% else %}Trend ＞{% endif %}
+                                            {% if lang == "ja" %}推移 ＞{% else %}Trend >{% endif %}
                                         </div>
                                     </a>
                                 </div>
@@ -172,7 +172,7 @@
                                     <span class="stats-table-label">{% if lang == "ja" %}{{ label_with_help("平均現在トロフィー", "キャラ1体あたりの現在トロフィーの平均です。", "トロフィー") }}{% else %}{{ label_with_help("Avg. Current Trophies", "Average current trophies per brawler.") }}{% endif %}</span>
                                     <a href="{{ url_for('get_player_stats', lang=lang, tag=player.tag[1:]) }}#average-trophies-trend">
                                         <div class="stats-table-link-button">
-                                            {% if lang == "ja" %}推移 ＞{% else %}Trend ＞{% endif %}
+                                            {% if lang == "ja" %}推移 ＞{% else %}Trend >{% endif %}
                                         </div>
                                     </a>
                                 </div>
@@ -190,7 +190,7 @@
                                     <span class="stats-table-label">{% if lang == "ja" %}合計トップランカーレベル{% else %}Total Prestige Level{% endif %}</span>
                                     <a href="{{ url_for('get_player_stats', lang=lang, tag=player.tag[1:]) }}#total-prestige-level-trend">
                                         <div class="stats-table-link-button">
-                                            {% if lang == "ja" %}推移 ＞{% else %}Trend ＞{% endif %}
+                                            {% if lang == "ja" %}推移 ＞{% else %}Trend >{% endif %}
                                         </div>
                                     </a>
                                 </div>
@@ -208,7 +208,7 @@
                                     <span class="stats-table-label">{% if lang == "ja" %}トップランカー1到達数{% else %}Prestige 1 Brawlers{% endif %}</span>
                                     <a href="{{ url_for('get_player_stats', lang=lang, tag=player.tag[1:]) }}#brawler-stats-trend">
                                         <div class="stats-table-link-button">
-                                            {% if lang == "ja" %}推移 ＞{% else %}Trend ＞{% endif %}
+                                            {% if lang == "ja" %}推移 ＞{% else %}Trend >{% endif %}
                                         </div>
                                     </a>
                                 </div>
@@ -226,7 +226,7 @@
                                     <span class="stats-table-label">{% if lang == "ja" %}トップランカー2到達数{% else %}Prestige 2 Brawlers{% endif %}</span>
                                     <a href="{{ url_for('get_player_stats', lang=lang, tag=player.tag[1:]) }}#brawler-stats-trend">
                                         <div class="stats-table-link-button">
-                                            {% if lang == "ja" %}推移 ＞{% else %}Trend ＞{% endif %}
+                                            {% if lang == "ja" %}推移 ＞{% else %}Trend >{% endif %}
                                         </div>
                                     </a>
                                 </div>
@@ -244,7 +244,7 @@
                                     <span class="stats-table-label">{% if lang == "ja" %}トップランカー3到達数{% else %}Prestige 3 Brawlers{% endif %}</span>
                                     <a href="{{ url_for('get_player_stats', lang=lang, tag=player.tag[1:]) }}#brawler-stats-trend">
                                         <div class="stats-table-link-button">
-                                            {% if lang == "ja" %}推移 ＞{% else %}Trend ＞{% endif %}
+                                            {% if lang == "ja" %}推移 ＞{% else %}Trend >{% endif %}
                                         </div>
                                     </a>
                                 </div>
@@ -264,7 +264,7 @@
                                     <span class="stats-table-label">{% if lang == "ja" %}ガチバトル最高ポイント{% else %}Ranked Highest Points{% endif %}</span>
                                     <a href="{{ url_for('get_player_stats', lang=lang, tag=player.tag[1:]) }}#ranked-score-trend">
                                         <div class="stats-table-link-button">
-                                            {% if lang == "ja" %}推移 ＞{% else %}Trend ＞{% endif %}
+                                            {% if lang == "ja" %}推移 ＞{% else %}Trend >{% endif %}
                                         </div>
                                     </a>
                                 </div>
@@ -286,7 +286,7 @@
                                     <span class="stats-table-label">{% if lang == "ja" %}シーズン内最高ポイント{% else %}Season Highest Points{% endif %}</span>
                                     <a href="{{ url_for('get_player_stats', lang=lang, tag=player.tag[1:]) }}#ranked-score-trend">
                                         <div class="stats-table-link-button">
-                                            {% if lang == "ja" %}推移 ＞{% else %}Trend ＞{% endif %}
+                                            {% if lang == "ja" %}推移 ＞{% else %}Trend >{% endif %}
                                         </div>
                                     </a>
                                 </div>
@@ -308,7 +308,7 @@
                                     <span class="stats-table-label">{% if lang == "ja" %}ガチバトル現在ポイント{% else %}Ranked Current Points{% endif %}</span>
                                     <a href="{{ url_for('get_player_stats', lang=lang, tag=player.tag[1:]) }}#ranked-score-trend">
                                         <div class="stats-table-link-button">
-                                            {% if lang == "ja" %}推移 ＞{% else %}Trend ＞{% endif %}
+                                            {% if lang == "ja" %}推移 ＞{% else %}Trend >{% endif %}
                                         </div>
                                     </a>
                                 </div>
@@ -360,7 +360,7 @@
             <div x-show="open" x-transition>
             {# <div class="info-block table-description">
                 <img src="{{ url_for('static', path='/images/ui/info.png') }}" alt="情報" class="info-block__icon">
-                <p class="info-block__text">{% if lang == "ja" %}点線がついている項目は、クリックするとその項目の<b>推移</b>を見ることができます。{% else %}Items with dotted lines can be clicked on to see the <b>transition</b> for that item.{% endif %}</p>
+                <p class="info-block__text">{% if lang == "ja" %}点線がついている項目は、クリックするとその項目の<b>推移</b>を見ることができます。{% else %}Items with dotted lines can be clicked on to see the <b>trend</b> for that item.{% endif %}</p>
             </div> #} {# 別途ボタンを設けるようにしたため説明文は削除 #}
             <div class="table-wrapper">
                 <table class="data-table key-value-table">
@@ -371,7 +371,7 @@
                                     <span class="stats-table-label">{% if lang == "ja" %}アンロック済みキャラ数{% else %}Unlocked Brawlers{% endif %}</span>
                                     <a href="{{ url_for('get_player_stats', lang=lang, tag=player.tag[1:]) }}#brawler-stats-trend">
                                         <div class="stats-table-link-button">
-                                            {% if lang == "ja" %}推移 ＞{% else %}Trend ＞{% endif %}
+                                            {% if lang == "ja" %}推移 ＞{% else %}Trend >{% endif %}
                                         </div>
                                     </a>
                                 </div>
@@ -389,7 +389,7 @@
                                     <span class="stats-table-label">{% if lang == "ja" %}平均パワーレベル{% else %}Avg. Power Level{% endif %}</span>
                                     <a href="{{ url_for('get_player_stats', lang=lang, tag=player.tag[1:]) }}#average-power-level-trend">
                                         <div class="stats-table-link-button">
-                                            {% if lang == "ja" %}推移 ＞{% else %}Trend ＞{% endif %}
+                                            {% if lang == "ja" %}推移 ＞{% else %}Trend >{% endif %}
                                         </div>
                                     </a>
                                 </div>
@@ -407,7 +407,7 @@
                                     <span class="stats-table-label">{% if lang == "ja" %}パワー11到達済み{% else %}Power 11 Brawlers{% endif %}</span>
                                     <a href="{{ url_for('get_player_stats', lang=lang, tag=player.tag[1:]) }}#brawler-stats-trend">
                                         <div class="stats-table-link-button">
-                                            {% if lang == "ja" %}推移 ＞{% else %}Trend ＞{% endif %}
+                                            {% if lang == "ja" %}推移 ＞{% else %}Trend >{% endif %}
                                         </div>
                                     </a>
                                 </div>
@@ -425,7 +425,7 @@
                                     <span class="stats-table-label">{% if lang == "ja" %}所持ガジェット数{% else %}Unlocked Gadgets{% endif %}</span>
                                     <a href="{{ url_for('get_player_stats', lang=lang, tag=player.tag[1:]) }}#accessories-trend">
                                         <div class="stats-table-link-button">
-                                            {% if lang == "ja" %}推移 ＞{% else %}Trend ＞{% endif %}
+                                            {% if lang == "ja" %}推移 ＞{% else %}Trend >{% endif %}
                                         </div>
                                     </a>
                                 </div>
@@ -443,7 +443,7 @@
                                     <span class="stats-table-label">{% if lang == "ja" %}（1キャラあたり）{% else %}(Per Brawler){% endif %}</span>
                                     <a href="{{ url_for('get_player_stats', lang=lang, tag=player.tag[1:]) }}#average-accessories-trend">
                                         <div class="stats-table-link-button">
-                                            {% if lang == "ja" %}推移 ＞{% else %}Trend ＞{% endif %}
+                                            {% if lang == "ja" %}推移 ＞{% else %}Trend >{% endif %}
                                         </div>
                                     </a>
                                 </div>
@@ -461,7 +461,7 @@
                                     <span class="stats-table-label">{% if lang == "ja" %}所持スターパワー数{% else %}Unlocked Star Powers{% endif %}</span>
                                     <a href="{{ url_for('get_player_stats', lang=lang, tag=player.tag[1:]) }}#accessories-trend">
                                         <div class="stats-table-link-button">
-                                            {% if lang == "ja" %}推移 ＞{% else %}Trend ＞{% endif %}
+                                            {% if lang == "ja" %}推移 ＞{% else %}Trend >{% endif %}
                                         </div>
                                     </a>
                                 </div>
@@ -479,7 +479,7 @@
                                     <span class="stats-table-label">{% if lang == "ja" %}（1キャラあたり）{% else %}(Per Brawler){% endif %}</span>
                                     <a href="{{ url_for('get_player_stats', lang=lang, tag=player.tag[1:]) }}#average-accessories-trend">
                                         <div class="stats-table-link-button">
-                                            {% if lang == "ja" %}推移 ＞{% else %}Trend ＞{% endif %}
+                                            {% if lang == "ja" %}推移 ＞{% else %}Trend >{% endif %}
                                         </div>
                                     </a>
                                 </div>
@@ -497,7 +497,7 @@
                                     <span class="stats-table-label">{% if lang == "ja" %}所持ギア数{% else %}Unlocked Gears{% endif %}</span>
                                     <a href="{{ url_for('get_player_stats', lang=lang, tag=player.tag[1:]) }}#accessories-trend">
                                         <div class="stats-table-link-button">
-                                            {% if lang == "ja" %}推移 ＞{% else %}Trend ＞{% endif %}
+                                            {% if lang == "ja" %}推移 ＞{% else %}Trend >{% endif %}
                                         </div>
                                     </a>
                                 </div>
@@ -515,7 +515,7 @@
                                     <span class="stats-table-label">{% if lang == "ja" %}（1キャラあたり）{% else %}(Per Brawler){% endif %}</span>
                                     <a href="{{ url_for('get_player_stats', lang=lang, tag=player.tag[1:]) }}#average-accessories-trend">
                                         <div class="stats-table-link-button">
-                                            {% if lang == "ja" %}推移 ＞{% else %}Trend ＞{% endif %}
+                                            {% if lang == "ja" %}推移 ＞{% else %}Trend >{% endif %}
                                         </div>
                                     </a>
                                 </div>
@@ -533,7 +533,7 @@
                                     <span class="stats-table-label">{% if lang == "ja" %}所持ハイパーチャージ数{% else %}Unlocked Hypercharges{% endif %}</span>
                                     <a href="{{ url_for('get_player_stats', lang=lang, tag=player.tag[1:]) }}#accessories-trend">
                                         <div class="stats-table-link-button">
-                                            {% if lang == "ja" %}推移 ＞{% else %}Trend ＞{% endif %}
+                                            {% if lang == "ja" %}推移 ＞{% else %}Trend >{% endif %}
                                         </div>
                                     </a>
                                 </div>
@@ -551,7 +551,7 @@
                                     <span class="stats-table-label">{% if lang == "ja" %}所持バフィー数{% else %}Unlocked Buffies{% endif %}</span>
                                     <a href="{{ url_for('get_player_stats', lang=lang, tag=player.tag[1:]) }}#accessories-trend">
                                         <div class="stats-table-link-button">
-                                            {% if lang == "ja" %}推移 ＞{% else %}Trend ＞{% endif %}
+                                            {% if lang == "ja" %}推移 ＞{% else %}Trend >{% endif %}
                                         </div>
                                     </a>
                                 </div>
@@ -570,7 +570,7 @@
                                     <span class="stats-table-label">{% if lang == "ja" %}記録ポイント{% else %}Record Points{% endif %}</span>
                                     <a href="{{ url_for('get_player_stats', lang=lang, tag=player.tag[1:]) }}#record-points-trend">
                                         <div class="stats-table-link-button">
-                                            {% if lang == "ja" %}推移 ＞{% else %}Trend ＞{% endif %}
+                                            {% if lang == "ja" %}推移 ＞{% else %}Trend >{% endif %}
                                         </div>
                                     </a>
                                 </div>
@@ -611,7 +611,7 @@
                                     <span class="stats-table-label">{% if lang == "ja" %}累計名声ポイント{% else %}Total Fame Points{% endif %}</span>
                                     <a href="{{ url_for('get_player_stats', lang=lang, tag=player.tag[1:]) }}#fame-points-trend">
                                         <div class="stats-table-link-button">
-                                            {% if lang == "ja" %}推移 ＞{% else %}Trend ＞{% endif %}
+                                            {% if lang == "ja" %}推移 ＞{% else %}Trend >{% endif %}
                                         </div>
                                     </a>
                                 </div>
@@ -658,7 +658,7 @@
                                     <span class="stats-table-label">{% if lang == "ja" %}最大連勝数{% else %}Max Win Streak{% endif %}</span>
                                     <a href="{{ url_for('get_player_stats', lang=lang, tag=player.tag[1:]) }}#max-winstreak-trend">
                                         <div class="stats-table-link-button">
-                                            {% if lang == "ja" %}推移 ＞{% else %}Trend ＞{% endif %}
+                                            {% if lang == "ja" %}推移 ＞{% else %}Trend >{% endif %}
                                         </div>
                                     </a>
                                 </div>
@@ -687,7 +687,7 @@
                                     <span class="stats-table-label">{% if lang == "ja" %}合計旧マスタリー{% else %}Total Old Mastery{% endif %}</span>
                                     <a href="{{ url_for('get_player_stats', lang=lang, tag=player.tag[1:]) }}#total-mastery-trend">
                                         <div class="stats-table-link-button">
-                                            {% if lang == "ja" %}推移 ＞{% else %}Trend ＞{% endif %}
+                                            {% if lang == "ja" %}推移 ＞{% else %}Trend >{% endif %}
                                         </div>
                                     </a>
                                 </div>
@@ -705,7 +705,7 @@
                                     <span class="stats-table-label">{% if lang == "ja" %}平均旧マスタリー{% else %}Avg. Old Mastery{% endif %}</span>
                                     <a href="{{ url_for('get_player_stats', lang=lang, tag=player.tag[1:]) }}#average-mastery-trend">
                                         <div class="stats-table-link-button">
-                                            {% if lang == "ja" %}推移 ＞{% else %}Trend ＞{% endif %}
+                                            {% if lang == "ja" %}推移 ＞{% else %}Trend >{% endif %}
                                         </div>
                                     </a>
                                 </div>
@@ -1221,7 +1221,7 @@
                                     <span class="stats-table-label">{% if lang == "ja" %}合計スキン所持数{% else %}Total Skins{% endif %}</span>
                                     <a href="{{ url_for('get_player_stats', lang=lang, tag=player.tag[1:]) }}#owned-skin-count-trend">
                                         <div class="stats-table-link-button">
-                                            {% if lang == "ja" %}推移 ＞{% else %}Trend ＞{% endif %}
+                                            {% if lang == "ja" %}推移 ＞{% else %}Trend >{% endif %}
                                         </div>
                                     </a>
                                 </div>
@@ -1419,7 +1419,7 @@
             <div x-show="open" x-transition>
             {# <div class="info-block table-description">
                 <img src="{{ url_for('static', path='/images/ui/info.png') }}" alt="情報" class="info-block__icon">
-                <p class="info-block__text">{% if lang == "ja" %}点線がついている項目は、クリックするとその項目の<b>推移</b>を見ることができます。{% else %}Items with dotted lines can be clicked on to see the <b>transition</b> for that item.{% endif %}</p>
+                <p class="info-block__text">{% if lang == "ja" %}点線がついている項目は、クリックするとその項目の<b>推移</b>を見ることができます。{% else %}Items with dotted lines can be clicked on to see the <b>trend</b> for that item.{% endif %}</p>
             </div> #}
             <div class="table-wrapper">
                 <table class="data-table key-value-table">
@@ -1430,7 +1430,7 @@
                                     <span class="stats-table-label">{% if lang == "ja" %}推定プレイ時間{% else %}Est. Play Time{% endif %}</span>
                                     <a href="{{ url_for('get_player_stats', lang=lang, tag=player.tag[1:]) }}#play-time-trend">
                                         <div class="stats-table-link-button">
-                                            {% if lang == "ja" %}推移 ＞{% else %}Trend ＞{% endif %}
+                                            {% if lang == "ja" %}推移 ＞{% else %}Trend >{% endif %}
                                         </div>
                                     </a>
                                 </div>
@@ -1448,7 +1448,7 @@
                                     <span class="stats-table-label">{% if lang == "ja" %}3対3勝利数{% else %}3v3 Victories{% endif %}</span>
                                     <a href="{{ url_for('get_player_stats', lang=lang, tag=player.tag[1:]) }}#victories-trend">
                                         <div class="stats-table-link-button">
-                                            {% if lang == "ja" %}推移 ＞{% else %}Trend ＞{% endif %}
+                                            {% if lang == "ja" %}推移 ＞{% else %}Trend >{% endif %}
                                         </div>
                                     </a>
                                 </div>
@@ -1466,7 +1466,7 @@
                                     <span class="stats-table-label">{% if lang == "ja" %}ソロ勝利数{% else %}Solo Victories{% endif %}</span>
                                     <a href="{{ url_for('get_player_stats', lang=lang, tag=player.tag[1:]) }}#victories-trend">
                                         <div class="stats-table-link-button">
-                                            {% if lang == "ja" %}推移 ＞{% else %}Trend ＞{% endif %}
+                                            {% if lang == "ja" %}推移 ＞{% else %}Trend >{% endif %}
                                         </div>
                                     </a>
                                 </div>
@@ -1484,7 +1484,7 @@
                                     <span class="stats-table-label">{% if lang == "ja" %}デュオ勝利数{% else %}Duo Victories{% endif %}</span>
                                     <a href="{{ url_for('get_player_stats', lang=lang, tag=player.tag[1:]) }}#victories-trend">
                                         <div class="stats-table-link-button">
-                                            {% if lang == "ja" %}推移 ＞{% else %}Trend ＞{% endif %}
+                                            {% if lang == "ja" %}推移 ＞{% else %}Trend >{% endif %}
                                         </div>
                                     </a>
                                 </div>
@@ -1768,7 +1768,7 @@
                                     {# クラブ名はカラータグ含む可能性あり #}
                                     <a href="{{ url_for('get_club_profile', lang=lang, tag=tag[1:]) }}" style="color: inherit; text-decoration: underline;">{{ name|safe }}</a>
                                 {% else %}
-                                    <span style="color: #888;">{% if lang == "ja" %}(クラブなし){% else %}(No Club){% endif %}</span>
+                                    <span style="color: #888;">{% if lang == "ja" %}（クラブなし）{% else %}(No Club){% endif %}</span>
                                 {% endif %}
                             </td>
                         </tr>
@@ -2231,7 +2231,7 @@
         </div>
 
         <div class="skin-modal__body">
-            <p class="skin-modal__message" x-show="isLoading">{% if lang == "ja" %}読み込み中...{% else %}Loading...{% endif %}</p>
+            <p class="skin-modal__message" x-show="isLoading">{% if lang == "ja" %}読み込み中…{% else %}Loading…{% endif %}</p>
             <div class="skin-modal__message" x-show="hasError">
                 <p>{% if lang == "ja" %}スキン一覧を読み込めませんでした。{% else %}Failed to load skins.{% endif %}</p>
                 <button type="button" class="button button--secondary skin-modal__retry" @click="loadSkins()">{% if lang == "ja" %}再試行{% else %}Retry{% endif %}</button>

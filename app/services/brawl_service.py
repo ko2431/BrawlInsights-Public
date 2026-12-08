@@ -61,7 +61,7 @@ def get_brawlstats_client() -> brawlstats.Client:
 
     try:
         _brawlstats_client = brawlstats.Client(BRAWL_TOKEN)
-        logger.info("Brawl Stats APIクライアントを遅延初期化しました。")
+        logger.info("Brawl Stats APIクライアントを遅延初期化しました")
     except Exception as e:
         logger.warning(f"Brawl Stats APIクライアントの初期化に失敗しました: {e}")
         raise BrawlStarsAPIError("Brawl Stars APIクライアントの初期化に失敗しました。") from e
@@ -77,7 +77,7 @@ async def mark_brawlstats_api_unavailable() -> None:
     """公式APIが落ちていることを短時間キャッシュし、連続ヒットを防ぐ。"""
     already = await get_cache(BRAWLSTATS_API_UNAVAILABLE_CACHE_KEY)
     if not already:
-        logger.warning("Brawl Stars APIが応答しないため、一時的にAPI呼び出しを抑制します。")
+        logger.warning("Brawl Stars APIが応答しないため、一時的にAPI呼び出しを抑制します")
     await set_cache(BRAWLSTATS_API_UNAVAILABLE_CACHE_KEY, True, ttl=BRAWLSTATS_API_UNAVAILABLE_TTL)
 
 
@@ -847,7 +847,7 @@ async def calc_num_of_available_brawlers(db: asyncpg.Connection) -> int:
         try:
             lock_token = await _acquire_redis_lock(redis_client, NUM_OF_AVAILABLE_BRAWLERS_LOCK_KEY, NUM_OF_AVAILABLE_BRAWLERS_LOCK_TTL)
         except Exception as lock_err:
-            logger.warning(f"キャラクター数の計算ロック取得中にエラー: {lock_err}")
+            logger.warning(f"キャラクター数の計算ロック取得中にエラーが発生しました: {lock_err}")
         if not lock_token:
             stale_data = await get_cache(NUM_OF_AVAILABLE_BRAWLERS_STALE_KEY)
             if stale_data:
@@ -867,7 +867,7 @@ async def calc_num_of_available_brawlers(db: asyncpg.Connection) -> int:
             try:
                 await _release_redis_lock(redis_client, NUM_OF_AVAILABLE_BRAWLERS_LOCK_KEY, lock_token)
             except Exception as unlock_err:
-                logger.warning(f"キャラクター数の計算ロック解放中にエラー: {unlock_err}")
+                logger.warning(f"キャラクター数の計算ロック解放中にエラーが発生しました: {unlock_err}")
 
 async def get_released_brawler_ids(db: asyncpg.Connection) -> set[int] | None:
     """リリース済みのキャラクターのIDを取得する。10分間のキャッシュ。
@@ -896,7 +896,7 @@ async def get_released_brawler_ids(db: asyncpg.Connection) -> set[int] | None:
             """
         )
     except Exception as e:
-        logger.warning(f"リリース済みキャラクターの取得中にエラー。キャラを絞り込まずに使います: {e}")
+        logger.warning(f"リリース済みキャラクターの取得中にエラーが発生したため、絞り込みなしで処理します: {e}")
         return None
     released_ids = [row["id"] for row in rows]
     if not released_ids:
@@ -1271,7 +1271,7 @@ async def get_custom_ranking(db: asyncpg.Connection, ranking_type: str, region: 
     try:
         results = await db.fetch(query, *params)
     except asyncpg.PostgresError as e:
-        logger.error(f"カスタムランキング取得中にDBエラー: {e}", exc_info=True)
+        logger.error(f"カスタムランキングの取得中にDBエラーが発生しました: {e}", exc_info=True)
         raise DataBaseError("ランキングデータの取得中にエラーが発生しました。") from e
 
     ranking_list = [RankingPlayer(dbrow=row, i=i, score_name=ranking_type) for i, row in enumerate(results, 1)]
