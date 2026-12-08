@@ -24,11 +24,17 @@ function bookmarkButtonHandler(viewedPlayerTag, viewedPlayerName) {
         },
 
         showMainAccountAlert() {
-            alert("{% if lang == 'ja' %}このアカウントはメインアカウントとして設定されています。変更はアカウントタブで行ってください。{% else %}This is your main account. Changes can be made in the Account Settings.{% endif %}");
+            window.biNotice("{% if lang == 'ja' %}このアカウントはメインアカウントです\n変更はアカウントタブで行えます{% else %}This is your main account\nYou can change it in the Account tab{% endif %}", 'info');
         },
 
         showSubAccountAlert() {
-            alert("{% if lang == 'ja' %}このアカウントはサブアカウントとして登録されています。登録解除や並び替えはアカウントタブで行ってください。{% else %}This is one of your sub accounts. You can unregister or reorder it in the Account tab.{% endif %}");
+            window.biNotice("{% if lang == 'ja' %}このアカウントはサブアカウントです\n登録の解除や並び替えはアカウントタブで行えます{% else %}This is one of your sub accounts\nYou can unregister or reorder it in the Account tab{% endif %}", 'info');
+        },
+
+        // 結果を小さなお知らせで出す（追加・削除は成功、上限・登録済みなどは案内、それ以外は失敗）
+        notifyResult(data) {
+            const tone = data.success ? 'ok' : (data.action === 'error' || !data.action ? 'ng' : 'info');
+            window.biNotice(data.message, tone);
         },
 
         async confirmAddBookmark() {
@@ -60,6 +66,7 @@ function bookmarkButtonHandler(viewedPlayerTag, viewedPlayerName) {
                     const data = await response.json();
                     this.message = data.message;
                     this.lastActionSuccess = data.success;
+                    this.notifyResult(data);
                     if (data.success) {
                         this.isBookmarked = true;
                         // currentUserBookmarks を更新 (より正確にはサーバーから最新リストを取得するのが望ましいが、簡易的に)
@@ -73,6 +80,7 @@ function bookmarkButtonHandler(viewedPlayerTag, viewedPlayerName) {
                 } catch (error) {
                     this.message = '{% if lang=="ja" %}エラーが発生しました。{% else %}An error occurred.{% endif %}';
                     this.lastActionSuccess = false;
+                    window.biNotice.net();
                 }
             }
         },
@@ -90,6 +98,7 @@ function bookmarkButtonHandler(viewedPlayerTag, viewedPlayerName) {
                     const data = await response.json();
                     this.message = data.message;
                     this.lastActionSuccess = data.success;
+                    this.notifyResult(data);
                     if (data.success) {
                         this.isBookmarked = false;
                         // currentUserBookmarks を更新
@@ -101,6 +110,7 @@ function bookmarkButtonHandler(viewedPlayerTag, viewedPlayerName) {
                 } catch (error) {
                     this.message = '{% if lang=="ja" %}エラーが発生しました。{% else %}An error occurred.{% endif %}';
                     this.lastActionSuccess = false;
+                    window.biNotice.net();
                 }
             }
         }

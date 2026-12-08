@@ -584,22 +584,22 @@ async def add_bookmark_endpoint(
     
     # メッセージの多言語対応 (簡易版)
     message_dict_ja = {
-        "added": "ブックマークに追加しました。",
-        "overwritten": f"ブックマークを上書きしました。", # 上書きされたタグの情報は別途取得・表示が必要
-        "limit_reached": "ブックマークの上限に達しています。",
-        "already_exists": "既にブックマーク済みです。",
-        "is_main": "メインアカウントはブックマークできません。",
-        "is_sub": "サブアカウントはブックマークできません。",
-        "error": "処理中にエラーが発生しました。"
+        "added": "ブックマークに追加しました",
+        "overwritten": "最後のブックマークと入れ替えました", # 上書きされたタグの情報は別途取得・表示が必要
+        "limit_reached": "ブックマークの上限に達しています",
+        "already_exists": "すでにブックマークしています",
+        "is_main": "メインアカウントはブックマークできません",
+        "is_sub": "サブアカウントはブックマークできません",
+        "error": "エラーが発生しました\n時間をおいて再度お試しください"
     }
     message_dict_en = {
-        "added": "Added to bookmarks.",
-        "overwritten": f"Overwrote bookmark.",
-        "limit_reached": "Bookmark limit reached.",
-        "already_exists": "Already bookmarked.",
-        "is_main": "Main account cannot be bookmarked.",
-        "is_sub": "Sub accounts cannot be bookmarked.",
-        "error": "An error occurred."
+        "added": "Added to bookmarks",
+        "overwritten": "Replaced your last bookmark",
+        "limit_reached": "Bookmark limit reached",
+        "already_exists": "Already bookmarked",
+        "is_main": "Your main account can't be bookmarked",
+        "is_sub": "Sub accounts can't be bookmarked",
+        "error": "Something went wrong\nPlease try again later"
     }
     
     message = ""
@@ -638,14 +638,14 @@ async def remove_bookmark_endpoint(
     success, message_key, action = await current_user.remove_bookmark(player_tag_to_remove, db)
 
     message_dict_ja = {
-        "removed": "ブックマークから削除しました。",
-        "not_found": "指定されたタグはブックマークされていません。",
-        "error": "処理中にエラーが発生しました。"
+        "removed": "ブックマークから削除しました",
+        "not_found": "ブックマークされていません",
+        "error": "エラーが発生しました\n時間をおいて再度お試しください"
     }
     message_dict_en = {
-        "removed": "Removed from bookmarks.",
-        "not_found": "The specified tag is not bookmarked.",
-        "error": "An error occurred."
+        "removed": "Removed from bookmarks",
+        "not_found": "Not bookmarked",
+        "error": "Something went wrong\nPlease try again later"
     }
     message = message_dict_ja.get(action, message_dict_ja["error"]) if current_user.lang == "ja" else message_dict_en.get(action, message_dict_en["error"])
 
@@ -740,18 +740,18 @@ async def add_club_bookmark_endpoint(
     success, message_key, action = await current_user.add_club_bookmark(club_tag_to_add, db, payload.overwrite)
 
     message_dict_ja = {
-        "added": "ブックマークに追加しました。",
-        "overwritten": "ブックマークを上書きしました。",
-        "limit_reached": "ブックマークの上限に達しています。",
-        "already_exists": "既にブックマーク済みです。",
-        "error": "処理中にエラーが発生しました。"
+        "added": "ブックマークに追加しました",
+        "overwritten": "最後のブックマークと入れ替えました",
+        "limit_reached": "ブックマークの上限に達しています",
+        "already_exists": "すでにブックマークしています",
+        "error": "エラーが発生しました\n時間をおいて再度お試しください"
     }
     message_dict_en = {
-        "added": "Added to bookmarks.",
-        "overwritten": "Overwrote bookmark.",
-        "limit_reached": "Bookmark limit reached.",
-        "already_exists": "Already bookmarked.",
-        "error": "An error occurred."
+        "added": "Added to bookmarks",
+        "overwritten": "Replaced your last bookmark",
+        "limit_reached": "Bookmark limit reached",
+        "already_exists": "Already bookmarked",
+        "error": "Something went wrong\nPlease try again later"
     }
 
     message = message_dict_ja.get(action, message_dict_ja["error"]) if current_user.lang == "ja" else message_dict_en.get(action, message_dict_en["error"])
@@ -780,14 +780,14 @@ async def remove_club_bookmark_endpoint(
     success, message_key, action = await current_user.remove_club_bookmark(club_tag_to_remove, db)
 
     message_dict_ja = {
-        "removed": "ブックマークから削除しました。",
-        "not_found": "指定されたタグはブックマークされていません。",
-        "error": "処理中にエラーが発生しました。"
+        "removed": "ブックマークから削除しました",
+        "not_found": "ブックマークされていません",
+        "error": "エラーが発生しました\n時間をおいて再度お試しください"
     }
     message_dict_en = {
-        "removed": "Removed from bookmarks.",
-        "not_found": "The specified tag is not bookmarked.",
-        "error": "An error occurred."
+        "removed": "Removed from bookmarks",
+        "not_found": "Not bookmarked",
+        "error": "Something went wrong\nPlease try again later"
     }
     message = message_dict_ja.get(action, message_dict_ja["error"]) if current_user.lang == "ja" else message_dict_en.get(action, message_dict_en["error"])
 
@@ -1181,7 +1181,7 @@ async def claim_rewarded_token_process(
             return JSONResponse({"success": False, "message": message}, status_code=status.HTTP_400_BAD_REQUEST)
 
         if claim_status == main_account_reward_service.CLAIM_SUCCESS:
-            message = "15トークンを獲得しました。" if lang == "ja" else "You earned 15 tokens!"
+            message = "15トークンを獲得しました" if lang == "ja" else "Earned 15 tokens"
             return JSONResponse({
                 "success": True, 
                 "message": message,
@@ -1242,16 +1242,16 @@ async def claim_rewarded_ticket_process(
         if current_user.is_delete_ads:
             converted_tokens = 20
             message = (
-                f"チケット2枚の代替報酬として、トークンを{converted_tokens}個受け取りました。\n"
-                f"(トークン数: {before_token_balance} → {current_user.tokens})"
+                f"チケットの代替報酬として{converted_tokens}トークンを獲得しました\n"
+                f"（トークン数: {before_token_balance} → {current_user.tokens}）"
                 if lang == "ja"
-                else f"You received {converted_tokens} tokens instead of 2 tickets.\n(Tokens: {before_token_balance} -> {current_user.tokens})"
+                else f"Earned {converted_tokens} tokens as a substitute for tickets\n(Tokens: {before_token_balance} → {current_user.tokens})"
             )
         else:
             message = (
-                f"チケットを2枚受け取りました。\n(チケット数: {before_ticket_balance} → {current_user.ad_skip_tickets})"
+                f"チケットを2枚獲得しました\n（チケット数: {before_ticket_balance} → {current_user.ad_skip_tickets}）"
                 if lang == "ja"
-                else f"You received 2 tickets.\n(Tickets: {before_ticket_balance} -> {current_user.ad_skip_tickets})"
+                else f"Earned 2 tickets\n(Tickets: {before_ticket_balance} → {current_user.ad_skip_tickets})"
             )
 
         return JSONResponse({
@@ -1356,9 +1356,9 @@ async def purchase_ticket_pack_process(
     await try_claim_tutorial_mission(current_user, db, "spend_tokens")
 
     message = (
-        f"チケットを{payload.ticket_count}枚購入しました。\n(チケット数: {before_tickets} → {current_user.ad_skip_tickets})"
+        f"チケットを{payload.ticket_count}枚購入しました\n（チケット数: {before_tickets} → {current_user.ad_skip_tickets}）"
         if lang == "ja"
-        else f"Purchased {payload.ticket_count} tickets.\n(Tickets: {before_tickets} -> {current_user.ad_skip_tickets})"
+        else f"Purchased {payload.ticket_count} tickets\n(Tickets: {before_tickets} → {current_user.ad_skip_tickets})"
     )
     return JSONResponse(
         {
@@ -1438,9 +1438,9 @@ async def sell_tickets_process(
     )
 
     message = (
-        f"チケット{sold_tickets}枚を{converted_tokens}トークンに売却しました。\n(トークン数: {before_tokens} → {current_user.tokens})"
+        f"チケット{sold_tickets}枚を{converted_tokens}トークンに売却しました\n（トークン数: {before_tokens} → {current_user.tokens}）"
         if lang == "ja"
-        else f"Sold {sold_tickets} tickets for {converted_tokens} tokens.\n(Tokens: {before_tokens} -> {current_user.tokens})"
+        else f"Sold {sold_tickets} tickets for {converted_tokens} tokens\n(Tokens: {before_tokens} → {current_user.tokens})"
     )
     return JSONResponse(
         {
@@ -1516,9 +1516,9 @@ async def sell_elixirs_process(
     )
 
     message = (
-        f"{sold_elixirs}エリクサーを{converted_tokens}トークンに売却しました。\n(トークン数: {before_tokens} → {current_user.tokens})"
+        f"{sold_elixirs}エリクサーを{converted_tokens}トークンに売却しました\n（トークン数: {before_tokens} → {current_user.tokens}）"
         if lang == "ja"
-        else f"Sold {sold_elixirs} elixir for {converted_tokens} tokens.\n(Tokens: {before_tokens} -> {current_user.tokens})"
+        else f"Sold {sold_elixirs} elixir for {converted_tokens} tokens\n(Tokens: {before_tokens} → {current_user.tokens})"
     )
     return JSONResponse(
         {
@@ -1805,9 +1805,9 @@ async def claim_app_login_mission(
         result = await current_user.claim_app_login_mission(db, platform)
         if result == "success":
             message = (
-                f"ミッションを達成しました。{APP_LOGIN_MISSION_REWARD}トークンを獲得しました。"
+                f"ミッションを達成しました\n{APP_LOGIN_MISSION_REWARD}トークンを獲得しました"
                 if lang == "ja"
-                else f"Mission completed. You earned {APP_LOGIN_MISSION_REWARD} tokens."
+                else f"Mission completed\nEarned {APP_LOGIN_MISSION_REWARD} tokens"
             )
             return JSONResponse(status_code=status.HTTP_200_OK, content={"success": True, "message": message})
         if result == "main_account_claimed":

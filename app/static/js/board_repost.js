@@ -65,34 +65,34 @@
         const ja = lang === 'ja';
         switch (blocked.code) {
             case 'prohibit_posting':
-                return ja ? '投稿が制限されているため、リポストできません。' : "You can't repost because posting is restricted on your account.";
+                return ja ? '投稿が制限されているためリポストできません' : "You can't repost because posting is restricted";
             case 'cooldown':
-                return ja ? `この投稿は、あと${wait}でリポストできます。` : `You can repost this post in ${wait}.`;
+                return ja ? `この投稿はあと${wait}でリポストできます` : `You can repost this post in ${wait}`;
             case 'user_interval':
                 return ja
-                    ? `リポストは30分に1回までです。あと${wait}でリポストできます。`
-                    : `You can repost once every 30 minutes. You can repost again in ${wait}.`;
+                    ? `リポストは30分に1回までです\nあと${wait}でリポストできます`
+                    : `You can repost once every 30 minutes\nYou can repost again in ${wait}`;
             default:
                 return ja
-                    ? `トークンが足りないため、リポストできません（${state.cost}トークン必要です。現在のトークン数: ${state.tokens}）。`
-                    : `You don't have enough tokens to repost (${state.cost} tokens needed. You have ${state.tokens}).`;
+                    ? `トークンが足りないためリポストできません\n（必要: ${state.cost}・所持: ${state.tokens}）`
+                    : `Not enough tokens to repost\n(Needed: ${state.cost}, you have: ${state.tokens})`;
         }
     }
 
-    // グレーアウトの切り替え（押せないときも押下でアラートを出すため disabled にはしない）
+    // グレーアウトの切り替え（押せないときも押下で理由を出すため disabled にはしない）
     function applyState(el, mutedClass) {
         const blocked = evaluate(readState(el));
         el.classList.toggle(mutedClass, Boolean(blocked));
         el.setAttribute('aria-disabled', blocked ? 'true' : 'false');
     }
 
-    // 確認 → リポスト → 結果のアラート。成功したらサーバーの応答（新しい状態を含む）を返す
+    // 確認 → リポスト → 結果の小さなお知らせ。成功したらサーバーの応答（新しい状態を含む）を返す
     async function run(el, lang) {
         if (el.dataset.processing === '1') return null;
         const state = readState(el);
         const blocked = evaluate(state);
         if (blocked) {
-            alert(blockedMessage(blocked, state, lang));
+            window.biNotice(blockedMessage(blocked, state, lang), 'info');
             return null;
         }
         const after = state.tokens - state.cost;
@@ -109,7 +109,7 @@
                 if (response.status === 401) {
                     if (window.BINeedLogin) window.BINeedLogin.open('repost'); else location.href = `/${lang}/login?next=${encodeURIComponent(location.pathname + location.search)}`;
                 } else {
-                    alert(data.detail || (lang === 'ja' ? 'リポストに失敗しました。' : 'Failed to repost.'));
+                    window.biNotice.fail(lang === 'ja' ? 'リポストできませんでした' : "Couldn't repost", data.detail);
                 }
                 return null;
             }
@@ -118,10 +118,10 @@
                 postAvailableAt: data.post_available_at,
                 userAvailableAt: data.user_available_at,
             });
-            alert(data.message);
+            window.biNotice(data.message || (lang === 'ja' ? '投稿をリポストしました' : 'Post reposted'));
             return data;
         } catch {
-            alert(lang === 'ja' ? 'エラーが発生しました' : 'An error occurred');
+            window.biNotice.net();
             return null;
         } finally {
             el.dataset.processing = '0';

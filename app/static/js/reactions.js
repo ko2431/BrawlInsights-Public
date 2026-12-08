@@ -28,11 +28,11 @@
     const ja = lang === 'ja';
 
     const TEXTS = ja ? {
-        rate_limited: 'リアクションの操作が多すぎます。少し時間をおいてからもう一度お試しください。',
-        too_many_kinds: `このメッセージには、これ以上の種類のリアクションを付けられません（${MAX_KINDS}種類まで）。`,
-        invalid_emoji: 'このリアクションは使えません。',
-        network: '通信に失敗しました。もう一度お試しください。',
-        failed: 'リアクションできませんでした。',
+        rate_limited: 'リアクションの操作が多すぎます\n時間をおいて再度お試しください',
+        too_many_kinds: 'リアクションの上限に達しました',
+        invalid_emoji: 'このリアクションは使えません',
+        network: '通信に失敗しました\n通信状況を確認してください',
+        failed: 'リアクションできませんでした',
         more: '他',
         picker: 'ほかの絵文字',
         pickerTitle: '絵文字を選ぶ',
@@ -40,11 +40,11 @@
         loading: '読み込み中...',
         loadFailed: '絵文字を読み込めませんでした。',
     } : {
-        rate_limited: 'Too many reactions. Please wait a moment and try again.',
-        too_many_kinds: `This message can't take more kinds of reactions (up to ${MAX_KINDS}).`,
-        invalid_emoji: 'This reaction is not available.',
-        network: 'Connection failed. Please try again.',
-        failed: 'Could not react.',
+        rate_limited: 'Too many reactions\nPlease try again later',
+        too_many_kinds: 'Reaction limit reached',
+        invalid_emoji: 'This reaction is not available',
+        network: 'Connection failed\nCheck your connection',
+        failed: "Couldn't react",
         more: '+',
         picker: 'More emojis',
         pickerTitle: 'Pick an emoji',

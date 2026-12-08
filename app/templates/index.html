@@ -1018,34 +1018,34 @@
                 if (target === 'bookmarks') {
                     if (lang === 'ja') {
                         confirmMessage = `15トークン消費して、プレイヤーのブックマーク枠を${slotsToAdd}枠拡張しますか？\n(トークン数: ${userTokens} → ${userTokens - cost})`;
-                        successMessage = `プレイヤーのブックマーク枠を${slotsToAdd}枠拡張しました。`;
+                        successMessage = `プレイヤーのブックマーク枠を${slotsToAdd}枠拡張しました`;
                     } else {
                         confirmMessage = `Spend 15 tokens to expand bookmark slots by ${slotsToAdd}?\n(Tokens: ${userTokens} → ${userTokens - cost})`;
-                        successMessage = `Expanded bookmark slots by ${slotsToAdd}.`;
+                        successMessage = `Expanded bookmark slots by ${slotsToAdd}`;
                     }
                 } else if (target === 'history') {
                     if (lang === 'ja') {
                         confirmMessage = `15トークン消費して、プレイヤーの閲覧履歴表示枠を${slotsToAdd}枠拡張しますか？\n(トークン数: ${userTokens} → ${userTokens - cost})`;
-                        successMessage = `プレイヤーの閲覧履歴表示枠を${slotsToAdd}枠拡張しました。`;
+                        successMessage = `プレイヤーの閲覧履歴表示枠を${slotsToAdd}枠拡張しました`;
                     } else {
                         confirmMessage = `Spend 15 tokens to expand history display slots by ${slotsToAdd}?\n(Tokens: ${userTokens} → ${userTokens - cost})`;
-                        successMessage = `Expanded history display slots by ${slotsToAdd}.`;
+                        successMessage = `Expanded history display slots by ${slotsToAdd}`;
                     }
                 } else if (target === 'club_bookmarks') {
                     if (lang === 'ja') {
                         confirmMessage = `15トークン消費して、クラブのブックマーク枠を${slotsToAdd}枠拡張しますか？\n(トークン数: ${userTokens} → ${userTokens - cost})`;
-                        successMessage = `クラブのブックマーク枠を${slotsToAdd}枠拡張しました。`;
+                        successMessage = `クラブのブックマーク枠を${slotsToAdd}枠拡張しました`;
                     } else {
                         confirmMessage = `Spend 15 tokens to expand club bookmark slots by ${slotsToAdd}?\n(Tokens: ${userTokens} → ${userTokens - cost})`;
-                        successMessage = `Expanded club bookmark slots by ${slotsToAdd}.`;
+                        successMessage = `Expanded club bookmark slots by ${slotsToAdd}`;
                     }
                 } else if (target === 'club_history') {
                     if (lang === 'ja') {
                         confirmMessage = `15トークン消費して、クラブの閲覧履歴表示枠を${slotsToAdd}枠拡張しますか？\n(トークン数: ${userTokens} → ${userTokens - cost})`;
-                        successMessage = `クラブの閲覧履歴表示枠を${slotsToAdd}枠拡張しました。`;
+                        successMessage = `クラブの閲覧履歴表示枠を${slotsToAdd}枠拡張しました`;
                     } else {
                         confirmMessage = `Spend 15 tokens to expand club history display slots by ${slotsToAdd}?\n(Tokens: ${userTokens} → ${userTokens - cost})`;
-                        successMessage = `Expanded club history display slots by ${slotsToAdd}.`;
+                        successMessage = `Expanded club history display slots by ${slotsToAdd}`;
                     }
                 }
 
@@ -1075,16 +1075,16 @@
                         const result = await response.json();
 
                         if (response.ok && result.success) {
-                            // 成功メッセージをサーバーからのものにする場合は result.message を使用
-                            alert(successMessage);
-                            window.location.reload(); // ページをリロードして変更を反映
+                            // 読み込み直して変更を反映し、その後に小さなお知らせを出す
+                            window.biNotice.later(successMessage);
+                            window.location.reload();
                         } else {
                             // 失敗時
-                            alert(result.message || (lang === 'ja' ? 'エラーが発生しました。' : 'An error occurred.'));
+                            window.biNotice.fail(lang === 'ja' ? '枠を拡張できませんでした' : "Couldn't expand the slots", result.message);
                         }
                     } catch (error) {
                         console.error('Error:', error);
-                        alert(lang === 'ja' ? '通信中にエラーが発生しました。' : 'An error occurred during communication.');
+                        window.biNotice.net();
                     }
                 }
             });

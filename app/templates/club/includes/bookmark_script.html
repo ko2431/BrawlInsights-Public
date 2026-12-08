@@ -15,6 +15,12 @@ function clubBookmarkButtonHandler(viewedClubTag, viewedClubName) {
             this.isBookmarked = this.currentUserClubBookmarks.includes(this.viewedClubTag);
         },
 
+        // 結果を小さなお知らせで出す（追加・削除は成功、上限・登録済みなどは案内、それ以外は失敗）
+        notifyResult(data) {
+            const tone = data.success ? 'ok' : (data.action === 'error' || !data.action ? 'ng' : 'info');
+            window.biNotice(data.message, tone);
+        },
+
         async confirmAddBookmark() {
             const confirmMsg = `{% if lang == "ja" %}「${this.viewedClubName}」をブックマークしますか？{% else %}Bookmark "${this.viewedClubName}"?{% endif %}`;
             let performAdd = false;
@@ -41,7 +47,7 @@ function clubBookmarkButtonHandler(viewedClubTag, viewedClubName) {
                     body: JSON.stringify({ club_tag: this.viewedClubTag, overwrite: overwriteLast })
                 });
                 const data = await response.json();
-                alert(data.message);
+                this.notifyResult(data);
                 if (data.success) {
                     this.isBookmarked = true;
                     if (!this.currentUserClubBookmarks.includes(this.viewedClubTag)) {
@@ -52,7 +58,7 @@ function clubBookmarkButtonHandler(viewedClubTag, viewedClubName) {
                     }
                 }
             } catch (error) {
-                alert('{% if lang=="ja" %}エラーが発生しました。{% else %}An error occurred.{% endif %}');
+                window.biNotice.net();
             }
         },
 
@@ -67,7 +73,7 @@ function clubBookmarkButtonHandler(viewedClubTag, viewedClubName) {
                     body: JSON.stringify({ club_tag: this.viewedClubTag })
                 });
                 const data = await response.json();
-                alert(data.message);
+                this.notifyResult(data);
                 if (data.success) {
                     this.isBookmarked = false;
                     const index = this.currentUserClubBookmarks.indexOf(this.viewedClubTag);
@@ -76,7 +82,7 @@ function clubBookmarkButtonHandler(viewedClubTag, viewedClubName) {
                     }
                 }
             } catch (error) {
-                alert('{% if lang=="ja" %}エラーが発生しました。{% else %}An error occurred.{% endif %}');
+                window.biNotice.net();
             }
         }
     };

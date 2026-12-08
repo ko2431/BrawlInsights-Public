@@ -510,15 +510,15 @@
                 if (!confirm(msg)) return;
                 try {
                     const response = await fetch(`/${lang}/boards/posts/${postId}`, { method: 'DELETE' });
-                    if (response.ok) await reloadPostsFromFragment();
-                    else {
+                    if (response.ok) {
+                        window.biNotice(lang === 'ja' ? '投稿を削除しました' : 'Post deleted');
+                        await reloadPostsFromFragment();
+                    } else {
                         const errorData = await response.json().catch(() => ({}));
-                        alert(lang === 'ja'
-                            ? `削除に失敗しました: ${errorData.detail || ''}`
-                            : `Failed to delete: ${errorData.detail || ''}`);
+                        window.biNotice.fail(lang === 'ja' ? '投稿を削除できませんでした' : "Couldn't delete the post", errorData.detail);
                     }
                 } catch {
-                    alert(lang === 'ja' ? '削除中にエラーが発生しました。' : 'An error occurred while deleting.');
+                    window.biNotice.net();
                 }
                 return;
             }
@@ -527,9 +527,9 @@
             if (closeBtn) {
                 const remaining = getCloseCooldownRemainingSeconds(closeBtn);
                 if (remaining > 0) {
-                    alert(lang === 'ja'
-                        ? '投稿直後は募集を終了できません。しばらくお待ちください。'
-                        : "You can't close a post right after posting. Please wait.");
+                    window.biNotice(lang === 'ja'
+                        ? '投稿直後は募集を終了できません\nしばらくお待ちください'
+                        : "You can't close a post right after posting\nPlease wait a moment", 'info');
                     return;
                 }
                 const postId = closeBtn.dataset.postId;
@@ -539,15 +539,15 @@
                 if (!confirm(msg)) return;
                 try {
                     const response = await fetch(`/${lang}/boards/posts/${postId}/close`, { method: 'POST' });
-                    if (response.ok) await reloadPostsFromFragment();
-                    else {
+                    if (response.ok) {
+                        window.biNotice(lang === 'ja' ? '募集を終了しました' : 'Recruitment closed');
+                        await reloadPostsFromFragment();
+                    } else {
                         const errorData = await response.json().catch(() => ({}));
-                        alert(lang === 'ja'
-                            ? `募集終了に失敗しました: ${errorData.detail || ''}`
-                            : `Failed to close: ${errorData.detail || ''}`);
+                        window.biNotice.fail(lang === 'ja' ? '募集を終了できませんでした' : "Couldn't close the recruitment", errorData.detail);
                     }
                 } catch {
-                    alert(lang === 'ja' ? '募集終了中にエラーが発生しました。' : 'An error occurred while closing.');
+                    window.biNotice.net();
                 }
                 return;
             }
@@ -561,15 +561,15 @@
                 if (!confirm(msg)) return;
                 try {
                     const response = await fetch(`/${lang}/boards/posts/${postId}/reopen`, { method: 'POST' });
-                    if (response.ok) await reloadPostsFromFragment();
-                    else {
+                    if (response.ok) {
+                        window.biNotice(lang === 'ja' ? '募集を再開しました' : 'Recruitment reopened');
+                        await reloadPostsFromFragment();
+                    } else {
                         const errorData = await response.json().catch(() => ({}));
-                        alert(lang === 'ja'
-                            ? `募集再開に失敗しました: ${errorData.detail || ''}`
-                            : `Failed to reopen: ${errorData.detail || ''}`);
+                        window.biNotice.fail(lang === 'ja' ? '募集を再開できませんでした' : "Couldn't reopen the recruitment", errorData.detail);
                     }
                 } catch {
-                    alert(lang === 'ja' ? '募集再開中にエラーが発生しました。' : 'An error occurred while reopening.');
+                    window.biNotice.net();
                 }
                 return;
             }
@@ -611,20 +611,19 @@
                         }),
                     });
                     if (response.ok) {
+                        window.biNotice(lang === 'ja' ? '投稿者をブロックしました' : 'Blocked the poster');
                         await reloadPostsFromFragment();
                     } else {
                         const errorData = await response.json().catch(() => ({}));
                         if (errorData.success === false) {
-                            alert(lang === 'ja'
-                                ? 'このユーザーはすでにブロックされています。'
-                                : 'This user is already blocked.');
+                            window.biNotice(lang === 'ja' ? 'このユーザーはすでにブロック済みです' : "You've already blocked this user", 'info');
                             await reloadPostsFromFragment();
                         } else {
-                            alert(lang === 'ja' ? 'ユーザーのブロックに失敗しました。' : 'Failed to block user.');
+                            window.biNotice.fail(lang === 'ja' ? 'ブロックできませんでした' : "Couldn't block");
                         }
                     }
                 } catch {
-                    alert(lang === 'ja' ? 'ユーザーのブロックに失敗しました。' : 'Failed to block user.');
+                    window.biNotice.net();
                 }
             }
         });

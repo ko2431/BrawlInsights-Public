@@ -213,8 +213,8 @@
                 updatePostAgoTexts: updateNotificationAgoTexts,
                 getContentRoot: () => document.querySelector('#notifications-root [x-ref="content"]'),
                 itemsContainerSelector: ITEMS_CONTAINER_SELECTOR,
-                loadMoreErrorJa: '通知の読み込みに失敗しました。時間をおいて再試行してください。',
-                loadMoreErrorEn: 'Failed to load more notifications. Please try again later.',
+                loadMoreErrorJa: '通知を読み込めませんでした\n通信状況を確認してください',
+                loadMoreErrorEn: "Couldn't load more notifications\nCheck your connection",
             });
         }
         return loader;
@@ -331,14 +331,15 @@
                         });
                         if (res.ok) {
                             hideUserMenu(userMenu);
+                            window.biNotice(lang === 'ja' ? 'ユーザーをブロックしました' : 'Blocked the user');
                             if (window.notificationsFragment) {
                                 await window.notificationsFragment.reloadPosts();
                             }
                         } else {
-                            alert(lang === 'ja' ? 'ブロックに失敗しました' : 'Failed to block');
+                            window.biNotice.fail(lang === 'ja' ? 'ブロックできませんでした' : "Couldn't block");
                         }
                     } catch {
-                        alert(lang === 'ja' ? 'エラーが発生しました' : 'An error occurred');
+                        window.biNotice.net();
                     }
                 });
                 userMenuActions.appendChild(blockButton);

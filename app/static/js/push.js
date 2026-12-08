@@ -257,11 +257,23 @@
             app_update: ['アプリを最新版に更新すると、プッシュ通知を受け取れます。', 'Update the app to the latest version to receive push notifications.'],
             insecure: ['プッシュ通知は、HTTPSで開いたページでのみ使えます。', 'Push notifications are only available on pages opened over HTTPS.'],
         };
-        const DEVICE_OFF = ['「この端末で受け取る」をオンにすると、受け取る通知を選べます。', 'Turn on "Receive on This Device" to choose which notifications you get.'];
+        // 押せない項目を押したときの小さなお知らせ（NOTE は設定の下の注記にも出すので、こちらは別に持つ。改行の後は2行目）
+        const NOTICE = {
+            unsupported: ['このブラウザではプッシュ通知を受け取れません', "This browser can't receive push notifications"],
+            ios_browser: cfg.appReleased
+                ? ['iPhone・iPadのブラウザではプッシュ通知を受け取れません\nプッシュ通知はアプリ版で利用できます', "Push notifications aren't available in browsers on iPhone and iPad\nPush notifications are available in the app"]
+                : ['iPhone・iPadのブラウザではプッシュ通知を受け取れません', "Push notifications aren't available in browsers on iPhone and iPad"],
+            app_pending: ['アプリ版のプッシュ通知は今後のアップデートで対応します', 'Push notifications in the app are coming in a future update'],
+            app_update: ['アップデートが必要です\nアプリを更新するとプッシュ通知を設定できます', 'Update required\nUpdate the app to set up push notifications'],
+            insecure: ['プッシュ通知はHTTPSで開いたページでのみ使えます', 'Push notifications are only available on pages opened over HTTPS'],
+        };
+        const DEVICE_OFF = ['設定するにはプッシュ通知をオンにしてください\n「この端末で受け取る」をオンにしてください', 'Turn on push notifications to change this\nTurn on "Receive on This Device"'];
         const SAVE_DELAY_MS = 500; // 続けて押したときは、止まってから最後の状態だけ保存する
-        const IN_APP_OFF = ['上の通知設定でこの通知がオフになっているため、プッシュ通知でも届きません。先に通知設定でオンにしてください。',
-            'This notification is turned off in the notification settings above, so it is not sent as a push notification either. Turn it on there first.'];
-        const ERROR = ['エラーが発生しました。設定を変更できませんでした。', 'An error occurred. Could not change the setting.'];
+        const IN_APP_OFF = ['この通知は上の通知設定でオフになっています\n先に通知設定でオンにしてください',
+            'This notification is off in the settings above\nTurn it on there first'];
+        const ERROR = ['設定を変更できませんでした', "Couldn't change the setting"];
+        // ブラウザでブロックされているときは設定の手順を読ませるので、標準のダイアログのまま
+        const showDenied = () => alert(pick(NOTE.denied));
         const pick = (pair) => (pair ? pair[ja ? 0 : 1] : '');
         return {
             pushState: 'loading',
@@ -291,17 +303,18 @@
             async togglePushDevice() {
                 if (this.pushBusy || this.pushState === 'loading') return;
                 if (this.pushDeviceLocked()) {
-                    alert(this.pushNote());
+                    if (this.pushState === 'denied') showDenied();
+                    else window.biNotice(pick(NOTICE[this.pushState]) || this.pushNote(), 'info');
                     return;
                 }
                 const turnOn = this.pushState !== 'on';
                 this.pushBusy = true;
                 try {
                     this.pushState = turnOn ? await enable() : await disable();
-                    if (turnOn && this.pushState === 'denied') alert(pick(NOTE.denied));
+                    if (turnOn && this.pushState === 'denied') showDenied();
                 } catch (e) {
                     console.error('Push setting error:', e);
-                    alert(pick(ERROR));
+                    window.biNotice(pick(ERROR), 'ng');
                     this.pushState = await state().catch(() => 'unsupported');
                 } finally {
                     this.pushBusy = false;
@@ -310,11 +323,12 @@
             // 種類ごとの設定。押したらすぐ切り替え、押すのが止まってから保存する（続けて押しても保存は1回）。失敗したら保存済みの状態に戻す
             togglePushSetting(key, inAppOff) {
                 if (this.pushDetailsLocked()) {
-                    alert(pick(this.pushState === 'denied' ? NOTE.denied : DEVICE_OFF));
+                    if (this.pushState === 'denied') showDenied();
+                    else window.biNotice(pick(DEVICE_OFF), 'info');
                     return;
                 }
                 if (inAppOff) {
-                    alert(pick(IN_APP_OFF));
+                    window.biNotice(pick(IN_APP_OFF), 'info');
                     return;
                 }
                 this.pushValues[key] = !this.pushValues[key];
@@ -331,7 +345,7 @@
                 } catch (e) {
                     console.error('Push setting error:', e);
                     this.pushValues[key] = this.pushSaved[key];
-                    alert(pick(ERROR));
+                    window.biNotice(pick(ERROR), 'ng');
                 } finally {
                     this.pushSaving[key] = false;
                 }

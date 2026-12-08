@@ -394,14 +394,14 @@
                         body: JSON.stringify({ category: reportCategorySelect.value, text: reportTextForm.value.trim() || null })
                     });
                     if (res.ok) {
-                        alert(lang === 'ja' ? '通報が完了しました。' : 'Report submitted successfully.');
+                        window.biNotice(lang === 'ja' ? '通報が送信されました' : 'Report sent');
                         document.body.classList.remove('modal-open');
                         reportModalOverlay.classList.remove('active');
                     } else {
-                        const d = await res.json();
-                        alert(d.detail || (lang === 'ja' ? '通報に失敗しました' : 'Failed to report'));
+                        const d = await res.json().catch(() => ({}));
+                        window.biNotice.fail(lang === 'ja' ? '通報できませんでした' : "Couldn't send the report", d.detail);
                     }
-                } catch { alert(lang === 'ja' ? 'エラーが発生しました' : 'An error occurred'); }
+                } catch { window.biNotice.net(); }
                 finally { reportModalSubmitBtn.disabled = !reportCategorySelect.value; }
             });
         }

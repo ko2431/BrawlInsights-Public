@@ -12,7 +12,10 @@
 //   group            同じ値の通知が出ていれば、新しく出さずにその通知を書き換える（掲示板のスレッドなど）
 //   onClose          消えたとき（閉じた・払った・時間がたった・開いた）に呼ぶ
 //   画面内の通知をオフにしている端末（アカウントタブのオプション。localStorage）では出さず、null を返す
-// BIToast.mini(text, tone)  小さなお知らせ（tone: 'ng' | 'ok'）。通知が出ていればその下に並ぶ。オフの端末でも出す
+// BIToast.mini(text, tone)  小さなお知らせ（tone: 'ok' | 'ng' | 'info'。検討メモ docs/plans/toast_expand_plan_2026-12-08.md）。
+//   通知が出ていればその下に並ぶ。オフの端末でも出す。text の改行の後は細い灰色の2行目（理由・次にすること・数の変化）。
+//   出している時間は文の長さで 2.6〜6 秒（失敗は 0.5 秒長く）。ページからは base.html の window.biNotice(text, tone) を通して呼ぶ
+// BIToast.later(text, tone)  読み込み直した後に出す（sessionStorage。base.html の biNotice.later と同じ保存先）
 // BIToast.enabled() / setEnabled(on)  画面内の通知を出すか（端末ごと）。切り替えたら window の bi-toast-setting イベント
 (function () {
     'use strict';
@@ -25,13 +28,14 @@
     const MAX_KEPT = 4;       // 重ねて持つのは4件まで（見えるのは前の1件と後ろの2枚の縁）
     const PEEK = 9;           // 後ろの通知の縁が見える高さ
     const GAP = 8;
-    const MINI_MS = 2600;
+    const LATER_KEY = 'bi_toast_later';
     const isPc = () => window.matchMedia('(min-width: 840px)').matches;
     const svg = (body) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
     const ICON = {
         x: svg('<path d="M6 6l12 12M18 6 6 18"/>'),
         ok: svg('<circle cx="12" cy="12" r="9"/><path d="M7.8 12.3l2.8 2.8 5.6-6"/>'),
         ng: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7.6v5.2M12 16.3h.01"/>'),
+        info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 11.2v5.2M12 7.7h.01"/>'),
     };
     // 共通の絵（通知画面のテンプレートでも同じ形を使う）
     const HEART_PATH = 'M12 20.6c-.3 0-.6-.1-.8-.3C7.6 17.5 3 13.9 3 9.4 3 6.6 5.1 4.5 7.7 4.5c1.7 0 3.2.9 4.3 2.4 1.1-1.5 2.6-2.4 4.3-2.4 2.6 0 4.7 2.1 4.7 4.9 0 4.5-4.6 8.1-8.2 10.9-.2.2-.5.3-.8.3z';
@@ -353,14 +357,26 @@
         function offset(h) {
             if (node) node.style.setProperty('--below', (h ? h + GAP : 0) + 'px');
         }
+        // 日本語は 1.5 秒＋1文字 0.07 秒、英語は 1.5 秒＋1文字 0.03 秒。2.6〜6 秒、失敗は 0.5 秒長く
+        function duration(text, tone) {
+            const n = text.replace(/\s/g, '').length;
+            const ms = Math.min(6000, Math.max(2600, 1500 + n * (lang === 'ja' ? 70 : 30)));
+            return tone === 'ng' ? ms + 500 : ms;
+        }
         function show(text, tone) {
+            text = String(text || '').trim();
             if (!text) return;
+            if (tone !== 'ok' && tone !== 'info') tone = 'ng';
             if (node) node.remove();
-            node = el('div', 'bi-toast-mini' + (tone === 'ok' ? ' is-ok' : ' is-ng'));
-            node.setAttribute('role', 'status');
-            node.setAttribute('aria-live', 'polite');
-            node.innerHTML = tone === 'ok' ? ICON.ok : ICON.ng;
-            node.appendChild(document.createTextNode(text));
+            node = el('div', 'bi-toast-mini is-' + tone);
+            node.setAttribute('role', tone === 'ng' ? 'alert' : 'status');
+            node.setAttribute('aria-live', tone === 'ng' ? 'assertive' : 'polite');
+            node.innerHTML = ICON[tone];
+            const [head, ...rest] = text.split('\n').map((line) => line.trim()).filter(Boolean);
+            const body = el('span', 'bi-toast-mini__text');
+            body.appendChild(el('span', '', head));
+            rest.forEach((line) => body.appendChild(el('span', 'bi-toast-mini__sub', line)));
+            node.appendChild(body);
             document.body.appendChild(node);
             offset(Toaster.height());
             const cur = node;
@@ -369,7 +385,7 @@
             timer = setTimeout(() => {
                 cur.classList.remove('is-on');
                 setTimeout(() => { cur.remove(); if (node === cur) node = null; }, 600);
-            }, MINI_MS);
+            }, duration(text, tone));
         }
         return { show, offset };
     })();
@@ -381,6 +397,10 @@
             return x ? { close: () => x.node.querySelector('.bi-toast__close').click() } : null;
         },
         mini: (text, tone) => Mini.show(text, tone),
+        later(text, tone) {
+            if (!text) return;
+            try { sessionStorage.setItem(LATER_KEY, JSON.stringify({ text, tone: tone || 'ok' })); } catch (e) { /* 出せなくても操作は済んでいる */ }
+        },
         enabled,
         setEnabled,
         icons: { heart: HEART, warn: WARN },
@@ -401,4 +421,11 @@
         document.cookie = 'bi_toast=; Max-Age=0; path=/; SameSite=Lax';
         if (FLASH[flash]) setTimeout(() => Mini.show(FLASH[flash], 'ok'), 350);
     }
+    // 読み込み直した後に出す小さなお知らせ（BIToast.later・biNotice.later）
+    let later = null;
+    try {
+        later = JSON.parse(sessionStorage.getItem(LATER_KEY) || 'null');
+        sessionStorage.removeItem(LATER_KEY);
+    } catch (e) { later = null; }
+    if (later && later.text && !flash) setTimeout(() => Mini.show(later.text, later.tone), 350);
 })();

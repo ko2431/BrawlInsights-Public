@@ -962,7 +962,7 @@
 
                         if (response.ok) {
                             closeReportModal();
-                            alert(lang === 'ja' ? '通報が完了しました。' : 'Report submitted successfully.');
+                            window.biNotice(lang === 'ja' ? '通報が送信されました' : 'Report sent');
                         } else {
                             const errorText = await response.text();
                             let errorDetail = errorText;
@@ -970,12 +970,12 @@
                                 const errorData = JSON.parse(errorText);
                                 if (errorData.detail) errorDetail = errorData.detail;
                             } catch {}
-                            alert(errorDetail);
+                            window.biNotice.fail(lang === 'ja' ? '通報できませんでした' : "Couldn't send the report", errorDetail);
                             reportModalSubmitBtn.disabled = false;
                         }
                     } catch (error) {
                         console.error('Error submitting report:', error);
-                        alert(lang === 'ja' ? `通報中にエラーが発生しました: ${error.message}` : `An error occurred while reporting: ${error.message}`);
+                        window.biNotice.net();
                         reportModalSubmitBtn.disabled = false;
                     }
                 });

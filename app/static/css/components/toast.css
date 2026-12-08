@@ -15,6 +15,7 @@
     --toast-urgent: #f08a00;
     --toast-danger: #e5352b;
     --toast-ok: #1e9e45;
+    --toast-info: #8e8e93;
     --toast-hover: rgba(0, 0, 0, .06);
     --toast-glass: rgba(250, 250, 252, .8);
     --toast-blur: saturate(1.8) blur(20px);
@@ -29,6 +30,7 @@
     --toast-urgent: #ffa733;
     --toast-danger: #ff6b60;
     --toast-ok: #4fd07a;
+    --toast-info: #98989d;
     --toast-hover: rgba(255, 255, 255, .08);
     --toast-glass: rgba(44, 44, 46, .78);
     --toast-shadow: 0 16px 44px -10px rgba(0, 0, 0, .75), inset 0 0 0 .5px rgba(255, 255, 255, .09);
@@ -265,8 +267,12 @@
 .bi-toast-mini svg { flex: none; width: 16px; height: 16px; }
 .bi-toast-mini.is-ng svg { color: var(--toast-danger); }
 .bi-toast-mini.is-ok svg { color: var(--toast-ok); }
+.bi-toast-mini.is-info svg { color: var(--toast-info); }
+/* 改行の後（理由・次にすること・数の変化）は細い灰色の2行目 */
+.bi-toast-mini__text { display: grid; gap: 1px; min-width: 0; }
+.bi-toast-mini__sub { font-size: 12px; font-weight: 500; color: var(--toast-sub); }
 @media (min-width: 840px) {
-    .bi-toast-mini { left: auto; right: 16px; transform: translateY(var(--below, 0px)); }
+    .bi-toast-mini { left: auto; right: 16px; max-width: min(420px, calc(100vw - 32px)); transform: translateY(var(--below, 0px)); }
 }
 
 /* ================================================================ プッシュ通知の案内（通知と同じ面・同じ位置。ボタンは右下） */

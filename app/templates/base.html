@@ -86,6 +86,31 @@
         })();
     </script>
 
+    <script>
+        // 小さなお知らせの入口（検討メモ docs/plans/toast_expand_plan_2026-12-08.md）。tone: 'ok' | 'ng' | 'info'
+        // toast.js（BIToast）がまだない・古いときは標準のダイアログに戻す。later は読み込み直した後に出す
+        window.biNotice = function (text, tone) {
+            if (!text) return;
+            if (window.BIToast && window.BIToast.later) { window.BIToast.mini(text, tone || 'ok'); return; }
+            alert(text);
+        };
+        window.biNotice.later = function (text, tone) {
+            if (!text) return;
+            try { sessionStorage.setItem('bi_toast_later', JSON.stringify({ text: text, tone: tone || 'ok' })); } catch (e) { /* 出せなくても操作は済んでいる */ }
+        };
+        // 失敗の共通の文。fail は1行目（何ができなかったか）と、あればサーバーの理由を2行目に
+        (function () {
+            var ja = document.documentElement.lang !== 'en';
+            window.biNotice.fail = function (head, detail) {
+                // 理由は短い文字列だけ（HTML のエラーページや検証エラーの配列は出さない）
+                if (typeof detail !== 'string' || detail.length > 120 || /^\s*</.test(detail)) detail = '';
+                window.biNotice(head + (detail ? '\n' + detail.trim() : ''), 'ng');
+            };
+            window.biNotice.net = function () { window.biNotice(ja ? '通信に失敗しました\n通信状況を確認してください' : 'Connection failed\nCheck your connection', 'ng'); };
+            window.biNotice.err = function () { window.biNotice(ja ? 'エラーが発生しました\n時間をおいて再度お試しください' : 'Something went wrong\nPlease try again later', 'ng'); };
+        })();
+    </script>
+
     {# 戻るボタン・ナビゲーションバーの動き。ページのスクリプトより先に履歴の記録を始めるため、head で読む #}
     <script src="{{ url_for('static', path='/js/smart_back.js') }}?v={{ app_version }}"></script>
 

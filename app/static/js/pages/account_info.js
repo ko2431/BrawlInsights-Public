@@ -14,8 +14,7 @@
     const lang = (location.pathname.split('/')[1] || 'ja') === 'en' ? 'en' : 'ja';
     const U = root.dataset;
     const byId = (id) => document.getElementById(id);
-    const toast = (text, tone) => { if (window.BIToast && text) window.BIToast.mini(text, tone || 'ok'); };
-    const FLASH_KEY = 'bi_player_accounts_flash'; // 再読み込みのあとに通知（playerAccountsManager の init が出す）
+    const toast = (text, tone) => window.biNotice(text, tone || 'ok');
     let username = U.username || '';
 
     // ---------------------------------------------------------------- 開く・閉じる
@@ -303,7 +302,7 @@
                 working(btn, true);
                 const { ok, data } = await F.postJson(U.urlPlayer, { player_tag: input.value.trim(), as_main: !!ctx.asMain });
                 if (ok && data.success) {
-                    try { sessionStorage.setItem(FLASH_KEY, data.message || ''); } catch (e) { /* 出せなくてもよい */ }
+                    window.biNotice.later(data.message || ''); // 読み込み直した後に小さなお知らせで出す
                     location.reload();
                     return;
                 }

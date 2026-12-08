@@ -2535,7 +2535,7 @@ async def repost_post(
     await live_notify.mark_board_active(user.id)
     return {
         "success": True,
-        "message": "投稿をリポストしました。" if lang == "ja" else "Your post has been reposted.",
+        "message": "投稿をリポストしました" if lang == "ja" else "Post reposted",
         "tokens": result["tokens_after"],
         "reposted_at": result["reposted_at"],
         "post_available_at": result["post_available_at"],
@@ -3015,11 +3015,11 @@ async def create_chat_token_gift(
         before_text = format_token_amount(result["giver_tokens_before"])
         after_text = format_token_amount(result["giver_tokens_after"])
         success_message = (
-            f"{result['recipient_name']}さんに{amount_text}トークンを贈りました。\n"
-            f"(自分のトークン数: {before_text} → {after_text})"
+            f"{result['recipient_name']}さんに{amount_text}トークンを贈りました\n"
+            f"（自分のトークン数: {before_text} → {after_text}）"
             if lang == "ja"
             else (
-                f"You gifted {amount_text} tokens to {result['recipient_name']}.\n"
+                f"Gifted {amount_text} tokens to {result['recipient_name']}\n"
                 f"(Your tokens: {before_text} → {after_text})"
             )
         )

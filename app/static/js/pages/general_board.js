@@ -682,10 +682,15 @@
                 if (!confirm(msg)) return;
                 try {
                     const response = await fetch(`/${lang}/boards/posts/${postId}`, { method: 'DELETE' });
-                    if (response.ok) await reloadPostsFromFragment();
-                    else alert(lang === 'ja' ? '削除に失敗しました' : 'Failed to delete');
+                    if (response.ok) {
+                        window.biNotice(lang === 'ja' ? '投稿を削除しました' : 'Post deleted');
+                        await reloadPostsFromFragment();
+                    } else {
+                        const errorData = await response.json().catch(() => ({}));
+                        window.biNotice.fail(lang === 'ja' ? '投稿を削除できませんでした' : "Couldn't delete the post", errorData.detail);
+                    }
                 } catch {
-                    alert(lang === 'ja' ? 'エラーが発生しました' : 'An error occurred');
+                    window.biNotice.net();
                 }
                 return;
             }
@@ -724,10 +729,14 @@
                                 : null,
                         }),
                     });
-                    if (response.ok) await reloadPostsFromFragment();
-                    else alert(lang === 'ja' ? 'ブロックに失敗しました' : 'Failed to block');
+                    if (response.ok) {
+                        window.biNotice(lang === 'ja' ? 'ユーザーをブロックしました' : 'Blocked the user');
+                        await reloadPostsFromFragment();
+                    } else {
+                        window.biNotice.fail(lang === 'ja' ? 'ブロックできませんでした' : "Couldn't block");
+                    }
                 } catch {
-                    alert(lang === 'ja' ? 'エラーが発生しました' : 'An error occurred');
+                    window.biNotice.net();
                 }
                 return;
             }
@@ -765,9 +774,9 @@
                         if (response.status === 401) {
                             if (window.BINeedLogin) window.BINeedLogin.open('like'); else location.href = `/${lang}/login?next=${encodeURIComponent(location.pathname + location.search)}`;
                         } else {
-                            alert(lang === 'ja'
-                                ? '操作に失敗しました。投稿がすでに削除された可能性があります。'
-                                : 'Failed to update good. The post may have been deleted.');
+                            window.biNotice(lang === 'ja'
+                                ? 'いいねできませんでした\n投稿が削除された可能性があります'
+                                : "Couldn't like the post\nIt may have been deleted", 'ng');
                         }
                         return;
                     }
@@ -776,7 +785,7 @@
                     setGood(Boolean(data.is_up_voted_by_current_user), data.up_vote_count ?? 0);
                 } catch {
                     setGood(wasActive, before);
-                    alert(lang === 'ja' ? 'エラーが発生しました' : 'An error occurred');
+                    window.biNotice.net();
                 } finally {
                     goodBtn.dataset.processing = '0';
                 }

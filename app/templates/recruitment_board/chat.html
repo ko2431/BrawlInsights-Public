@@ -1803,7 +1803,7 @@ No email address is required to create an account.{% endif %}">{% if lang == "ja
                         console.log(`Message ${messageId} delete request sent.`);
                     } catch (error) {
                         console.error('Error deleting message:', error);
-                        alert(lang === 'ja' ? 'メッセージの削除に失敗しました。' : 'Failed to delete message.');
+                        window.biNotice.fail(lang === 'ja' ? 'メッセージを削除できませんでした' : "Couldn't delete the message");
                     }
                 }
                 hideMessageMenu();
@@ -1874,6 +1874,7 @@ No email address is required to create an account.{% endif %}">{% if lang == "ja
                 const text = bodyEl ? (bodyEl.innerText || bodyEl.textContent || '') : '';
                 try {
                     await copyTextToClipboard(text);
+                    window.biNotice(lang === 'ja' ? 'メッセージをコピーしました' : 'Message copied');
                 } catch (error) {
                     console.error('Failed to copy gift comment:', error);
                 }
@@ -1895,7 +1896,7 @@ No email address is required to create an account.{% endif %}">{% if lang == "ja
                         }
                     } catch (error) {
                         console.error('Error deleting gift comment:', error);
-                        alert(lang === 'ja' ? 'メッセージの削除に失敗しました。' : 'Failed to delete message.');
+                        window.biNotice.fail(lang === 'ja' ? 'メッセージを削除できませんでした' : "Couldn't delete the message");
                     }
                 }
                 hideMessageMenu();
@@ -2036,8 +2037,8 @@ No email address is required to create an account.{% endif %}">{% if lang == "ja
                         currentUserTokens = createData.tokens;
                     }
                     tokenGiftRemainingGiveCount = Math.max(0, Number(tokenGiftRemainingGiveCount) - 1);
-                    alert(createData.message || '');
                     closeTokenGiftModal();
+                    window.biNotice(createData.message || '');
                 } catch (error) {
                     console.error('Error submitting token gift:', error);
                     alert(lang === 'ja' ? 'トークンを贈れませんでした。' : 'Could not gift tokens.');
@@ -2199,10 +2200,10 @@ No email address is required to create an account.{% endif %}">{% if lang == "ja
             async function hostAction(action, targetUserId, targetUserName) {
                 const linkType = currentPostState.type === 'friend' ? (lang === 'ja' ? 'フレンドリンク' : 'friend link') : (lang === 'ja' ? '招待リンク' : 'invite link');
                 const actions = {
-                    block: { method: 'POST', path: 'prohibited-users', confirm: lang === 'ja' ? `${targetUserName}をこのスレッド内でブロックしますか？\nブロックすると、このユーザーはこのスレッド内でメッセージを送信できなくなります。` : `Block ${targetUserName} in this thread?\nThis will prevent the user from sending messages in this thread.`, success: lang === 'ja' ? `${targetUserName}をこのスレッド内でブロックしました。` : `Blocked ${targetUserName} in this thread.`, fail: lang === 'ja' ? 'エラーが発生しました。ユーザーのブロックに失敗しました。' : 'An error occurred. Failed to block user.' },
-                    unblock: { method: 'DELETE', path: `prohibited-users/${targetUserId}`, confirm: lang === 'ja' ? `${targetUserName}をこのスレッド内でブロック解除しますか？` : `Unblock ${targetUserName} in this thread?`, success: lang === 'ja' ? `${targetUserName}をこのスレッド内でブロック解除しました。` : `Unblocked ${targetUserName} in this thread.`, fail: lang === 'ja' ? 'エラーが発生しました。ユーザーのブロック解除に失敗しました。' : 'An error occurred. Failed to unblock user.' },
-                    permit: { method: 'POST', path: 'permitted-users', confirm: lang === 'ja' ? `${targetUserName}の${linkType}クリックを個別に許可しますか？\nこのユーザーは、この募集で設定していた条件にかかわらず、${linkType}をクリックできるようになります。` : `Individually permit ${targetUserName} to click the ${linkType}?\nThis user will be able to click the ${linkType} regardless of the conditions set for this recruitment.`, success: lang === 'ja' ? `${targetUserName}の${linkType}クリックを個別に許可しました。` : `Individually permitted ${targetUserName} to click the ${linkType}.`, fail: lang === 'ja' ? 'エラーが発生しました。ユーザーの招待リンククリックの個別許可に失敗しました。' : 'An error occurred. Failed to permit user.' },
-                    unpermit: { method: 'DELETE', path: `permitted-users/${targetUserId}`, confirm: lang === 'ja' ? `${targetUserName}の${linkType}クリックの個別許可を取り消しますか？` : `Revoke individual permission for ${targetUserName} to click the ${linkType}?`, success: lang === 'ja' ? `${targetUserName}の${linkType}クリックの個別許可を取り消しました。` : `Revoked individual permission for ${targetUserName}.`, fail: lang === 'ja' ? 'エラーが発生しました。ユーザーの招待リンククリックの個別許可取り消しに失敗しました。' : 'An error occurred. Failed to revoke permission.' }
+                    block: { method: 'POST', path: 'prohibited-users', confirm: lang === 'ja' ? `${targetUserName}をこのスレッド内でブロックしますか？\nブロックすると、このユーザーはこのスレッド内でメッセージを送信できなくなります。` : `Block ${targetUserName} in this thread?\nThis will prevent the user from sending messages in this thread.`, success: lang === 'ja' ? `${targetUserName}さんをこのスレッドでブロックしました` : `Blocked ${targetUserName} in this thread`, fail: lang === 'ja' ? 'ブロックできませんでした' : "Couldn't block" },
+                    unblock: { method: 'DELETE', path: `prohibited-users/${targetUserId}`, confirm: lang === 'ja' ? `${targetUserName}をこのスレッド内でブロック解除しますか？` : `Unblock ${targetUserName} in this thread?`, success: lang === 'ja' ? `${targetUserName}さんのブロックを解除しました` : `Unblocked ${targetUserName} in this thread`, fail: lang === 'ja' ? 'ブロックを解除できませんでした' : "Couldn't unblock" },
+                    permit: { method: 'POST', path: 'permitted-users', confirm: lang === 'ja' ? `${targetUserName}の${linkType}クリックを個別に許可しますか？\nこのユーザーは、この募集で設定していた条件にかかわらず、${linkType}をクリックできるようになります。` : `Individually permit ${targetUserName} to click the ${linkType}?\nThis user will be able to click the ${linkType} regardless of the conditions set for this recruitment.`, success: lang === 'ja' ? `${targetUserName}さんの${linkType}のクリックを許可しました` : `Allowed ${targetUserName} to open the ${linkType}`, fail: lang === 'ja' ? '許可を変更できませんでした' : "Couldn't change the permission" },
+                    unpermit: { method: 'DELETE', path: `permitted-users/${targetUserId}`, confirm: lang === 'ja' ? `${targetUserName}の${linkType}クリックの個別許可を取り消しますか？` : `Revoke individual permission for ${targetUserName} to click the ${linkType}?`, success: lang === 'ja' ? `${targetUserName}さんの${linkType}の許可を取り消しました` : `Revoked ${targetUserName}'s access to the ${linkType}`, fail: lang === 'ja' ? '許可を変更できませんでした' : "Couldn't change the permission" }
                 };
 
                 const selectedAction = actions[action];
@@ -2222,10 +2223,10 @@ No email address is required to create an account.{% endif %}">{% if lang == "ja
                         if (action === 'permit') currentPostState.permitted_ids.push(targetUserId);
                         if (action === 'unpermit') currentPostState.permitted_ids = currentPostState.permitted_ids.filter(id => id !== targetUserId);
                         
-                        alert(selectedAction.success);
+                        window.biNotice(selectedAction.success);
                     } catch (error) {
                         console.error(`Error during ${action}:`, error);
-                        alert(selectedAction.fail);
+                        window.biNotice(selectedAction.fail, 'ng');
                     }
                 }
                 hideHostMenu();
@@ -2295,11 +2296,12 @@ No email address is required to create an account.{% endif %}">{% if lang == "ja
                     if (response.ok) {
                         const data = await response.json();
                         if (data.success) {
-                            // 成功時は即時リロード
+                            // 成功したら読み込み直し、その後に小さなお知らせを出す
+                            window.biNotice.later(lang === 'ja' ? 'ユーザーをブロックしました' : 'Blocked the user');
                             window.location.reload();
                         } else {
                             // 既にブロック済みの場合
-                            alert(lang === 'ja' ? 'このユーザーはすでにブロックされています。' : 'This user is already blocked.');
+                            window.biNotice.later(lang === 'ja' ? 'このユーザーはすでにブロック済みです' : "You've already blocked this user", 'info');
                             window.location.reload();
                         }
                     } else {
@@ -2308,7 +2310,7 @@ No email address is required to create an account.{% endif %}">{% if lang == "ja
                     }
                 } catch (error) {
                     console.error('Error during global block action:', error);
-                    alert(lang === 'ja' ? 'ユーザーのブロックに失敗しました。' : 'Failed to block user.');
+                    window.biNotice.fail(lang === 'ja' ? 'ブロックできませんでした' : "Couldn't block");
                 }
             };
 
@@ -2372,7 +2374,7 @@ No email address is required to create an account.{% endif %}">{% if lang == "ja
                         giftButton.classList.add('chat-menu__action-btn--muted');
                         giftButton.onclick = () => {
                             hideHostMenu();
-                            alert(lang === 'ja' ? 'このチャットに参加する権限がありません。' : 'You do not have permission to join this chat.');
+                            window.biNotice(lang === 'ja' ? 'このチャットに参加する権限がありません' : "You don't have permission to join this chat", 'info');
                         };
                     } else {
                         giftButton.onclick = () => {
@@ -2488,7 +2490,7 @@ No email address is required to create an account.{% endif %}">{% if lang == "ja
                     const restored = active ? removedMyReactions.get(`${messageId}|${emoji}`) : undefined;
                     messageReactions[messageId] = BIReactions.withMine(messageReactions[messageId] || [], emoji, currentUserId, active, restored);
                     renderReactionSummary(messageId);
-                    alert(message);
+                    window.biNotice(message, message === BIReactions.TEXTS.too_many_kinds ? 'info' : 'ng');
                 },
             });
 
@@ -2500,7 +2502,7 @@ No email address is required to create an account.{% endif %}">{% if lang == "ja
                 if (mine && onlyAdd) return;
                 const active = !mine;
                 if (active && !BIReactions.canAdd(reactions, emoji)) {
-                    alert(BIReactions.TEXTS.too_many_kinds);
+                    window.biNotice(BIReactions.TEXTS.too_many_kinds, 'info');
                     return;
                 }
                 if (!active) {
@@ -2964,9 +2966,9 @@ No email address is required to create an account.{% endif %}">{% if lang == "ja
                         if (recruitBusy) return;
                         const closed = recruitButton.dataset.closed === '1';
                         if (!closed && closeWaitSeconds() > 0) {
-                            alert(lang === 'ja'
-                                ? '投稿直後は募集を終了できません。しばらくお待ちください。'
-                                : "You can't close a post right after posting. Please wait.");
+                            window.biNotice(lang === 'ja'
+                                ? '投稿直後は募集を終了できません\nしばらくお待ちください'
+                                : "You can't close a post right after posting\nPlease wait a moment", 'info');
                             return;
                         }
                         if (!confirm(closed
@@ -2977,18 +2979,19 @@ No email address is required to create an account.{% endif %}">{% if lang == "ja
                             const response = await fetch(`/${lang}/boards/posts/${recruitButton.dataset.postId}/${closed ? 'reopen' : 'close'}`, { method: 'POST' });
                             if (!response.ok) {
                                 const errorData = await response.json().catch(() => ({}));
-                                alert(closed
-                                    ? (lang === 'ja' ? `募集再開に失敗しました: ${errorData.detail || ''}` : `Failed to reopen: ${errorData.detail || ''}`)
-                                    : (lang === 'ja' ? `募集終了に失敗しました: ${errorData.detail || ''}` : `Failed to close: ${errorData.detail || ''}`));
+                                window.biNotice.fail(closed
+                                    ? (lang === 'ja' ? '募集を再開できませんでした' : "Couldn't reopen the recruitment")
+                                    : (lang === 'ja' ? '募集を終了できませんでした' : "Couldn't close the recruitment"), errorData.detail);
                                 return;
                             }
                             recruitButton.dataset.closed = closed ? '0' : '1';
                             renderRecruit();
+                            window.biNotice(closed
+                                ? (lang === 'ja' ? '募集を再開しました' : 'Recruitment reopened')
+                                : (lang === 'ja' ? '募集を終了しました' : 'Recruitment closed'));
                         } catch (error) {
                             console.error('Failed to change recruitment state:', error);
-                            alert(closed
-                                ? (lang === 'ja' ? '募集再開中にエラーが発生しました。' : 'An error occurred while reopening.')
-                                : (lang === 'ja' ? '募集終了中にエラーが発生しました。' : 'An error occurred while closing.'));
+                            window.biNotice.net();
                         } finally {
                             recruitBusy = false;
                         }
@@ -3276,8 +3279,8 @@ No email address is required to create an account.{% endif %}">{% if lang == "ja
 
                     } catch (error) {
                         console.error('Failed to send message:', error);
-                        // 2. 送信失敗時にアラートを表示
-                        alert(lang === 'ja' ? 'エラーが発生しました。メッセージの送信に失敗しました。' : 'An error has occurred. Failed to send message.');
+                        // 2. 送信に失敗したら小さなお知らせ（入力は残す）
+                        window.biNotice.fail(lang === 'ja' ? 'メッセージを送信できませんでした' : "Couldn't send the message");
                     } finally {
                         await sendCooldown;
                         isSendingMessage = false;
@@ -3319,7 +3322,7 @@ No email address is required to create an account.{% endif %}">{% if lang == "ja
 
                     if (response.ok) {
                         closeReportModal();
-                        alert("{% if lang == 'ja' %}通報が完了しました。{% else %}Report submitted successfully.{% endif %}");
+                        window.biNotice(lang === 'ja' ? '通報が送信されました' : 'Report sent');
                     } else {
                         const errorText = await response.text();
                         let errorDetail = errorText; // デフォルトは生のテキスト
@@ -3333,12 +3336,12 @@ No email address is required to create an account.{% endif %}">{% if lang == "ja
                         } catch (e) {
                             // JSONとして解析できなくても、errorTextはそのまま使えるので何もしない
                         }
-                        alert(`{% if lang == 'ja' %}${errorDetail}{% else %}${errorDetail}{% endif %}`);
+                        window.biNotice.fail(lang === 'ja' ? '通報できませんでした' : "Couldn't send the report", errorDetail);
                         reportModalSubmitBtn.disabled = false;
                     }
                 } catch (error) {
                     console.error('Error submitting report:', error);
-                    alert(`{% if lang == "ja" %}通報中にエラーが発生しました: ${error.message}{% else %}An error occurred while reporting: ${error.message}{% endif %}`);
+                    window.biNotice.net();
                     reportModalSubmitBtn.disabled = false;
                 }
             });
@@ -3370,6 +3373,7 @@ No email address is required to create an account.{% endif %}">{% if lang == "ja
                 const text = textEl ? (textEl.innerText || '') : '';
                 try {
                     await copyTextToClipboard(text);
+                    window.biNotice(lang === 'ja' ? 'メッセージをコピーしました' : 'Message copied');
                 } catch (error) {
                     console.error('Failed to copy message text:', error);
                 }
@@ -3485,11 +3489,20 @@ No email address is required to create an account.{% endif %}">{% if lang == "ja
                         body: JSON.stringify({ mode: targetMode }),
                     });
                     if (!response.ok) throw new Error('Failed to update thread notification setting');
+                    // 変えた後の状態の文（メニューの「このスレッドを通知オン／オフ」などと同じ分け方）
+                    const doneText = targetMode === 'off'
+                        ? (lang === 'ja' ? 'このスレッドの通知をオフにしました' : 'Notifications turned off for this thread')
+                        : targetMode === 'default'
+                            ? (lang === 'ja' ? 'このスレッドの通知設定をデフォルトに戻しました' : 'Notification setting reset to default for this thread')
+                            : (state.is_theme && state.default_on)
+                                ? (lang === 'ja' ? 'このスレッドのすべての新着メッセージが通知されます' : "You'll be notified of all new messages in this thread")
+                                : (lang === 'ja' ? 'このスレッドの通知をオンにしました' : 'Notifications turned on for this thread');
                     threadNotificationState = await response.json();
+                    window.biNotice(doneText);
                 } catch (error) {
                     console.error('Failed to update thread notification setting:', error);
                     threadNotificationState = null;
-                    alert(lang === 'ja' ? 'エラーが発生しました。通知設定の変更に失敗しました。' : 'An error occurred. Failed to change the notification setting.');
+                    window.biNotice.fail(lang === 'ja' ? '通知設定を変更できませんでした' : "Couldn't change the notification setting");
                 } finally {
                     isUpdatingThreadNotification = false;
                 }
@@ -3510,12 +3523,8 @@ No email address is required to create an account.{% endif %}">{% if lang == "ja
             async function shareChatThread() {
                 const chatShareUrl = `${window.location.origin}${window.location.pathname}`;
                 const shareDialogTitle = lang === 'ja' ? 'チャットを共有' : 'Share Chat';
-                const copiedMessage = lang === 'ja'
-                    ? 'リンクをクリップボードにコピーしました。'
-                    : 'Link copied to clipboard.';
-                const shareFailedMessage = lang === 'ja'
-                    ? '共有機能を利用できませんでした。'
-                    : 'Could not use the share feature.';
+                const copiedMessage = lang === 'ja' ? 'リンクをコピーしました' : 'Link copied';
+                const shareFailedMessage = lang === 'ja' ? '共有できませんでした' : "Couldn't share";
 
                 try {
                     if (window.Capacitor?.Plugins?.Share) {
@@ -3530,7 +3539,7 @@ No email address is required to create an account.{% endif %}">{% if lang == "ja
                         return;
                     }
                     await copyTextToClipboard(chatShareUrl);
-                    alert(copiedMessage);
+                    window.biNotice(copiedMessage);
                 } catch (error) {
                     const shareErrorText = String(error?.errorMessage || error?.message || '').toLowerCase();
                     const canceled = error?.name === 'AbortError' || shareErrorText.includes('cancel');
@@ -3540,10 +3549,10 @@ No email address is required to create an account.{% endif %}">{% if lang == "ja
                     console.error('Chat share failed:', error);
                     try {
                         await copyTextToClipboard(chatShareUrl);
-                        alert(copiedMessage);
+                        window.biNotice(copiedMessage);
                     } catch (copyError) {
                         console.error('Chat share clipboard fallback failed:', copyError);
-                        alert(shareFailedMessage);
+                        window.biNotice(shareFailedMessage, 'ng');
                     }
                 }
             }

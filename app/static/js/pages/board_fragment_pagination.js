@@ -211,9 +211,9 @@
                     window.BoardShell.moreError(contentRoot);
                 } else {
                     const msg = lang === 'ja'
-                        ? (loadMoreErrorJa || '投稿の読み込みに失敗しました。時間をおいて再試行してください。')
-                        : (loadMoreErrorEn || 'Failed to load more posts. Please try again later.');
-                    alert(msg);
+                        ? (loadMoreErrorJa || '投稿を読み込めませんでした\n通信状況を確認してください')
+                        : (loadMoreErrorEn || "Couldn't load more posts\nCheck your connection");
+                    window.biNotice(msg, 'ng');
                 }
             } finally {
                 window.BoardShell?.moreSkeleton(contentRoot, false);
