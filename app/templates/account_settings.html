@@ -3,6 +3,7 @@
 {% from "components/player_icon.html" import player_icon_src with context %}
 {% from "components/password_field.html" import password_field with context %}
 {% from "components/drag_handle.html" import drag_handle with context %}
+{% from "components/login_cta.html" import login_cta with context %}
 
 {% block title %}{% if lang == "ja" %}アカウント{% else %}Account{% endif %} - Brawl Insights{% endblock %}
 
@@ -1266,15 +1267,8 @@
     </div>
     {% else %}
         {# === 未ログインの場合 === #}
-        <section class="not-logged-in">
-            <p class="info-block__text" style="text-align: center; font-size: 16px; margin-bottom: 20px;">
-                {% if lang == "ja" %}アカウント設定の表示・変更、ブックマークやプライバシー設定などの追加機能の利用、プレゼント企画への参加などにはログインが必要です。<br>アカウント作成にメールアドレス等は不要です。任意のユーザー名とパスワードを設定してすぐに作成できます。
-                {% else %}You need to be logged in to view or change account settings, use additional features such as bookmarks and privacy settings, and participate in giveaways.<br>No email address or other information is required to create an account. You can create an account immediately with any user name and password.{% endif %}
-            </p>
-            <div class="auth-actions">
-                <a href="/{{ lang }}/login?next={{ request.url.path | urlencode }}" class="button button--primary">{% if lang == "ja" %}ログイン{% else %}Login{% endif %}</a>
-                <a href="{{ url_for('register_page', lang=lang) }}" class="button button--secondary">{% if lang == "ja" %}アカウント作成{% else %}Create Account{% endif %}</a>
-            </div>
+        <section class="account-section">
+            {{ login_cta('person', 'ログインすると、プレイヤーアカウントの設定・ミッション・プレゼント企画への参加などの機能が利用できます' if lang == 'ja' else 'Log in to link player accounts, do missions, join giveaways, and more') }}
         </section>
 
         {#^ --- 未ログイン向け: アプリを支援するセクション --- #}

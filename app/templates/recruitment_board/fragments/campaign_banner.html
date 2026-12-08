@@ -116,7 +116,7 @@
                 {%- endif -%}
             </p>
             <div class="bcb__actions">
-                <a href="{{ url_for('login_page', lang=lang) }}" class="bcb__btn bcb__btn--primary">{{ "ログイン" if ja else "Log in" }}</a>
+                <a href="/{{ lang }}/login" class="bcb__btn bcb__btn--primary" data-bcb-login>{{ "ログイン" if ja else "Log in" }}</a>
                 {% if detail_url %}<a href="{{ detail_url }}" class="bcb__btn">{{ "詳細を見る" if ja else "Details" }}</a>{% endif %}
             </div>
 

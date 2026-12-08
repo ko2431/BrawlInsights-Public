@@ -1,5 +1,6 @@
 {# /app/templates/recruitment_board/club.html - シェル（即時表示、投稿フラグメントはクライアントで取得） #}
 {% extends "base.html" %}
+{% from "components/login_cta.html" import login_cta, login_cta_mini with context %}
 
 {% block title %}{% if lang == "ja" %}【ブロスタ】クラブ募集掲示板{% else %}Club Recruitment Board{% endif %} - Brawl Insights{% endblock %}
 {% block og_description %}{% if lang == "ja" %}ブロスタのクラブ募集掲示板です。ガチバトルランク等で条件を設定してメンバー募集ができるほか、参加してもらう前の確認や、ゲーム内でチャットミュートの人とのやりとりに便利なチャット機能を備えています。{% else %}Brawl Stars club recruitment board. You can set conditions such as ranked rank for recruitment, and it features a chat function for pre-join confirmation and communication with players who have chat muted in-game.{% endif %}{% endblock %}
@@ -86,13 +87,13 @@
         <p>
             ブロスタ<span class="tight"> の</span><span class="tight"> クラブ募集</span><span class="tight"> 掲示板</span><span class="tight"> です</span>。
             <br>ガチバトルランク等で条件を設定してメンバーの募集ができるほか、参加してもらう前の確認や、ゲーム内でチャットミュートの人とのやりとりに便利なチャット機能を備えています。
-            <br>アカウントタブより<b>ログイン</b>すると、条件の設定されているクラブ募集にも参加できるようになります。
+            <br><b>ログイン</b>すると、条件の設定されているクラブ募集にも参加できるようになります。
         </p>
         {% else %}
         <p>
             This is the Brawl Stars club recruitment board.
             <br>You can set conditions such as ranked rank for recruitment, and it features a chat function for pre-join confirmation and communication with players who have chat muted in-game.
-            <br>By <b>logging in</b> from the Account tab, you will be able to apply for posts that have conditions set.
+            <br>By <b>logging in</b>, you will be able to apply for posts that have conditions set.
         </p>
         {% endif %}
     </section>
@@ -184,16 +185,7 @@
                     </form>
                 </div>
                 {% else %}
-                <div class="not-logged-in-block not-logged-in-block--board">
-                    <div class="not-logged-in-block__text not-logged-in-block__text--board">
-                        <p>{% if lang == "ja" %}ログインすると、ガチバトル最高ランクや最多トロフィーで、あなたのクラブに参加できる人の条件を設定することができます。{% else %}Once logged in, you can set the criteria for who can join the club with your recruit with ranked highest rank or highest trophies.{% endif %}</p>
-                        <p>{% if lang == "ja" %}アカウント作成にメールアドレス等は不要です。任意のユーザー名とパスワードを設定してすぐに作成できます。{% else %}No email address or other information is required to create an account. You can create an account immediately with any user name and password.{% endif %}</p>
-                    </div>
-                    <div class="auth-actions">
-                        <a href="/{{ lang }}/login?next={{ request.url.path | urlencode }}" class="button button--primary" style="padding: 7px 15px;">{% if lang == "ja" %}ログイン{% else %}Login{% endif %}</a>
-                        <a href="{{ url_for('register_page', lang=lang) }}" class="button button--secondary" style="padding: 7px 15px;">{% if lang == "ja" %}アカウント作成{% else %}Create Account{% endif %}</a>
-                    </div>
-                </div>
+                {{ login_cta_mini('lock', 'ログインすると、クラブに参加できる人の条件を設定できます' if lang == 'ja' else 'Log in to set who can join your club') }}
                 {% endif %}
             </div>
             <div class="post-modal-section">
@@ -202,16 +194,7 @@
                 {% if current_user %}
                 <p class="info-block__text post-modal-section-description">{% if lang == "ja" %}この募集を投稿すると、<b>チャットスレッド</b>が設置され、参加してもらう前の確認や、ゲーム内でチャットミュートの人とのやりとりに使うことができます。<br>なお、条件設定で選んだ<b>条件</b>を満たしていない人でも、チャット画面から個別に許可することで、参加できるようにさせることが可能ですので、ご活用ください。<br>チャット時、あなたのユーザー名である<b>"{{ current_user.name }}"</b>が名前として表示されます。{% if "@" in current_user.name %}メールアドレス等の個人情報をユーザー名に設定している場合は、<b>アカウント</b>タブからユーザー名の変更をお願いします。{% endif %}{% else %}When you post this recruitment, a <b>chat thread</b> will be created. You can use it for confirmation before joining the club or to communicate with players who have muted chat in-game.<br>Even if someone does not meet the <b>conditions</b> set above, you can individually permit them to apply from the chat screen.<br>Your username, <b>"{{ current_user.name }}"</b>, will be displayed in the chat. {% if "@" in current_user.name %}If your username contains personal information such as an email address, please change it from the <b>Account</b> tab.{% endif %}{% endif %}</p>
                 {% else %}
-                <div class="not-logged-in-block not-logged-in-block--board">
-                    <div class="not-logged-in-block__text not-logged-in-block__text--board">
-                        <p>{% if lang == "ja" %}ログインすると、作った募集にチャットスレッドが設置され、参加してもらう前の確認や、ゲーム内でチャットミュートの人とのやりとりに使うことができます。{% else %}When you log in, a chat thread will be set up for the recruitment you have made, which you can use to check before joining the club or to communicate with people in the game who are chatting mute.{% endif %}</p>
-                        <p>{% if lang == "ja" %}アカウント作成にメールアドレス等は不要です。任意のユーザー名とパスワードを設定してすぐに作成できます。{% else %}No email address or other information is required to create an account. You can create an account immediately with any user name and password.{% endif %}</p>
-                    </div>
-                    <div class="auth-actions">
-                        <a href="/{{ lang }}/login?next={{ request.url.path | urlencode }}" class="button button--primary" style="padding: 7px 15px;">{% if lang == "ja" %}ログイン{% else %}Login{% endif %}</a>
-                        <a href="{{ url_for('register_page', lang=lang) }}" class="button button--secondary" style="padding: 7px 15px;">{% if lang == "ja" %}アカウント作成{% else %}Create Account{% endif %}</a>
-                    </div>
-                </div>
+                {{ login_cta_mini('chat', 'ログインすると、募集にチャットスレッドが設置されます' if lang == 'ja' else 'Log in to get a chat thread for your recruitment', '参加前の確認や、チャットミュートの人とのやりとりに使用できます。' if lang == 'ja' else 'Use it to check with people before they join, or to talk with players who have chat muted.') }}
                 {% endif %}
             </div>
         </div>
@@ -295,9 +278,7 @@
                 link.addEventListener('click', (e) => {
                     {% if not current_user %}
                     e.preventDefault();
-                    alert(lang === 'ja'
-                        ? '通知機能を利用するにはログインが必要です。アカウントタブからログイン、またはアカウントを作成できます。'
-                        : 'You must be logged in to use notifications. Log in or create an account from the account tab.');
+                    if (window.BINeedLogin) window.BINeedLogin.open('notify');
                     {% endif %}
                 });
             });

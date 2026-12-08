@@ -39,6 +39,10 @@
                 var root = tpl.content.querySelector('.bcb');
                 if (root) root.classList.add('bcb--collapsed');
             }
+            // ログインのあとは、今の掲示板へ戻る（バナーは後から読み込むので、戻り先はここで付ける。B-123）
+            tpl.content.querySelectorAll('[data-bcb-login]').forEach(function (a) {
+                a.setAttribute('href', a.getAttribute('href') + '?next=' + encodeURIComponent(location.pathname + location.search));
+            });
             slot.appendChild(tpl.content);
         })
         .catch(function () {});

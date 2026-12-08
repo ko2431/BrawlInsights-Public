@@ -1,0 +1,54 @@
+{# /app/templates/components/login_cta.html #}
+{#^ ログインの導線の箱（B-123 段階③。検討メモ docs/plans/account_ui_plan_2026-12-08.md）。見た目は css/components/login_cta.css（全ページ）。
+   使い方: {% from "components/login_cta.html" import login_cta, login_cta_mini with context %}
+   - login_cta(icon, title, desc)       説明＋「ログイン」「アカウントを作成」の箱（左寄せ）
+   - login_cta_mini(icon, title, desc)  1行の形（掲示板の投稿のシートの中・チャットの下）
+   - icon: person・bookmark・history・calc・lock・chat・users・bell・pen・chart
+   - ログイン・作成のどちらにも、今のページを戻り先（next）として付ける。next を渡せばそれを使う #}
+
+{% macro lc_icon(name) -%}
+{%- set paths = {
+    'person': '<circle cx="12" cy="8.3" r="3.8"/><path d="M4.8 19.8c1.2-3.5 4-5.3 7.2-5.3s6 1.8 7.2 5.3"/>',
+    'bookmark': '<path d="M7.2 4.4h9.6c.6 0 1 .4 1 1v14.2l-5.8-3.9-5.8 3.9V5.4c0-.6.4-1 1-1z"/>',
+    'history': '<path d="M4.3 12a7.7 7.7 0 1 0 2.3-5.5"/><path d="M4 4.6v3.6h3.6"/><path d="M12 8v4.3l2.8 1.7"/>',
+    'calc': '<rect x="5.5" y="3.5" width="13" height="17" rx="2.6"/><path d="M8.5 7.5h7M8.7 11.6h.01M12 11.6h.01M15.3 11.6h.01M8.7 15.3h.01M12 15.3h.01M15.3 15.3h.01"/>',
+    'lock': '<rect x="5.2" y="10.6" width="13.6" height="9.6" rx="2.6"/><path d="M8.4 10.6V8.2a3.6 3.6 0 0 1 7.2 0v2.4"/>',
+    'chat': '<path d="M5 6.6c0-1.2 1-2.1 2.2-2.1h9.6c1.2 0 2.2.9 2.2 2.1v7.1c0 1.2-1 2.1-2.2 2.1H11l-4.1 3.4v-3.4h-.7C6 15.8 5 14.9 5 13.7V6.6z"/>',
+    'users': '<circle cx="9" cy="8.6" r="3.2"/><path d="M3.6 18.8c.9-2.8 3-4.3 5.4-4.3s4.5 1.5 5.4 4.3"/><path d="M15.3 5.6a3.1 3.1 0 0 1 0 6M17.2 14.6c1.6.5 2.7 1.9 3.2 4"/>',
+    'bell': '<path d="M6.4 16.2V11a5.6 5.6 0 0 1 11.2 0v5.2l1.4 1.8H5z"/><path d="M10.2 20.2a1.9 1.9 0 0 0 3.6 0"/>',
+    'pen': '<path d="M4.5 19.5l1-4.3L15.8 4.9a1.9 1.9 0 0 1 2.7 0l.6.6a1.9 1.9 0 0 1 0 2.7L8.8 18.5z"/><path d="M13.8 6.9l3.3 3.3"/>',
+    'chart': '<path d="M4.5 19.5h15"/><path d="M7.5 16v-4M12 16V7.5M16.5 16v-6"/>',
+} -%}
+<svg viewBox="0 0 24 24" aria-hidden="true">{{ (paths[name] or paths['lock'])|safe }}</svg>
+{%- endmacro %}
+
+{% macro _urls(next) -%}
+{%- set here = next or (request.url.path ~ (('?' ~ request.url.query) if request.url.query else '')) -%}
+{{ '/' ~ lang ~ '/login?next=' ~ (here|urlencode) }}|{{ '/' ~ lang ~ '/register?next=' ~ (here|urlencode) }}
+{%- endmacro %}
+
+{% macro login_cta(icon, title, desc='', next='') -%}
+{%- set ja = lang == "ja" -%}
+{%- set u = _urls(next).split('|') -%}
+<div class="login-cta">
+    <span class="login-cta__icon">{{ lc_icon(icon) }}</span>
+    <div class="login-cta__body">
+        <p class="login-cta__title">{{ title }}</p>
+        {%- if desc %}<p class="login-cta__text">{{ desc }}</p>{% endif %}
+        <div class="login-cta__actions">
+            <a class="lc-btn lc-btn--primary" href="{{ u[0] }}">{{ 'ログイン' if ja else 'Log in' }}</a>
+            <a class="lc-btn lc-btn--secondary" href="{{ u[1] }}">{{ 'アカウントを作成' if ja else 'Create an account' }}</a>
+        </div>
+        <p class="login-cta__note">{{ 'メールアドレスなしですぐに作成できます。' if ja else 'No email needed. It only takes a minute.' }}</p>
+    </div>
+</div>
+{%- endmacro %}
+
+{% macro login_cta_mini(icon, title, desc='', next='') -%}
+{%- set ja = lang == "ja" -%}
+{%- set u = _urls(next).split('|') -%}
+<div class="login-cta login-cta--mini">
+    <div class="login-cta__row">{{ lc_icon(icon) }}<p class="login-cta__title">{{ title }}{% if desc %}<small>{{ desc }}</small>{% endif %}</p><a class="lc-btn lc-btn--primary lc-btn--sm" href="{{ u[0] }}">{{ 'ログイン' if ja else 'Log in' }}</a></div>
+    <p class="login-cta__note"><a href="{{ u[1] }}">{{ 'アカウントを作成' if ja else 'Create an account' }}</a>{{ '（メールアドレスは不要です）' if ja else ' (no email needed)' }}</p>
+</div>
+{%- endmacro %}

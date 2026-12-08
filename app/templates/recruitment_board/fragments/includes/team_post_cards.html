@@ -320,25 +320,13 @@
                             </div>
                             {% elif has_conditions %}
                             <div class="button button--primary post-card__link-button disabled"
-                                onclick='
-                                {% if lang == "ja" %}
-                                    alert("条件付きの募集に参加するには、条件判定のためアカウントタブよりログインしてください。\nアカウント作成にメールアドレス等は不要です。");
-                                {% else %}
-                                    alert("To apply for posts with conditions, please log in from the Account tab to verify the conditions.\nNo email address is required to create an account.");
-                                {% endif %}
-                                '
+                                data-need-login="joinTeam"
                             >
                                 {% if lang == "ja" %}ログインして条件判定{% else %}Log In to Apply{% endif %}
                             </div>
                             {% else %}
                             <div class="button button--primary post-card__link-button disabled"
-                                onclick='
-                                {% if lang == "ja" %}
-                                    alert("アカウントタブよりログインすると、この募集のチャットに参加できます。\nアカウント作成にメールアドレス等は不要です。");
-                                {% else %}
-                                    alert("Log in from the Account tab to join this recruitment chat.\nNo email address is required to create an account.");
-                                {% endif %}
-                                '
+                                data-need-login="teamChat"
                             >
                                 {% if lang == "ja" %}ログインして参加{% else %}Log In to Join{% endif %}
                             </div>
@@ -363,11 +351,11 @@
                                     alert("You cannot join the team because your main account (\"{{ main_account.name }}\") does not meet the conditions.\nIf you want to change your main account, you can do so from the Account tab.");
                                 {% endif %}
                             {% else %}
-                                {% if lang == "ja" %}
+                                {% if not current_user %}window.BINeedLogin && window.BINeedLogin.open("joinTeam");{% else %}{% if lang == "ja" %}
                                     alert("条件付きの募集に参加するには、条件判定のためアカウントタブよりログインしてください。\nアカウント作成にメールアドレス等は不要です。");
                                 {% else %}
                                     alert("To apply for posts with conditions, please log in from the Account tab to verify the conditions.\nNo email address is required to create an account.");
-                                {% endif %}
+                                {% endif %}{% endif %}
                             {% endif %}
                             '
                         >

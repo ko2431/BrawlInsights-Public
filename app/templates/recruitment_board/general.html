@@ -144,13 +144,7 @@
     <span class="fab__label">{% if lang == "ja" %}投稿{% else %}Post{% endif %}</span>
 </button>
 {% else %}
-<button id="fab" class="fab fab--grayed-out" onclick='
-    {% if lang == "ja" %}
-        alert("スパム防止のため、なんでも掲示板に投稿するにはログインが必要です。\nアカウントタブより、メールアドレス不要でログインできます。");
-    {% else %}
-        alert("To prevent spam, you need to log in to post on the General Board.\nYou can log in from the Account tab without an email address.");
-    {% endif %}
-'>
+<button id="fab" class="fab fab--grayed-out" data-need-login="generalPost">
     <img src="{{ url_for('static', path='/images/ui/plus.png') }}" alt="+" class="icon--stat fab-icon">
     <span class="fab__label">{% if lang == "ja" %}投稿{% else %}Post{% endif %}</span>
 </button>
@@ -366,9 +360,7 @@
             link.addEventListener('click', (e) => {
                 {% if not current_user %}
                 e.preventDefault();
-                alert(lang === 'ja'
-                    ? '通知機能を利用するにはログインが必要です。アカウントタブからログイン、またはアカウントを作成できます。'
-                    : 'You must be logged in to use notifications. Log in or create an account from the account tab.');
+                if (window.BINeedLogin) window.BINeedLogin.open('notify');
                 {% endif %}
             });
         });

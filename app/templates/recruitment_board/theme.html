@@ -120,9 +120,7 @@
             link.addEventListener('click', (e) => {
                 {% if not current_user %}
                 e.preventDefault();
-                alert(lang === 'ja'
-                    ? '通知機能を利用するにはログインが必要です。アカウントタブからログイン、またはアカウントを作成できます。'
-                    : 'You must be logged in to use notifications. Log in or create an account from the account tab.');
+                if (window.BINeedLogin) window.BINeedLogin.open('notify');
                 {% endif %}
             });
         });

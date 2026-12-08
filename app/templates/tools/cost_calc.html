@@ -1,5 +1,6 @@
 {# /app/templates/tools/cost_calc.html #}
 {% extends "base.html" %}
+{% from "components/login_cta.html" import login_cta, login_cta_mini with context %}
 
 {% block title %}{% if lang == "ja" %}【ブロスタ】育成計算機{% else %}Level-Up Cost Calculator{% endif %} - Brawl Insights{% endblock %}
 {% block og_description %}{% if lang == "ja" %}ブロスタの育成計算機です。{% else %}Brawl Stars Level-Up Cost Calculator.{% endif %}{% endblock %}
@@ -235,16 +236,7 @@
                 {% elif current_user %}
                     <p class="tools-page__description" style="margin-top: 10px;">{% if lang == "ja" %}メインアカウントのプレイヤーデータが取得できなかったため、<b>残り必要コスト計算</b>はご利用いただけません。ブロスタがメンテナンス中の場合は、メンテナンスが終了してからお試しください。メインアカウントが無効になっている場合は、アカウントタブより変更できます。{% else %}The <b>Remaining Cost Calculation</b> is unavailable because your main account's player data could not be retrieved. If Brawl Stars is under maintenance, please try again after the maintenance is complete. If your main account is invalid, you can change it in the Account tab.{% endif %}</p>
                 {% else %}
-                    <div class="not-logged-in-block">
-                        <div class="not-logged-in-block__text">
-                            <p>{% if lang == "ja" %}ログインすると、あなたのブロスタのアカウントの残りの必要育成コストの合計が、自動で計算されて表示されます。{% else %}Log in to automatically calculate and display the total remaining upgrade cost for your Brawl Stars account.{% endif %}</p>
-                            <p>{% if lang == "ja" %}アカウント作成にメールアドレス等は不要です。任意のユーザー名とパスワードを設定してすぐに作成できます。{% else %}No email address or other information is required to create an account. You can create an account immediately with any user name and password.{% endif %}</p>
-                        </div>
-                        <div class="auth-actions">
-                            <a href="/{{ lang }}/login?next={{ request.url.path | urlencode }}" class="button button--primary">{% if lang == "ja" %}ログイン{% else %}Login{% endif %}</a>
-                            <a href="{{ url_for('register_page', lang=lang) }}" class="button button--secondary">{% if lang == "ja" %}アカウント作成{% else %}Create Account{% endif %}</a>
-                        </div>
-                    </div>
+                    {{ login_cta('calc', 'ログインすると、残りの育成コストが自動で計算されます' if lang == 'ja' else 'Log in to calculate your remaining upgrade cost automatically', 'メインアカウントのデータをもとに計算されます。' if lang == 'ja' else 'Based on your main account.') }}
                 {% endif %}
             </div>
         </div>

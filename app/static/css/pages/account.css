@@ -100,29 +100,6 @@
     cursor: not-allowed;
 }
 
-.not-logged-in {
-    text-align: center;
-    background-color: var(--bg-fdfdfd);
-    border: 1px solid #f0f0f0;
-    border-bottom: 1px solid #f0f0f0;
-    border-radius: 16px;
-    padding: 15px 15px 20px 15px;
-}
-.dark .not-logged-in {
-    border-color: #080808;
-}
-.not-logged-in .auth-actions {
-    display: flex;
-    justify-content: center;
-    gap: 20px;
-    margin-top: 20px;
-}
-.not-logged-in .auth-actions .button {
-    padding: 10px 25px;
-    font-size: 16px;
-    border-radius: 10px;
-}
-
 .account-info-box {
     background-color: var(--bg-fdfdfd);
     border: 1px solid #f0f0f0;

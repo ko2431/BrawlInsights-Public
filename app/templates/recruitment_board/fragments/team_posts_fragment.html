@@ -6,9 +6,9 @@
     <div class="info-block" style="padding: 0;">
         <p class="info-block__text">
         {% if lang == "ja" %}
-            <b>条件指定</b>&<b>チャット機能</b>付きの募集掲示板です。{% if not current_user %}条件の設定されている募集に参加するには、アカウントタブより<b>ログイン</b>してください。ログインしていない場合は、条件の設定されていない募集にのみ参加できます。{% endif %}
+            <b>条件指定</b>&<b>チャット機能</b>付きの募集掲示板です。{% if not current_user %}条件の設定されている募集に参加するには、<b>ログイン</b>が必要です。ログインしていない場合は、条件の設定されていない募集にのみ参加できます。{% endif %}
         {% else %}
-            This is a recruitment board with condition specification and chat function.{% if not current_user %} To apply for posts with conditions, please <b>log in</b> from the Account tab. If you are not logged in, you can only apply for posts without conditions.{% endif %}
+            This is a recruitment board with condition specification and chat function.{% if not current_user %} To apply for posts with conditions, you need to <b>log in</b>. If you are not logged in, you can only apply for posts without conditions.{% endif %}
         {% endif %}
         </p>
     </div>

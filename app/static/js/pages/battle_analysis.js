@@ -896,13 +896,15 @@
             statsSince = preview.statsSince || 0;
             // ログイン後は、いま開いている URL（共有された条件つきのものなら、その条件のまま）へ戻る
             const here = /(^|[?&])tab=analysis(&|$)/.test(location.search) ? location.pathname + location.search : null;
-            const loginUrl = esc(here ? `/${lang}/login?next=${encodeURIComponent(here)}` : root.dataset.login), registerUrl = esc(root.dataset.register);
+            const loginUrl = esc(here ? `/${lang}/login?next=${encodeURIComponent(here)}` : root.dataset.login);
+            const registerUrl = esc(here ? `/${lang}/register?next=${encodeURIComponent(here)}` : root.dataset.register);
             const entries = (list) => list.map((x) => [x[0], toAgg(x, 1)]);
             const brawlers = entries(preview.brawlers || []), opponents = entries(preview.opponents || []);
             const tableRows = markHeads(buildRows(preview.table));
             const lockCta = (text) => `<a class="bx-lock__cta" href="${loginUrl}"><img src="${IMG}/ui/locked.png" alt="">${text}</a>`;
             const feat = (cls, title, lead, body) => `<section class="bx-card ${cls}"><div class="bx-card__head"><h3 class="bx-card__title">${title}</h3></div><p class="bx-feat__lead">${lead}</p>${body}</section>`;
-            const cta = `<a class="button button--primary" href="${registerUrl}">${T.register}</a><a class="button button--secondary" href="${loginUrl}">${T.login}</a>`;
+            // ボタンの順はほかのログインの導線とそろえる（ログイン → アカウントを作成。B-123）
+            const cta = `<a class="button button--primary" href="${loginUrl}">${T.login}</a><a class="button button--secondary" href="${registerUrl}">${T.register}</a>`;
             const hero = `<div class="bx-hero bx-span2"><div class="bx-hero__text"><h2 class="bx-hero__title"><img src="${IMG}/ui/settings.png" alt="">${T.heroTitle}</h2>
                 <p class="bx-hero__lead">${T.heroLead(esc(root.dataset.playerName), nf(preview.games))}</p></div>
                 <div class="bx-hero__cta">${cta}<p class="bx-hero__free">${T.free}</p></div></div>`;

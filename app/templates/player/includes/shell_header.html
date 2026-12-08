@@ -10,8 +10,8 @@
     {# ボタンの表示は x-show や :class で動的に変更 #}
     {# 未ログイン時 #}
     <template x-if="!isLoggedIn">
-        <a href="/{{ lang }}/login?next={{ url_for(player_nav_routes[player_nav_active], lang=lang, tag=tag[1:]) | urlencode }}" class="button button--secondary button--bookmark button--bookmark--{{ variant }}">
-            {% if lang == "ja" %}ログインしてブックマーク{% else %}Login to Bookmark{% endif %}
+        <a href="/{{ lang }}/login?next={{ url_for(player_nav_routes[player_nav_active], lang=lang, tag=tag[1:]) | urlencode }}" class="button button--secondary button--bookmark button--bookmark--{{ variant }}" data-need-login="bookmarkPlayer">
+            {% if lang == "ja" %}ブックマークする{% else %}Bookmark{% endif %}
         </a>
     </template>
     {# ログイン済み #}

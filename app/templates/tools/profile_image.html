@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "components/player_icon.html" import player_icon_src with context %}
+{% from "components/login_cta.html" import login_cta, login_cta_mini with context %}
 
 {% block title %}{% if lang == "ja" %}【ブロスタ】プロフィール画像生成ツール{% else %}Profile Image Generator{% endif %} - Brawl Insights{% endblock %}
 {% block og_description %}{% if lang == "ja" %}フレンド募集やSNSでの共有、記録用に使いやすいプロフィール画像を生成・作成できるツールです。選べる8種類の画像から生成することができます。{% else %}A tool to generate easy-to-share profile images for friends, social media, and records. Choose from 8 different image types.{% endif %}{% endblock %}
@@ -140,17 +141,7 @@
                     </div>
                 {% else %}
                     {# 未ログイン時 #}
-                    <div class="not-logged-in-block">
-                        <div class="not-logged-in-block__text">
-                            <p>{% if lang == "ja" %}ログインすると、ブックマーク登録したプレイヤーをすぐに選択できます。{% else %}Log in to quickly select from your bookmarked players.{% endif %}</p>
-                        </div>
-                        <div class="auth-actions">
-                            <a href="/{{ lang }}/login?next={{ request.url.path | urlencode }}"
-                               class="button button--primary">{% if lang == "ja" %}ログイン{% else %}Login{% endif %}</a>
-                            <a href="{{ url_for('register_page', lang=lang) }}"
-                               class="button button--secondary">{% if lang == "ja" %}アカウント作成{% else %}Create Account{% endif %}</a>
-                        </div>
-                    </div>
+                    {{ login_cta('bookmark', 'ログインすると、ブックマークしたプレイヤーから選択できます' if lang == 'ja' else 'Log in to choose from your bookmarked players') }}
                 {% endif %}
             </div>
 
@@ -185,17 +176,7 @@
                     </div>
                 {% else %}
                     {# 未ログイン時 #}
-                    <div class="not-logged-in-block">
-                        <div class="not-logged-in-block__text">
-                            <p>{% if lang == "ja" %}ログインすると、最近閲覧したプレイヤーから選択できます。{% else %}Log in to select from recently viewed players.{% endif %}</p>
-                        </div>
-                        <div class="auth-actions">
-                            <a href="/{{ lang }}/login?next={{ request.url.path | urlencode }}"
-                               class="button button--primary">{% if lang == "ja" %}ログイン{% else %}Login{% endif %}</a>
-                            <a href="{{ url_for('register_page', lang=lang) }}"
-                               class="button button--secondary">{% if lang == "ja" %}アカウント作成{% else %}Create Account{% endif %}</a>
-                        </div>
-                    </div>
+                    {{ login_cta('history', 'ログインすると、閲覧履歴のプレイヤーから選択できます' if lang == 'ja' else 'Log in to choose from players in your viewing history') }}
                 {% endif %}
             </div>
 
@@ -828,9 +809,7 @@
 
                 handleTicketGeneration() {
                     if (!this.isLoggedIn) {
-                        alert(this.lang === 'ja'
-                            ? 'この機能を利用するにはログインが必要です。アカウントタブよりログインできます。'
-                            : 'Login is required to use this feature. You can log in from the Account tab.');
+                        if (window.BINeedLogin) window.BINeedLogin.open('profileTicket');
                         return;
                     }
                     if (this.ticketBalance <= 0) {

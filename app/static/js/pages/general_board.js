@@ -763,9 +763,7 @@
                     if (!response.ok) {
                         setGood(wasActive, before);
                         if (response.status === 401) {
-                            alert(lang === 'ja'
-                                ? 'この機能を利用するにはログインが必要です。アカウントタブより、メールアドレス不要でログインできます。'
-                                : 'You need to log in to use this feature. You can log in from the Account tab without an email address.');
+                            if (window.BINeedLogin) window.BINeedLogin.open('like'); else location.href = `/${lang}/login?next=${encodeURIComponent(location.pathname + location.search)}`;
                         } else {
                             alert(lang === 'ja'
                                 ? '操作に失敗しました。投稿がすでに削除された可能性があります。'

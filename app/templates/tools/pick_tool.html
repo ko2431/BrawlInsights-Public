@@ -909,7 +909,7 @@
                     if (this.hasUser) {
                         alert("{% if lang == 'ja' %}メインアカウント情報を取得できませんでした。しばらく待ってから再度お試しください。{% else %}Failed to acquire main account information. Please wait a while and try again.{% endif %}");
                     } else {
-                        alert("{% if lang == 'ja' %}この機能を利用するにはログインが必要です。アカウントタブより、メールアドレス不要ですぐにアカウントを作成できます。{% else %}Login is required to use this feature. You can create an account quickly from the Account tab without an email address.{% endif %}");
+                        if (window.BINeedLogin) window.BINeedLogin.open('power11');
                     }
                 },
 

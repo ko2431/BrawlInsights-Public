@@ -107,9 +107,7 @@
             const data = await response.json().catch(() => ({}));
             if (!response.ok || !data.success) {
                 if (response.status === 401) {
-                    alert(lang === 'ja'
-                        ? 'この機能を利用するにはログインが必要です。アカウントタブより、メールアドレス不要でログインできます。'
-                        : 'You need to log in to use this feature. You can log in from the Account tab without an email address.');
+                    if (window.BINeedLogin) window.BINeedLogin.open('repost'); else location.href = `/${lang}/login?next=${encodeURIComponent(location.pathname + location.search)}`;
                 } else {
                     alert(data.detail || (lang === 'ja' ? 'リポストに失敗しました。' : 'Failed to repost.'));
                 }

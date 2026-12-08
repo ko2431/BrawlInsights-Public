@@ -1,5 +1,6 @@
 {# /app/templates/recruitment_board/chat.html #}
 {% extends "base.html" %}
+{% from "components/login_cta.html" import login_cta, login_cta_mini with context %}
 {% from "components/player_icon.html" import player_icon_src with context %}
 
 {% block title %}{% if lang == "ja" %}チャット{% else %}Chat{% endif %} - Brawl Insights{% endblock %}
@@ -304,7 +305,7 @@
                         </span>
                     </a>
                     {% elif head_link %}
-                    <button type="button" class="button button--primary post-card__link-button disabled" data-chat-head-alert="{% if current_user %}{% if lang == 'ja' %}あなたのメインアカウントの情報が条件を満たしていないため、このリンクを開けません。
+                    <button type="button" class="button button--primary post-card__link-button disabled"{% if not current_user %} data-need-login="generalLink"{% endif %} data-chat-head-alert="{% if current_user %}{% if lang == 'ja' %}あなたのメインアカウントの情報が条件を満たしていないため、このリンクを開けません。
 なお、メインアカウントを変更したい場合はアカウントタブから行えます。{% else %}You cannot open this link because your main account does not meet the conditions.
 If you want to change your main account, you can do so from the Account tab.{% endif %}{% else %}{% if lang == 'ja' %}条件付きの投稿のリンクを開くには、条件判定のためアカウントタブよりログインしてください。
 アカウント作成にメールアドレス等は不要です。{% else %}To open links on posts with conditions, please log in from the Account tab.
@@ -325,7 +326,7 @@ No email address is required to create an account.{% endif %}{% endif %}">{% if 
 なお、メインアカウントを変更したい場合はアカウントタブから行えます。{% else %}{{ what_en }} because your main account (&quot;{{ head_join.main_account_name }}&quot;) does not meet the conditions.
 If you want to change your main account, you can do so from the Account tab.{% endif %}">{% if lang == "ja" %}条件を満たしていません{% else %}Conditions Not Met{% endif %}</button>
                     {% else %}
-                    <button type="button" class="button button--primary post-card__link-button disabled" data-chat-head-alert="{% if lang == 'ja' %}{{ '条件付きのクラブ募集に参加するには' if post.type == 'club' else ('条件付きの募集に申請するには' if post.type == 'friend' else '条件付きの募集に参加するには') }}、条件判定のためアカウントタブよりログインしてください。
+                    <button type="button" class="button button--primary post-card__link-button disabled"{% if not current_user %} data-need-login="{{ {'club': 'joinClub', 'friend': 'joinFriend'}.get(post.type, 'joinTeam') }}"{% endif %} data-chat-head-alert="{% if lang == 'ja' %}{{ '条件付きのクラブ募集に参加するには' if post.type == 'club' else ('条件付きの募集に申請するには' if post.type == 'friend' else '条件付きの募集に参加するには') }}、条件判定のためアカウントタブよりログインしてください。
 アカウント作成にメールアドレス等は不要です。{% else %}To apply for posts with conditions, please log in from the Account tab to verify the conditions.
 No email address is required to create an account.{% endif %}">{% if lang == "ja" %}ログインして条件判定{% else %}Log In to Apply{% endif %}</button>
                     {% endif %}
@@ -474,16 +475,7 @@ No email address is required to create an account.{% endif %}">{% if lang == "ja
                 <p>{% if lang == 'ja' %}このチャットに参加する権限がありません。{% else %}You do not have permission to join this chat.{% endif %}</p>
             </div>
         {% else %}
-            <div class="not-logged-in-block not-logged-in-block--chat">
-                <div class="not-logged-in-block__text not-logged-in-block__text--chat">
-                    <p>{% if lang == "ja" %}<b>ログイン</b>すると、チャットに参加することができます。{% else %}Once logged in, you can join the chat.{% endif %}</p>
-                    <p>{% if lang == "ja" %}アカウント作成にメールアドレス等は不要です。任意のユーザー名とパスワードを設定してすぐに作成できます。{% else %}No email address or other information is required to create an account. You can create an account immediately with any user name and password.{% endif %}</p>
-                </div>
-                <div class="auth-actions" style="gap: 12px; margin-top: 10px;">
-                    <a href="/{{ lang }}/login?next={{ request.url.path | urlencode }}" class="button button--primary not-logged-in-block-button--chat">{% if lang == "ja" %}ログイン{% else %}Login{% endif %}</a>
-                    <a href="{{ url_for('register_page', lang=lang) }}" class="button button--secondary not-logged-in-block-button--chat">{% if lang == "ja" %}アカウント作成{% else %}Create Account{% endif %}</a>
-                </div>
-            </div>
+            {{ login_cta_mini('chat', 'ログインするとチャットに参加できます' if lang == 'ja' else 'Log in to join the chat') }}
         {% endif %}
     </footer>
 </div>
@@ -2364,9 +2356,7 @@ No email address is required to create an account.{% endif %}">{% if lang == "ja
                         giftButton.classList.add('chat-menu__action-btn--muted');
                         giftButton.onclick = () => {
                             hideHostMenu();
-                            alert(lang === 'ja'
-                                ? 'ログインすると、他のユーザーに感謝の気持ちを込めてトークンを贈ることができます。無料で利用できます。'
-                                : 'Once logged in, you can gift tokens to other users to show your appreciation. It is free to use.');
+                            if (window.BINeedLogin) window.BINeedLogin.open('gift'); else location.href = `/${lang}/login?next=${encodeURIComponent(location.pathname + location.search)}`;
                         };
                     } else if (isProhibitPosting) {
                         giftButton.classList.remove('chat-menu__action-btn--gift');
@@ -2927,9 +2917,7 @@ No email address is required to create an account.{% endif %}">{% if lang == "ja
                     let likeBusy = false;
                     likeButton.addEventListener('click', async () => {
                         if (!currentUserId) {
-                            alert(lang === 'ja'
-                                ? 'この機能を利用するにはログインが必要です。アカウントタブより、メールアドレス不要でログインできます。'
-                                : 'You need to log in to use this feature. You can log in from the Account tab without an email address.');
+                            if (window.BINeedLogin) window.BINeedLogin.open('like'); else location.href = `/${lang}/login?next=${encodeURIComponent(location.pathname + location.search)}`;
                             return;
                         }
                         if (likeBusy) return;

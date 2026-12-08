@@ -40,8 +40,8 @@
             {% set bookmark_name = club_header.name if club_header else "" %}
             <div x-data="clubBookmarkButtonHandler('{{ tag }}', '{{ bookmark_name | replace("'", "\\'") }}')" x-init="initButtonState()" class="club-bookmark-ui" data-shell-bookmark>
                 <template x-if="!isLoggedIn">
-                    <a href="/{{ lang }}/login?next={{ url_for('get_club_profile', lang=lang, tag=tag[1:]) | urlencode }}" class="button button--secondary club-button--bookmark">
-                        {% if lang == "ja" %}ログインしてブックマーク{% else %}Login to Bookmark{% endif %}
+                    <a href="/{{ lang }}/login?next={{ url_for('get_club_profile', lang=lang, tag=tag[1:]) | urlencode }}" class="button button--secondary club-button--bookmark" data-need-login="bookmarkClub">
+                        {% if lang == "ja" %}ブックマークする{% else %}Bookmark{% endif %}
                     </a>
                 </template>
                 <template x-if="isLoggedIn && isBookmarked">

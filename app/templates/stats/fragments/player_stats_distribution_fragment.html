@@ -383,7 +383,7 @@ function playerDistPage(distribution, initialMetric, playerMetrics, hasMainAccou
             if (this.hasUser) {
                 alert({% if lang == "ja" %}"メインアカウントのプレイヤーデータを取得できませんでした。"{% else %}"Could not retrieve your main account player data."{% endif %});
             } else {
-                alert({% if lang == "ja" %}"アカウントタブよりログインすると、あなたのメインアカウントのデータを表示して、自分の位置を分かりやすく確認できます。"{% else %}"Log in from the Account tab to display your main account data and easily see where you stand."{% endif %});
+                if (window.BINeedLogin) window.BINeedLogin.open('stats');
             }
         },
         async refreshMine() {

@@ -168,7 +168,7 @@
                         {% else %}
                         <div
                             class="button post-card__good-button disabled"
-                            onclick='alert("{% if lang == "ja" %}この機能を利用するにはログインが必要です。アカウントタブより、メールアドレス不要でログインできます。{% else %}You need to log in to use this feature. You can log in from the Account tab without an email address.{% endif %}")'
+                            data-need-login="like"
                         >
                             <img src="{{ url_for('static', path='/images/ui/thumbs_up.png') }}" alt="Good" class="post-card__link-button-icon post-card__good-button-icon">
                             <span class="post-card__good-button-count">{{ post.data.up_vote_count or 0 }}</span>
@@ -214,11 +214,11 @@
                                         alert("You cannot open this link because your main account (\"{{ main_account.name }}\") does not meet the conditions.\nIf you want to change your main account, you can do so from the Account tab.");
                                     {% endif %}
                                 {% else %}
-                                    {% if lang == "ja" %}
+                                    {% if not current_user %}window.BINeedLogin && window.BINeedLogin.open("generalLink");{% else %}{% if lang == "ja" %}
                                         alert("条件付きの投稿のリンクを開くには、条件判定のためアカウントタブよりログインしてください。\nアカウント作成にメールアドレス等は不要です。");
                                     {% else %}
                                         alert("To open links on posts with conditions, please log in from the Account tab.\nNo email address is required to create an account.");
-                                    {% endif %}
+                                    {% endif %}{% endif %}
                                 {% endif %}
                                 '
                             >
@@ -256,13 +256,7 @@
                             </a>
                             {% else %}
                             <div class="button button--primary post-card__link-button disabled"
-                                onclick='
-                                {% if lang == "ja" %}
-                                    alert("チャットに参加するにはログインが必要です。\nアカウントタブより、メールアドレス不要でログインできます。");
-                                {% else %}
-                                    alert("You need to log in to join the chat.\nYou can log in from the Account tab without an email address.");
-                                {% endif %}
-                                '
+                                data-need-login="chat"
                             >
                                 {% if lang == "ja" %}ログインして参加{% else %}Log In to Join{% endif %}
                             </div>

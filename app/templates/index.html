@@ -3,6 +3,7 @@
 {% from "components/player_icon.html" import player_icon_src with context %}
 {% from "components/help_tip.html" import help_tip with context %}
 {% from "components/drag_handle.html" import drag_handle with context %}
+{% from "components/login_cta.html" import login_cta with context %}
 
 {% block title %}{% if lang == "ja" %}ホーム{% else %}Home{% endif %} - Brawl Insights{% endblock %}
 {% block og_type %}website{% endblock %}
@@ -279,16 +280,7 @@
                     </div>
                 {% else %}
                     {# 未ログイン時の表示 #}
-                    <div class="not-logged-in-block">
-                        <div class="not-logged-in-block__text">
-                            <p>{% if lang == "ja" %}ログインすると、最大で{{ bookmark_display_limit }}人のプレイヤーをブックマークとしてセーブし、さらに複数端末で共有することが可能です。{% else %}Once logged in, up to {{ bookmark_display_limit }} players can be saved as bookmarks and further shared across multiple devices.{% endif %}</p>
-                            <p>{% if lang == "ja" %}アカウント作成にメールアドレス等は不要です。任意のユーザー名とパスワードを設定してすぐに作成できます。{% else %}No email address or other information is required to create an account. You can create an account immediately with any user name and password.{% endif %}</p>
-                        </div>
-                        <div class="auth-actions">
-                            <a href="/{{ lang }}/login?next={{ request.url.path | urlencode }}" class="button button--primary">{% if lang == "ja" %}ログイン{% else %}Login{% endif %}</a>
-                            <a href="{{ url_for('register_page', lang=lang) }}" class="button button--secondary">{% if lang == "ja" %}アカウント作成{% else %}Create Account{% endif %}</a>
-                        </div>
-                    </div>
+                    {{ login_cta('bookmark', 'ログインすると、プレイヤーをブックマークできます' if lang == 'ja' else 'Log in to bookmark players', ('最大' ~ bookmark_display_limit ~ '人まで。複数端末での共有が可能です。') if lang == 'ja' else ('Up to ' ~ bookmark_display_limit ~ ' players, shared across your devices.')) }}
                 {% endif %}
             </div>
 
@@ -368,16 +360,7 @@
                         </div>
                 </div>
                 {% else %}
-                <div class="not-logged-in-block">
-                    <div class="not-logged-in-block__text">
-                        <p>{% if lang == "ja" %}ログインすると、ブックマークしていないプレイヤーを閲覧した場合はここに閲覧履歴として追加されます。{% else %}Once logged in, up to 25 players can be saved as bookmarks and further shared across multiple devices.{% endif %}</p>
-                        <p>{% if lang == "ja" %}アカウント作成にメールアドレス等は不要です。任意のユーザー名とパスワードを設定してすぐに作成できます。{% else %}No email address or other information is required to create an account. You can create an account immediately with any user name and password.{% endif %}</p>
-                    </div>
-                    <div class="auth-actions">
-                        <a href="/{{ lang }}/login?next={{ request.url.path | urlencode }}" class="button button--primary">{% if lang == "ja" %}ログイン{% else %}Login{% endif %}</a>
-                        <a href="{{ url_for('register_page', lang=lang) }}" class="button button--secondary">{% if lang == "ja" %}アカウント作成{% else %}Create Account{% endif %}</a>
-                    </div>
-                </div>
+                {{ login_cta('history', 'ログインすると、プレイヤーの閲覧履歴を利用できます' if lang == 'ja' else 'Log in to use your player viewing history', 'ブックマークしていないプレイヤーを見たときに追加されます。' if lang == 'ja' else "Players you view but haven't bookmarked are added here.") }}
                 {% endif %}
             </div>
         </div>
@@ -517,16 +500,7 @@
                         </template>
                     </div>
                 {% else %}
-                    <div class="not-logged-in-block">
-                        <div class="not-logged-in-block__text">
-                            <p>{% if lang == "ja" %}ログインすると、最大で{{ club_bookmark_display_limit }}件のクラブをブックマークとしてセーブし、さらに複数端末で共有することが可能です。{% else %}Once logged in, up to {{ club_bookmark_display_limit }} clubs can be saved as bookmarks and shared across devices.{% endif %}</p>
-                            <p>{% if lang == "ja" %}アカウント作成にメールアドレス等は不要です。任意のユーザー名とパスワードを設定してすぐに作成できます。{% else %}No email address is required to create an account. You can create one immediately with any user name and password.{% endif %}</p>
-                        </div>
-                        <div class="auth-actions">
-                            <a href="/{{ lang }}/login?next={{ request.url.path | urlencode }}" class="button button--primary">{% if lang == "ja" %}ログイン{% else %}Login{% endif %}</a>
-                            <a href="{{ url_for('register_page', lang=lang) }}" class="button button--secondary">{% if lang == "ja" %}アカウント作成{% else %}Create Account{% endif %}</a>
-                        </div>
-                    </div>
+                    {{ login_cta('bookmark', 'ログインすると、クラブをブックマークできます' if lang == 'ja' else 'Log in to bookmark clubs', ('最大' ~ club_bookmark_display_limit ~ '件まで。複数端末での共有が可能です。') if lang == 'ja' else ('Up to ' ~ club_bookmark_display_limit ~ ' clubs, shared across your devices.')) }}
                 {% endif %}
             </div>
 
@@ -605,16 +579,7 @@
                         </div>
                 </div>
                 {% else %}
-                <div class="not-logged-in-block">
-                    <div class="not-logged-in-block__text">
-                        <p>{% if lang == "ja" %}ログインすると、ブックマークしていないクラブを閲覧した場合はここに閲覧履歴として追加されます。{% else %}Once logged in, clubs you view that are not bookmarked will be added here as viewing history.{% endif %}</p>
-                        <p>{% if lang == "ja" %}アカウント作成にメールアドレス等は不要です。任意のユーザー名とパスワードを設定してすぐに作成できます。{% else %}No email address is required to create an account. You can create one immediately with any user name and password.{% endif %}</p>
-                    </div>
-                    <div class="auth-actions">
-                        <a href="/{{ lang }}/login?next={{ request.url.path | urlencode }}" class="button button--primary">{% if lang == "ja" %}ログイン{% else %}Login{% endif %}</a>
-                        <a href="{{ url_for('register_page', lang=lang) }}" class="button button--secondary">{% if lang == "ja" %}アカウント作成{% else %}Create Account{% endif %}</a>
-                    </div>
-                </div>
+                {{ login_cta('history', 'ログインすると、クラブの閲覧履歴を利用できます' if lang == 'ja' else 'Log in to use your club viewing history', 'ブックマークしていないクラブを見たときに追加されます。' if lang == 'ja' else "Clubs you view but haven't bookmarked are added here.") }}
                 {% endif %}
             </div>
         </div>
@@ -661,7 +626,7 @@
         <p><b>推定プレイ時間</b>、<b>改名・クラブ履歴</b>、<b>装備スキン</b>などのプレイヤーに関する情報は、各プレイヤーページより確認できます。このページの上の方に移動して、プレイヤータグまたはプレイヤー名で検索して、プレイヤーページに移動することができます。</p>
         <p><b>一緒にプレイした人のグラフ</b>、<b>ガチバトルのポイント推移・勝率・キャラ使用率などのグラフ</b>は、プレイヤーページに移動しバトル履歴タブを選択すると確認できます。</p>
         <p><b>プレイヤー名で検索</b>では、一度もBrawl Insightsで閲覧されたことのないプレイヤーは検索できないことがあります。<b>プレイヤータグで検索</b>では、ブロスタがメンテナンス中でない限り、<b>必ず</b>全てのプレイヤーを検索できます。プレイヤータグでの検索ができない場合は、入力間違いがないか確認をお願いします。</p>
-        <p><b>ログイン</b>することで、<b>ブックマーク</b>や<b>閲覧履歴表示</b>、<b>募集掲示板の追加機能</b>などが利用できるようになり、さらに便利にご利用いただけます。なお、アカウント作成にメールアドレス等は不要です。任意のユーザー名とパスワードを入力すればすぐに作成できます。</p>
+        <p><b>ログイン</b>することで、<b>ブックマーク</b>や<b>閲覧履歴表示</b>、<b>募集掲示板の追加機能</b>などが利用できるようになり、さらに便利にご利用いただけます。なお、アカウントはメールアドレスなしですぐに作成できます。</p>
         <p><b>ガチバトルTier表</b>や<b>スキン使用率ランキング</b>、<b>その他各種ランキング</b>は統計データタブから、<b>大会開催ツール</b>、<b>プロフィール画像生成ツール</b>、<b>ガチバトルピック提案ツール</b>、<b>マップ周期</b>、<b>キャラクター図鑑</b>、<b>育成計算機</b>や<b>トロフィー増減表</b>などの各種ツールはツールタブからご利用いただけます。</p>
         <p><b>掲示板</b>タブでは、条件指定機能とチャット機能を備えた高度な<b>各種掲示板</b>をご利用いただけます。チーム募集、フレンド募集、クラブ募集、なんでも掲示板、テーマ掲示板の5種類の掲示板があります。</p>
         <p><a href="{{ url_for('app_faq', lang=lang) }}" style="font-weight: bold; text-decoration: underline;">よくある質問</a>もぜひご確認ください！</p>
@@ -669,7 +634,7 @@
         <p>Information about players, such as <b>estimated play time</b>, <b>name change / club log</b>, and <b>equipped skins</b>, can be found on each player's page. You can go to the top of this page and search by player tag or player name to navigate to a player page.</p>
         <p>Graphs such as <b>players you played with</b>, and <b>ranked score trend, win rates, and brawler usage rates</b> can be viewed by going to the player page and selecting the <b>battle log</b> tab.</p>
         <p>When <b>searching by player name</b>, you may not be able to find players who have never been viewed on Brawl Insights. When <b>searching by player tag</b>, you can <b>always</b> find all players as long as <b>Brawl Stars</b> is not under maintenance. If you cannot search by player tag, please check for any input errors.</p>
-        <p>By <b>logging in</b>, you can use additional features such as <b>bookmarks</b>, <b>viewing history</b>, and <b>advanced features for the recruitment boards</b>, making it even more convenient. No email address is required to create an account. You can create one immediately by entering your desired username and password.</p>
+        <p>By <b>logging in</b>, you can use additional features such as <b>bookmarks</b>, <b>viewing history</b>, and <b>advanced features for the recruitment boards</b>, making it even more convenient. No email is needed to create an account.</p>
         <p><b>Ranked Brawler Tier List</b>, <b>Skin Usage Ranking</b>, and various <b>leaderboards</b> are available from the <b>stats tab</b>, and various tools such as the <b>community tournament hub</b>, <b>profile image generator</b>, <b>ranked pick suggestion tool</b>, <b>map rotation</b>, <b>brawler stats guide</b>, <b>level-up cost calculator</b> and <b>trophy change table</b> are available from the <b>tools tab</b>.</p>
         <p>The <b>Boards</b> tab offers advanced <b>boards</b> with condition filters and chat. There are five types: Team Recruitment, Friend Recruitment, Club Recruitment, General Board, and Theme Board.</p>
         <p><a href="{{ url_for('app_faq', lang=lang) }}" style="font-weight: bold; text-decoration: underline;">App FAQ</a> is also available.</p>
@@ -870,11 +835,9 @@
             }
         }
 
+        // 検索オプション（未ログイン）: 「ログインが必要です」のシート（js/login_need.js）
         function alertLoginRequired() {
-            const alertMessage = currentLang === "ja" ? 
-                '検索オプションはログインすると利用可能です。\nアカウントタブよりログイン、またはメールアドレス不要ですぐにアカウントを作成できます。' : 
-                'Search options are available after login.\nYou can log in or create an account immediately without an email via the Account tab.';
-            alert(alertMessage);
+            if (window.BINeedLogin) window.BINeedLogin.open('search');
         }
 
         // --- ブックマーク編集UI ---
@@ -1436,7 +1399,7 @@
                     const requiresLogin = el.dataset.requiresLogin === 'true';
                     const bannerId = el.dataset.bannerId;
                     if (requiresLogin && !isLoggedIn) {
-                        alert(isJa ? 'アカウントタブからログインしてください。' : 'Please log in from the Account tab.');
+                        if (window.BINeedLogin) window.BINeedLogin.open('reward');
                         return;
                     }
                     try {
