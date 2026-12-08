@@ -653,7 +653,7 @@ async def _fetch_team_board_posts(
         posts_data = []
         total_posts = 0
     except DataBaseError as e:
-        logger.error(f"投稿取得中にデータベースエラー: {e}", exc_info=True)
+        logger.error(f"投稿取得中にデータベースエラーが発生しました: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail="Error rendering page") from e
 
     posts = {
@@ -901,7 +901,7 @@ async def _fetch_recruitment_board_posts(
         posts_data = []
         total_posts = 0
     except DataBaseError as e:
-        logger.error(f"投稿取得中にデータベースエラー: {e}", exc_info=True)
+        logger.error(f"投稿取得中にデータベースエラーが発生しました: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail="Error rendering page") from e
 
     posts = {
@@ -1379,7 +1379,7 @@ async def _fetch_general_board_posts(
         posts_data = []
         total_posts = 0
     except DataBaseError as e:
-        logger.error(f"投稿取得中にデータベースエラー: {e}", exc_info=True)
+        logger.error(f"投稿取得中にデータベースエラーが発生しました: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail="Error rendering page") from e
 
     vote_summary = await get_general_post_vote_summary(
@@ -1606,7 +1606,7 @@ async def _fetch_theme_board_posts(
             blocked_user_ids=blocked_ids["user_ids"],
         )
     except DataBaseError as e:
-        logger.error(f"テーマ掲示板の投稿取得中にデータベースエラー: {e}", exc_info=True)
+        logger.error(f"テーマ掲示板の投稿取得中にデータベースエラーが発生しました: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail="Error rendering page") from e
 
     vote_summary = await get_general_post_vote_summary(
@@ -1686,7 +1686,7 @@ async def theme_board_index(
     try:
         brawlers_json = await get_theme_brawler_index_json(db)
     except DataBaseError as e:
-        logger.error(f"テーマ掲示板のキャラ索引取得中にデータベースエラー: {e}", exc_info=True)
+        logger.error(f"テーマ掲示板のキャラ索引取得中にデータベースエラーが発生しました: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail="Error loading index") from e
     maps_json = build_map_board_index_json()
     # マップ索引（JSONオブジェクト）の末尾にキャラ索引を足す
@@ -1709,7 +1709,7 @@ async def theme_brawler_board(
     try:
         post = await get_or_create_theme_brawler_post(db, brawler_id)
     except DataBaseError as e:
-        logger.error(f"キャラ掲示板の取得/作成中にデータベースエラー: brawler_id={brawler_id}, error={e}", exc_info=True)
+        logger.error(f"キャラ掲示板の取得/作成中にデータベースエラーが発生しました (brawler_id={brawler_id}): {e}", exc_info=True)
         raise HTTPException(status_code=500, detail="Error opening board") from e
     if not post:
         return templates.TemplateResponse(
@@ -1734,7 +1734,7 @@ async def theme_map_board(
     try:
         post = await get_or_create_theme_map_post(db, map_id)
     except DataBaseError as e:
-        logger.error(f"マップ掲示板の取得/作成中にデータベースエラー: map_id={map_id}, error={e}", exc_info=True)
+        logger.error(f"マップ掲示板の取得/作成中にデータベースエラーが発生しました (map_id={map_id}): {e}", exc_info=True)
         raise HTTPException(status_code=500, detail="Error opening board") from e
     if not post:
         return templates.TemplateResponse(
@@ -1860,7 +1860,7 @@ async def chat_thread(
             has_more_older_messages = total_messages > len(messages_data)
             has_more_newer_messages = False
     except DataBaseError as e:
-        logger.error(f"メッセージ取得中にデータベースエラー: {e}", exc_info=True)
+        logger.error(f"メッセージ取得中にデータベースエラーが発生しました: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail="Error rendering page")
     
     # テンプレートに渡すコンテキスト
@@ -1881,7 +1881,7 @@ async def chat_thread(
                     await ensure_catalog(db)
                     theme_map_for_chat = resolve_theme_map_display(int(map_id_for_chat))
                 except Exception as e:
-                    logger.warning(f"chat_thread: マップ情報の取得に失敗: map_id={map_id_for_chat}, error={e}")
+                    logger.warning(f"chat_thread: マップ情報の取得に失敗しました (map_id={map_id_for_chat}): {e}")
             if theme_map_for_chat:
                 theme_board_colors = (theme_map_for_chat["board_c1"], theme_map_for_chat["board_c2"])
         else:
@@ -1891,7 +1891,7 @@ async def chat_thread(
                     brawler_obj = await get_brawler(int(brawler_id_for_chat), db)
                     brawler_for_chat = brawler_obj.to_dict() if brawler_obj else None
                 except Exception as e:
-                    logger.warning(f"chat_thread: brawler情報の取得に失敗: brawler_id={brawler_id_for_chat}, error={e}")
+                    logger.warning(f"chat_thread: キャラ情報の取得に失敗しました (brawler_id={brawler_id_for_chat}): {e}")
             theme_board_colors = get_theme_brawler_board_colors(brawler_for_chat.get("rarity") if brawler_for_chat else None)
         if theme_board_colors is None:
             theme_board_colors = get_theme_brawler_board_colors(None)
@@ -2280,7 +2280,7 @@ async def get_last_post_by_user(
             user_id=user.id if user else None
         )
     except DataBaseError as e:
-        logger.error(f"最終投稿の取得中にDBエラー: {e}", exc_info=True)
+        logger.error(f"最終投稿の取得中にDBエラーが発生しました: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail="Database error")
 
     if not post:
@@ -2364,7 +2364,7 @@ async def create_new_post(
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except DataBaseError as e:
-        logger.error(f"投稿作成中にデータベースエラー: {e}", exc_info=True)
+        logger.error(f"投稿作成中にデータベースエラーが発生しました: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail="Database error while creating post.")
     
     
@@ -2400,7 +2400,7 @@ async def delete_post(
             await board_live.post_deleted(post.type, post_id)
         return {"success": True, "message": "Post deleted successfully"}
     except DataBaseError as e:
-        logger.error(f"投稿(ID:{post_id})の削除中にDBエラー: {e}", exc_info=True)
+        logger.error(f"投稿(ID: {post_id})の削除中にDBエラーが発生しました: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail="Database error")
 
 
@@ -2438,7 +2438,7 @@ async def close_post(
         await board_live.post_updated(post.type, post_id)
         return {"success": True, "message": "Post closed successfully"}
     except DataBaseError as e:
-        logger.error(f"投稿(ID:{post_id})のクローズ中にDBエラー: {e}", exc_info=True)
+        logger.error(f"投稿(ID: {post_id})のクローズ中にDBエラーが発生しました: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail="Database error")
 
 
@@ -2469,7 +2469,7 @@ async def reopen_post(
         await board_live.post_updated(post.type, post_id)
         return {"success": True, "message": "Post reopened successfully"}
     except DataBaseError as e:
-        logger.error(f"投稿(ID:{post_id})の再開中にDBエラー: {e}", exc_info=True)
+        logger.error(f"投稿(ID: {post_id})の再開中にDBエラーが発生しました: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail="Database error")
 
 @router.post("/posts/{post_id}/report", name="report_post")
@@ -2502,7 +2502,7 @@ async def report_post(
     except ValueError as e: # クールダウン中などのエラー
         return JSONResponse(status_code=429, content={"detail": str(e)})
     except DataBaseError as e:
-        logger.error(f"投稿(ID:{post_id})の通報中にDBエラー: {e}", exc_info=True)
+        logger.error(f"投稿(ID: {post_id})の通報中にDBエラーが発生しました: {e}", exc_info=True)
         return JSONResponse(status_code=500, content={"detail": "Database error"})
 
 
@@ -2527,7 +2527,7 @@ async def repost_post(
             content={"success": False, "code": e.code, "detail": e.client_message(lang)},
         )
     except DataBaseError as e:
-        logger.error(f"投稿(ID:{post_id})のリポスト中にDBエラー: {e}", exc_info=True)
+        logger.error(f"投稿(ID: {post_id})のリポスト中にDBエラーが発生しました: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail="Database error")
 
     # 「最新」の一番上に移るので、新着として届く
@@ -2578,7 +2578,7 @@ async def toggle_post_good(
         logger.info(f"投稿(ID:{post_id})へのグッド操作を拒否: {detail}")
         return JSONResponse(status_code=status_code, content={"detail": detail})
     except DataBaseError as e:
-        logger.error(f"投稿(ID:{post_id})へのグッド操作中にDBエラー: {e}", exc_info=True)
+        logger.error(f"投稿(ID: {post_id})へのいいね操作中にDBエラーが発生しました: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail="Database error")
     
 
@@ -2807,7 +2807,7 @@ async def create_chat_message(
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except DataBaseError as e:
-        logger.error(f"メッセージ作成中(スレッド:{thread_id})にDBエラー: {e}", exc_info=True)
+        logger.error(f"メッセージ作成中 (thread_id={thread_id}) にDBエラーが発生しました: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail="Database error")
 
 
@@ -2832,7 +2832,7 @@ async def get_chat_mention_candidates(
     try:
         return {"ok": True, "items": await get_cached_board_mention_candidates(db, post)}
     except DataBaseError as e:
-        logger.error(f"メンションの候補の取得中(スレッド:{thread_id}, User ID: {user.id})にDBエラー: {e}", exc_info=True)
+        logger.error(f"メンション候補の取得中 (thread_id={thread_id}, user_id={user.id}) にDBエラーが発生しました: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail="Database error")
 
 
@@ -2855,7 +2855,7 @@ async def get_thread_notification_setting(
     try:
         return await get_thread_notification_state(db, user.id, post)
     except DataBaseError as e:
-        logger.error(f"スレッド通知設定の取得中(スレッド:{thread_id}, User ID: {user.id})にDBエラー: {e}", exc_info=True)
+        logger.error(f"スレッド通知設定の取得中 (thread_id={thread_id}, user_id={user.id}) にDBエラーが発生しました: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail="Database error")
 
 
@@ -2881,7 +2881,7 @@ async def update_thread_notification_setting(
     try:
         state = await set_thread_notification_mode(db, user.id, post, setting_data.mode)
     except DataBaseError as e:
-        logger.error(f"スレッド通知設定の更新中(スレッド:{thread_id}, User ID: {user.id})にDBエラー: {e}", exc_info=True)
+        logger.error(f"スレッド通知設定の更新中 (thread_id={thread_id}, user_id={user.id}) にDBエラーが発生しました: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail="Database error")
     # 通知をオンにしたスレッドの書き込みが、画面内にも届くように（コメントせずに通知だけオンにしたとき）
     if setting_data.mode != THREAD_NOTIFICATION_MODE_OFF:
@@ -2931,7 +2931,7 @@ async def validate_chat_token_gift(
     except TokenGiftError as e:
         return _token_gift_error_response(e, lang)
     except DataBaseError as e:
-        logger.error(f"トークン進呈判定中(スレッド:{thread_id})にDBエラー: {e}", exc_info=True)
+        logger.error(f"トークン進呈判定中 (thread_id={thread_id}) にDBエラーが発生しました: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail="Database error")
 
     recipient_name = preview["recipient_name"]
@@ -3034,7 +3034,7 @@ async def create_chat_token_gift(
     except TokenGiftError as e:
         return _token_gift_error_response(e, lang)
     except DataBaseError as e:
-        logger.error(f"トークン進呈中(スレッド:{thread_id})にDBエラー: {e}", exc_info=True)
+        logger.error(f"トークン進呈中 (thread_id={thread_id}) にDBエラーが発生しました: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail="Database error")
 
 
@@ -3064,7 +3064,7 @@ async def delete_token_gift_comment_endpoint(
     except TokenGiftError as e:
         return _token_gift_error_response(e, lang)
     except DataBaseError as e:
-        logger.error(f"トークン進呈コメント削除中(メッセージ:{message_id})にDBエラー: {e}", exc_info=True)
+        logger.error(f"トークン進呈コメント削除中 (message_id={message_id}) にDBエラーが発生しました: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail="Database error")
 
 
@@ -3112,7 +3112,7 @@ async def delete_message(
 
         return {"success": True}
     except DataBaseError as e:
-        logger.error(f"メッセージ(ID:{message_id})の削除中にDBエラー: {e}", exc_info=True)
+        logger.error(f"メッセージ(ID: {message_id})の削除中にDBエラーが発生しました: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail="Database error")
 
 @router.post("/messages/{message_id}/report", name="report_message")
@@ -3158,7 +3158,7 @@ async def report_message(
     except ValueError as e: # クールダウン中などのエラー
         return JSONResponse(status_code=429, content={"detail": str(e)})
     except DataBaseError as e:
-        logger.error(f"メッセージ(ID:{message_id})の通報中にDBエラー: {e}", exc_info=True)
+        logger.error(f"メッセージ(ID: {message_id})の通報中にDBエラーが発生しました: {e}", exc_info=True)
         return JSONResponse(status_code=500, content={"detail": "Database error"})
 
 def _reaction_error(status_code: int, code: str, detail: str) -> JSONResponse:
@@ -3227,7 +3227,7 @@ async def add_message_reaction(
             content={"detail": "You have already reacted with this emoji"},
         )
     except (DataBaseError, asyncpg.PostgresError) as e:
-        logger.error(f"リアクション追加中(メッセージ:{message_id})にDBエラー: {e}", exc_info=True)
+        logger.error(f"リアクション追加中 (message_id={message_id}) にDBエラーが発生しました: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail="Database error")
 
 
@@ -3275,7 +3275,7 @@ async def delete_my_message_reaction(
         await _delete_reaction_and_broadcast(db, await Reaction.from_db(row, db))
         return {"success": True, "deleted": True}
     except (DataBaseError, asyncpg.PostgresError) as e:
-        logger.error(f"リアクションの削除中(メッセージ:{message_id})にDBエラー: {e}", exc_info=True)
+        logger.error(f"リアクション削除中 (message_id={message_id}) にDBエラーが発生しました: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail="Database error")
 
 
@@ -3311,7 +3311,7 @@ async def delete_reaction(
         await _delete_reaction_and_broadcast(db, reaction)
         return {"success": True}
     except (DataBaseError, asyncpg.PostgresError) as e:
-        logger.error(f"リアクション(ID:{reaction_id})の削除中にDBエラー: {e}", exc_info=True)
+        logger.error(f"リアクション(ID: {reaction_id})の削除中にDBエラーが発生しました: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail="Database error")
 
 
@@ -3437,7 +3437,7 @@ async def block_user(
         )
         return {"success": success}
     except (ValueError, DataBaseError) as e:
-        logger.error(f"ブロック処理中にエラー: {e}", exc_info=True)
+        logger.error(f"ブロック処理中にエラーが発生しました: {e}", exc_info=True)
         raise HTTPException(status_code=400, detail=str(e))
 
 @router.post("/users/unblock", name="unblock_user")
@@ -3459,5 +3459,5 @@ async def unblock_user(
         )
         return {"success": success}
     except (ValueError, DataBaseError) as e:
-        logger.error(f"ブロック解除処理中にエラー: {e}", exc_info=True)
+        logger.error(f"ブロック解除処理中にエラーが発生しました: {e}", exc_info=True)
         raise HTTPException(status_code=400, detail=str(e))

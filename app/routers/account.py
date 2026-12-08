@@ -180,7 +180,7 @@ async def change_language_process(
             await current_user_from_state.update(db)
             logger.info(f"ユーザー '{current_user_from_state.name}' (ID: {current_user_from_state.id}) の言語設定を '{new_lang}' に更新しました")
         except Exception as e:
-            logger.error(f"ユーザー '{current_user_from_state.name}' の言語設定更新中にエラー: {e}")
+            logger.error(f"ユーザー '{current_user_from_state.name}' の言語設定更新中にエラーが発生しました: {e}")
             # エラーが発生した場合は、DB更新は失敗するが画面遷移は試みる
     
     # Refererヘッダーから元のページのパスを取得する
@@ -252,10 +252,10 @@ async def change_username_process(
             "new_username": new_username # フロントエンドで表示を更新するため
         })
     except DataBaseError as e:
-        logger.error(f"ユーザー名変更中 (ID: {current_user.id}) にDBエラー: {e}")
+        logger.error(f"ユーザー名変更中 (ID: {current_user.id}) にDBエラーが発生しました: {e}")
         return JSONResponse({"success": False, "message": "データベースエラーが発生しました。" if lang == "ja" else "A database error occurred."}, status_code=status.HTTP_500_INTERNAL_SERVER_ERROR)
     except Exception as e:
-        logger.error(f"ユーザー名変更中 (ID: {current_user.id}) に予期せぬエラー: {e}")
+        logger.error(f"ユーザー名変更中 (ID: {current_user.id}) に予期せぬエラーが発生しました: {e}")
         return JSONResponse({"success": False, "message": "予期せぬエラーが発生しました。" if lang == "ja" else "An unexpected error occurred."}, status_code=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 # --- 現在のパスワード検証 ---
@@ -324,10 +324,10 @@ async def change_password_process(
             "login_url": f"/{lang}/login?" + urlencode({"username": current_user.name, "next": f"/{lang}/account"}),
         }), "password")
     except DataBaseError as e:
-        logger.error(f"パスワード変更中 (ID: {current_user.id}) にDBエラー: {e}")
+        logger.error(f"パスワード変更中 (ID: {current_user.id}) にDBエラーが発生しました: {e}")
         return JSONResponse({"success": False, "message": "データベースエラーが発生しました。" if lang == "ja" else "A database error occurred."}, status_code=status.HTTP_500_INTERNAL_SERVER_ERROR)
     except Exception as e:
-        logger.error(f"パスワード変更中 (ID: {current_user.id}) に予期せぬエラー: {e}")
+        logger.error(f"パスワード変更中 (ID: {current_user.id}) に予期せぬエラーが発生しました: {e}")
         return JSONResponse({"success": False, "message": "予期せぬエラーが発生しました。" if lang == "ja" else "An unexpected error occurred."}, status_code=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 # --- 秘密の質問変更リクエストモデル ---
@@ -376,10 +376,10 @@ async def change_secret_questions_process( # 関数名を変更
             "message": "秘密の質問を更新しました。" if lang == "ja" else "Security questions updated successfully."
         })
     except DataBaseError as e:
-        logger.error(f"秘密の質問変更中 (ID: {current_user.id}) にDBエラー: {e}")
+        logger.error(f"秘密の質問変更中 (ID: {current_user.id}) にDBエラーが発生しました: {e}")
         return JSONResponse({"success": False, "message": "データベースエラーが発生しました。" if lang == "ja" else "A database error occurred."}, status_code=status.HTTP_500_INTERNAL_SERVER_ERROR)
     except Exception as e:
-        logger.error(f"秘密の質問変更中 (ID: {current_user.id}) に予期せぬエラー: {e}")
+        logger.error(f"秘密の質問変更中 (ID: {current_user.id}) に予期せぬエラーが発生しました: {e}")
         return JSONResponse({"success": False, "message": "予期せぬエラーが発生しました。" if lang == "ja" else "An unexpected error occurred."}, status_code=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 # --- メイン・サブアカウント(プレイヤーアカウント)操作 ---
@@ -464,7 +464,7 @@ async def register_player_account_process(
     try:
         result = await current_user.add_player_account(db, tag, as_main=payload.as_main)
     except DataBaseError as e:
-        logger.error(f"アカウント登録中 (ID: {current_user.id}) にDBエラー: {e}")
+        logger.error(f"アカウント登録中 (ID: {current_user.id}) にDBエラーが発生しました: {e}")
         return _player_account_error("データベースエラーが発生しました。", "A database error occurred.", lang, status.HTTP_500_INTERNAL_SERVER_ERROR)
 
     if result == "already_registered":
@@ -516,7 +516,7 @@ async def remove_sub_account_process(
     try:
         removed = await current_user.remove_sub_account(db, tag)
     except DataBaseError as e:
-        logger.error(f"サブアカウント解除中 (ID: {current_user.id}) にDBエラー: {e}")
+        logger.error(f"サブアカウント解除中 (ID: {current_user.id}) にDBエラーが発生しました: {e}")
         return _player_account_error("データベースエラーが発生しました。", "A database error occurred.", lang, status.HTTP_500_INTERNAL_SERVER_ERROR)
     if not removed:
         return _player_account_error("このプレイヤーはサブアカウントに登録されていません。", "This player is not registered as a sub account.", lang)
@@ -541,7 +541,7 @@ async def reorder_player_accounts_process(
     try:
         result = await current_user.reorder_player_accounts(db, ordered_tags)
     except DataBaseError as e:
-        logger.error(f"アカウント並び替え中 (ID: {current_user.id}) にDBエラー: {e}")
+        logger.error(f"アカウント並び替え中 (ID: {current_user.id}) にDBエラーが発生しました: {e}")
         return _player_account_error("データベースエラーが発生しました。", "A database error occurred.", lang, status.HTTP_500_INTERNAL_SERVER_ERROR)
 
     if result == "mismatch":
@@ -1090,7 +1090,7 @@ async def expand_slots_process(
         try:
             result = await current_user.expand_sub_account_slots(db)
         except DataBaseError as e:
-            logger.error(f"サブアカウント枠拡張中 (ID: {current_user.id}) にDBエラー: {e}")
+            logger.error(f"サブアカウント枠拡張中 (ID: {current_user.id}) にDBエラーが発生しました: {e}")
             message = "拡張処理に失敗しました。" if lang == "ja" else "Failed to expand slots."
             return JSONResponse({"success": False, "message": message}, status_code=status.HTTP_500_INTERNAL_SERVER_ERROR)
         if result == "expanded":
@@ -1775,7 +1775,7 @@ async def claim_bonus_mission(
             )
             
     except Exception as e:
-        logger.error(f"ベーシックミッション・クリア処理でエラー: {e}")
+        logger.error(f"ベーシックミッション・クリア処理でエラーが発生しました: {e}")
         return JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             content={"success": False, "message": "エラーが発生しました。時間をおいて再度お試しください。" if lang == "ja" else "An error occurred. Please try again later."}

@@ -1051,7 +1051,7 @@ async def home(request: Request, lang: str, db: asyncpg.Connection | None = Depe
         if is_transient_pg_error(e):
             log_transient_pg_warning(f"ホーム特別報酬バナーの取得中にエラー: {e}")
         else:
-            logger.warning(f"ホーム特別報酬バナーの取得中にエラー: {e}", exc_info=True)
+            logger.warning(f"ホーム特別報酬バナーの取得中にエラーが発生しました: {e}", exc_info=True)
 
     # 大会開催ツールの告知バナー（大会管理画面の「公開設定」で切り替える）
     tournament_home_banner = False

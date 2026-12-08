@@ -61,7 +61,7 @@ class ApiClient:
                 "bsinfo", endpoint, None, time.perf_counter() - started,
                 failure="timeout" if isinstance(e, httpx.TimeoutException) else "error",
             )
-            logger.warning(f"BSInfo リクエストエラー: {e.request.url} - {e}")
+            logger.warning(f"BSInfoへのリクエスト中にエラーが発生しました (url={e.request.url}): {e}")
             return None
 
     async def aclose(self):
