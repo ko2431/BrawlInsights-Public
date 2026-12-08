@@ -37,7 +37,7 @@ def _build_tasks() -> dict[str, TaskDef]:
             allow_manual=False,
             needs_db=False,
             schedule_ja="常時稼働（5分ごとの回。1時間の上限は環境変数 PLAYER_UPDATE_*_PER_HOUR）",
-            description_ja="自動追跡・アクティブの人は、次の確認の時刻（player_update_schedule）が来た順に、要るものだけ取得します。非アクティブの人は last_updated_at 順に更新します。",
+            description_ja="自動追跡・アクティブなプレイヤーは次回確認時刻が到来した順に必要なデータのみ取得します。非アクティブなプレイヤーは最終更新日時が古い順に更新します。",
             display_order=0,
         ),
         TaskDef(

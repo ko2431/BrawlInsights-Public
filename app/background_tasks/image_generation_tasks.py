@@ -44,16 +44,16 @@ async def process_image_generation_job_once() -> bool:
                 result_path=public_result_path,
                 result_filename=filename,
             )
-        logger.debug(f"画像生成ジョブの処理が完了しました。job_id={job.id}")
+        logger.debug(f"画像生成ジョブの処理が完了しました (job_id={job.id})")
         return True
     except (BrawlStarsAPIError, DataBaseError, ValueError) as e:
-        logger.error(f"画像生成ジョブ処理中にエラー: job_id={job.id}, error={e}", exc_info=True)
+        logger.error(f"画像生成ジョブ処理中にエラーが発生しました (job_id={job.id}): {e}", exc_info=True)
         async with get_db_connection_for_bg_task() as db:
             await mark_image_generation_job_failed(db, job.id, error_message=str(e))
         return True
     except asyncio.CancelledError:
         # Ctrl+C などでワーカー停止中にキャンセルされたジョブを取り残さない。
-        logger.info(f"画像生成ジョブがキャンセルされました。job_id={job.id}")
+        logger.info(f"画像生成ジョブがキャンセルされました (job_id={job.id})")
         try:
             async with get_db_connection_for_bg_task() as db:
                 await mark_image_generation_job_failed(
@@ -63,12 +63,12 @@ async def process_image_generation_job_once() -> bool:
                 )
         except Exception as mark_error:
             logger.error(
-                f"キャンセルされた画像生成ジョブの失敗更新に失敗しました: job_id={job.id}, error={mark_error}",
+                f"キャンセルされた画像生成ジョブの失敗更新に失敗しました (job_id={job.id}): {mark_error}",
                 exc_info=True,
             )
         raise
     except Exception as e:
-        logger.error(f"画像生成ジョブ処理中に予期せぬエラー: job_id={job.id}, error={e}", exc_info=True)
+        logger.error(f"画像生成ジョブ処理中に予期せぬエラーが発生しました (job_id={job.id}): {e}", exc_info=True)
         async with get_db_connection_for_bg_task() as db:
             await mark_image_generation_job_failed(
                 db,
@@ -79,7 +79,7 @@ async def process_image_generation_job_once() -> bool:
 
 
 async def image_generation_task_loop(poll_interval_seconds: float = 2.0) -> None:
-    logger.info("画像生成ワーカーループを開始します。")
+    logger.info("画像生成ワーカーループを開始します")
     queue_timeout_check_interval_seconds = 30.0
     stale_requeue_check_interval_seconds = 60.0
     try:
@@ -106,10 +106,10 @@ async def image_generation_task_loop(poll_interval_seconds: float = 2.0) -> None
                 if not processed:
                     await asyncio.sleep(poll_interval_seconds)
             except asyncio.CancelledError:
-                logger.info("画像生成ワーカーループがキャンセルされました。")
+                logger.info("画像生成ワーカーループがキャンセルされました")
                 break
             except Exception as e:
-                logger.error(f"画像生成ワーカーループで予期せぬエラー: {e}", exc_info=True)
+                logger.error(f"画像生成ワーカーループで予期せぬエラーが発生しました: {e}", exc_info=True)
                 await asyncio.sleep(max(poll_interval_seconds, 5.0))
     finally:
-        logger.info("画像生成ワーカーループを終了します。")
+        logger.info("画像生成ワーカーループを終了します")

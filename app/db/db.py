@@ -186,7 +186,7 @@ async def connect_to_db(*, min_size: int | None = None, max_size: int | None = N
         try:
             _pool = await _create_pool(min_size, max_size)
             suffix = f"（{attempt}回目で成功）" if attempt > 1 else ""
-            logger.info(f"PostgreSQLのコネクションプールを正常に作成しました (min={min_size}, max={max_size})。{suffix}")
+            logger.info(f"PostgreSQLのコネクションプールを作成しました (min={min_size}, max={max_size}){suffix}")
             return
         except Exception as e:
             _pool = None
@@ -197,7 +197,7 @@ async def connect_to_db(*, min_size: int | None = None, max_size: int | None = N
                 )
                 await asyncio.sleep(min(_CONNECT_RETRY_INTERVAL, remaining))
                 continue
-            logger.error(f"データベース接続エラー。PostgreSQLのコネクションプール作成に失敗しました。: {e}", exc_info=True)
+            logger.error(f"PostgreSQLのコネクションプール作成に失敗しました: {e}", exc_info=True)
             raise RuntimeError(f"Failed to connect to PostgreSQL: {e}") from e
 
 async def close_db_connection():
@@ -208,9 +208,9 @@ async def close_db_connection():
     if _pool:
         try:
             await asyncio.wait_for(_pool.close(), timeout=10.0)
-            logger.info("PostgreSQLのコネクションプールを正常に閉じました。")
+            logger.info("PostgreSQLのコネクションプールを閉じました")
         except asyncio.TimeoutError:
-            logger.warning("PostgreSQLのコネクションプールのクローズがタイムアウトしました。")
+            logger.warning("PostgreSQLのコネクションプールのクローズがタイムアウトしました")
         except Exception as e:
             logger.error(f"PostgreSQLのコネクションプールのクローズ中にエラーが発生しました: {e}", exc_info=True)
         finally:

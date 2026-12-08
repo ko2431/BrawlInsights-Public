@@ -344,10 +344,10 @@ async def interrupt_all_running_for_startup() -> int:
             )
         count = int(result.split()[-1]) if result else 0
         if count:
-            logger.warning(f"起動時に実行中タスクを {count} 件中断しました。")
+            logger.warning(f"起動時に実行中タスクを {count} 件中断しました")
         return count
     except asyncpg.UndefinedTableError:
-        logger.error("worker_task_runs テーブルがありません。マイグレーションを適用してください。")
+        logger.error("worker_task_runs テーブルがありません。マイグレーションを適用してください")
         return 0
     except Exception as e:
         logger.error(f"起動時の実行中タスク回収に失敗しました: {e}", exc_info=True)
@@ -377,10 +377,10 @@ async def recover_stale_runs() -> int:
             )
         count = int(result.split()[-1]) if result else 0
         if count:
-            logger.warning(f"中断されたワーカータスクを {count} 件回収しました。")
+            logger.warning(f"中断されたワーカータスクを {count} 件回収しました")
         return count
     except asyncpg.UndefinedTableError:
-        logger.error("worker_task_runs テーブルがありません。マイグレーションを適用してください。")
+        logger.error("worker_task_runs テーブルがありません。マイグレーションを適用してください")
         return 0
     except Exception as e:
         _log_ledger_error(f"停滞中タスクの回収に失敗しました: {e}", e)
@@ -458,13 +458,13 @@ async def enqueue_task(
                 {},
             )
             logger.info(
-                f"タスク '{task_key}' をキューに追加しました (run_id={run_id}, trigger={trigger})。"
+                f"タスク '{task_key}' をキューに追加しました (run_id={run_id}, trigger={trigger})"
             )
             return EnqueueResult(True, int(run_id), "queued")
     except asyncpg.UniqueViolationError:
         return EnqueueResult(False, None, "already_inflight")
     except asyncpg.UndefinedTableError:
-        logger.error("worker_task_runs テーブルがありません。マイグレーションを適用してください。")
+        logger.error("worker_task_runs テーブルがありません。マイグレーションを適用してください")
         return EnqueueResult(False, None, "missing_table")
     except Exception as e:
         _log_ledger_error(f"タスク '{task_key}' のキュー追加に失敗しました: {e}", e)
@@ -564,7 +564,7 @@ async def start_always_on_run(task_key: str, label: str, shutdown_event: asyncio
                 {"step": "starting", "message": "起動待ち完了。ループを開始します。"},
             )
     except asyncpg.UniqueViolationError:
-        logger.warning(f"{label}は既に実行中のため、新しい実行行は作りません。")
+        logger.warning(f"{label}は既に実行中のため、新しい実行行は作成しません")
         return None
     except Exception as e:
         logger.error(f"{label}の実行行の作成に失敗しました: {e}", exc_info=True)
@@ -618,7 +618,7 @@ async def _start_interval_run(task_key: str) -> int | None:
                 task_key,
             )
             if inflight is not None:
-                logger.debug(f"タスク '{task_key}' は実行中または待機中のため定期実行をスキップします。")
+                logger.debug(f"タスク '{task_key}' は実行中または待機中のため定期実行をスキップします")
                 return None
 
             latest_id = await db.fetchval(
@@ -677,13 +677,13 @@ async def run_recorded_interval_task(task_key: str) -> None:
     task = get_task(task_key)
     handler = _get_handler(task_key)
     if task is None or handler is None:
-        logger.error(f"短周期タスク '{task_key}' のハンドラが見つかりません。")
+        logger.error(f"短周期タスク '{task_key}' のハンドラが見つかりません")
         return
 
     try:
         run_id = await _start_interval_run(task_key)
     except asyncpg.UndefinedTableError:
-        logger.error("worker_task_runs テーブルがありません。台帳なしで短周期タスクを実行します。")
+        logger.error("worker_task_runs テーブルがありません。台帳なしで短周期タスクを実行します")
         try:
             await _run_interval_handler(task, handler)
         except asyncio.CancelledError:
@@ -692,7 +692,7 @@ async def run_recorded_interval_task(task_key: str) -> None:
             logger.error(f"短周期タスク '{task_key}' の実行に失敗しました: {e}", exc_info=True)
         return
     except asyncpg.UniqueViolationError:
-        logger.debug(f"タスク '{task_key}' は他で実行中のため定期実行をスキップします。")
+        logger.debug(f"タスク '{task_key}' は他で実行中のため定期実行をスキップします")
         return
     except Exception as e:
         _log_ledger_error(f"短周期タスク '{task_key}' の台帳更新に失敗しました: {e}", e)
@@ -861,7 +861,7 @@ async def _claim_next_run(*, allow_heavy: bool, heavy_only: bool = False) -> dic
                     )
                 return dict(claimed) if claimed is not None else None
     except asyncpg.UndefinedTableError:
-        logger.error("worker_task_runs テーブルがありません。マイグレーションを適用してください。")
+        logger.error("worker_task_runs テーブルがありません。マイグレーションを適用してください")
         return None
     except Exception as e:
         _log_ledger_error(f"キュー済みタスクの取得に失敗しました: {e}", e)
@@ -887,7 +887,7 @@ async def _execute_run(run: dict[str, Any], shutdown_event: asyncio.Event) -> No
         if is_heavy:
             heavy_token = await _acquire_heavy_lock()
             if not heavy_token:
-                logger.info(f"重いタスク '{task_key}' は排他ロックを取れなかったため待機に戻します (run_id={run_id})。")
+                logger.info(f"重いタスク '{task_key}' は排他ロックを取得できなかったため待機に戻します (run_id={run_id})")
                 async with get_db_connection_for_bg_task() as db:
                     await db.execute(
                         """
@@ -907,11 +907,11 @@ async def _execute_run(run: dict[str, Any], shutdown_event: asyncio.Event) -> No
         if checkpoint:
             await ctx.set_progress(
                 checkpoint=checkpoint,
-                message="前回の checkpoint から再開します",
+                message="前回のチェックポイントから再開します",
             )
         elif task is not None:
             await ctx.set_progress(step="running", message=f"{task.name_ja} を実行中です")
-        logger.info(f"タスク '{task_key}' の実行を開始します (run_id={run_id})。")
+        logger.info(f"タスク '{task_key}' の実行を開始します (run_id={run_id})")
 
         async def _run_handler_once() -> Any:
             if task is None or task.needs_db:
@@ -923,10 +923,10 @@ async def _execute_run(run: dict[str, Any], shutdown_event: asyncio.Event) -> No
 
         result = handler_result if isinstance(handler_result, dict) else None
         await ctx.mark_success(result=result)
-        logger.info(f"タスク '{task_key}' が完了しました (run_id={run_id})。")
+        logger.info(f"タスク '{task_key}' が完了しました (run_id={run_id})")
     except asyncio.CancelledError:
         await ctx.mark_interrupted("ワーカー停止により中断されました")
-        logger.warning(f"タスク '{task_key}' がキャンセルされました (run_id={run_id})。")
+        logger.warning(f"タスク '{task_key}' がキャンセルされました (run_id={run_id})")
     except Exception as e:
         error_text = describe_exception(e)
         await ctx.mark_failed(error_text)
@@ -961,7 +961,7 @@ def _light_inflight_count() -> int:
 
 async def task_dispatcher_loop(shutdown_event: asyncio.Event) -> None:
     global _heavy_run_id
-    logger.info("タスクディスパッチャを開始します。")
+    logger.info("タスクディスパッチャを開始します")
     await recover_stale_runs()
     try:
         while not shutdown_event.is_set():
@@ -999,7 +999,7 @@ async def task_dispatcher_loop(shutdown_event: asyncio.Event) -> None:
             except asyncio.TimeoutError:
                 pass
     except asyncio.CancelledError:
-        logger.info("タスクディスパッチャがキャンセルされました。")
+        logger.info("タスクディスパッチャがキャンセルされました")
         raise
     finally:
         pending = [task for task in _inflight_tasks.values() if not task.done()]
@@ -1007,7 +1007,7 @@ async def task_dispatcher_loop(shutdown_event: asyncio.Event) -> None:
             task.cancel()
         if pending:
             await asyncio.gather(*pending, return_exceptions=True)
-        logger.info("タスクディスパッチャを終了します。")
+        logger.info("タスクディスパッチャを終了します")
 
 
 def _row_to_public_dict(row: asyncpg.Record | None) -> dict[str, Any] | None:

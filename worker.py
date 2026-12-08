@@ -35,17 +35,17 @@ def _log_background_task_done(task: asyncio.Task) -> None:
 
 #* シグナルハンドラ ---
 def handle_shutdown_signal(sig, frame):
-    logger.info(f"シグナル {sig} を受信しました。安全なシャットダウンを開始します...")
+    logger.info(f"シグナル {sig} を受信しました。安全なシャットダウンを開始します")
     if not shutdown_event.is_set():
         shutdown_event.set()
     else:
-        logger.warning("シャットダウン処理は既に実行中です。")
+        logger.warning("シャットダウン処理は既に実行中です")
 
 async def cleanup_resources():
     """
     リソースの解放処理を行う。
     """
-    logger.info("リソースの解放処理を開始します...")
+    logger.info("リソースの解放処理を開始します")
     await shutdown_scheduler()
     # [この部分は公開用リポジトリでは非公開にされています]
     from app.services.stats_collector import stop_stats_flusher
@@ -54,28 +54,28 @@ async def cleanup_resources():
     await close_db_connection()
     try:
         await _meow_api_client.aclose()
-        logger.info("MeowAPI クライアント接続を閉じました。")
+        logger.info("MeowAPI クライアント接続を閉じました")
     except Exception as e:
         logger.error(f"MeowAPI クライアントのクローズ中にエラーが発生しました: {e}", exc_info=True)
     try:
         await _bsinfo_api_client.aclose()
-        logger.info("BSInfo API クライアント接続を閉じました。")
+        logger.info("BSInfo API クライアント接続を閉じました")
     except Exception as e:
         logger.error(f"BSInfo API クライアントのクローズ中にエラーが発生しました: {e}", exc_info=True)
     try:
         await _official_api_client.aclose()
-        logger.info("公式API クライアント接続を閉じました。")
+        logger.info("公式API クライアント接続を閉じました")
     except Exception as e:
         logger.error(f"公式API クライアントのクローズ中にエラーが発生しました: {e}", exc_info=True)
 
-    logger.info("すべてのリソースが正常に解放されました。")
+    logger.info("すべてのリソースを解放しました")
 
 async def _stop_running_tasks() -> None:
     """実行中タスクをキャンセルし、台帳への中断書き込みが終わるまで待つ。"""
     if not running_tasks:
         return
 
-    logger.info(f"{len(running_tasks)}個のバックグラウンドタスクをキャンセルします。")
+    logger.info(f"{len(running_tasks)}個のバックグラウンドタスクをキャンセルします")
     tasks = list(running_tasks)
     for task in tasks:
         task.cancel()
@@ -85,11 +85,11 @@ async def _stop_running_tasks() -> None:
             asyncio.gather(*tasks, return_exceptions=True),
             timeout=SHUTDOWN_TIMEOUT_SEC
         )
-        logger.info("全てのバックグラウンドタスクは正常に終了しました。")
+        logger.info("すべてのバックグラウンドタスクが終了しました")
     except asyncio.TimeoutError:
-        logger.warning(f"バックグラウンドタスクのシャットダウンが{SHUTDOWN_TIMEOUT_SEC}秒以内に完了しませんでした。")
+        logger.warning(f"バックグラウンドタスクのシャットダウンが{SHUTDOWN_TIMEOUT_SEC}秒以内に完了しませんでした")
     except asyncio.CancelledError:
-        logger.warning("シャットダウン処理がキャンセルされました。")
+        logger.warning("シャットダウン処理がキャンセルされました")
     except Exception as e:
         logger.error(f"バックグラウンドタスクのシャットダウン中に予期せぬエラーが発生しました: {e}", exc_info=True)
 
@@ -106,7 +106,7 @@ async def _run_player_update_loop() -> None:
 
     ctx = await start_player_update_run(shutdown_event)
     if ctx is None:
-        logger.error("プレイヤーアップデートの実行台帳を作成できませんでした。台帳なしでループを開始します。")
+        logger.error("プレイヤーアップデートの実行台帳を作成できませんでした。台帳なしでループを開始します")
         await player_update_task_loop(None)
         return
 
@@ -122,7 +122,7 @@ async def _run_player_update_loop() -> None:
         raise
     except Exception as e:
         await ctx.mark_failed(str(e))
-        logger.error(f"プレイヤーアップデートループで予期せぬエラー: {e}", exc_info=True)
+        logger.error(f"プレイヤーアップデートループで予期せぬエラーが発生しました: {e}", exc_info=True)
     finally:
         heartbeat_task.cancel()
         try:
@@ -153,7 +153,7 @@ async def main():
     バックグラウンドタスクを起動するメインコルーチン
     """
     setup_worker_logger()
-    logger.info("バックグラウンドワーカーの起動処理を開始します...")
+    logger.info("バックグラウンドワーカーの起動処理を開始します")
 
     loop = asyncio.get_running_loop()
     for sig in (signal.SIGINT, signal.SIGTERM):
@@ -190,18 +190,18 @@ async def main():
 
     logger.info(
         "バックグラウンドワーカーが正常に起動しました。"
-        f"プレイヤーアップデートは {PLAYER_UPDATE_START_DELAY_SEC} 秒後に開始します。"
+        f"プレイヤーアップデートは {PLAYER_UPDATE_START_DELAY_SEC} 秒後に開始します"
     )
 
     try:
         await shutdown_event.wait()
     finally:
-        logger.info("シャットダウン処理を開始します。")
+        logger.info("シャットダウン処理を開始します")
         if not shutdown_event.is_set():
             shutdown_event.set()
         await _stop_running_tasks()
         await cleanup_resources()
-        logger.info("バックグラウンドワーカーが正常に終了しました。")
+        logger.info("バックグラウンドワーカーが終了しました")
 
 
 if __name__ == "__main__":

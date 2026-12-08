@@ -41,7 +41,7 @@ async def setup_scheduler():
     """スケジューラーにジョブを追加する"""
     now_utc = datetime.now(timezone.utc)
 
-    logger.info("スケジューラーのセットアップを開始します。")
+    logger.info("スケジューラーのセットアップを開始します")
 
     # [この部分は公開用リポジトリでは非公開にされています]
 
@@ -56,11 +56,11 @@ async def setup_scheduler():
         misfire_grace_time=60,
         coalesce=True
     )
-    logger.info("cleanup_expired_profile_images をスケジュールしました (15分ごと)。")
+    logger.info("cleanup_expired_profile_images をスケジュールしました (15分ごと)")
 
     # [この部分は公開用リポジトリでは非公開にされています]
     
-    logger.info("スケジューラーのセットアップが完了しました。")
+    logger.info("スケジューラーのセットアップが完了しました")
 
 
 async def start_scheduler():
@@ -69,9 +69,9 @@ async def start_scheduler():
         await setup_scheduler()
         if not scheduler.running:
             scheduler.start()
-            logger.info("スケジューラーを開始しました。")
+            logger.info("スケジューラーを開始しました")
         else:
-            logger.info("スケジューラーは既に実行中です。")
+            logger.info("スケジューラーは既に実行中です")
     except Exception as e:
         logger.error(f"スケジューラーの開始に失敗しました: {e}", exc_info=True)
 
@@ -79,4 +79,4 @@ async def shutdown_scheduler():
     """スケジューラーを停止する"""
     if scheduler.running:
         scheduler.shutdown(wait=False)
-        logger.info("スケジューラーをシャットダウンしました。")
+        logger.info("スケジューラーをシャットダウンしました")

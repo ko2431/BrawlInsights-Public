@@ -114,17 +114,17 @@ class Settings:
             # main.py の logger が初期化された後にこのファイルが import されることを想定
             try:
                 from app.core.logger import logger # 遅延インポート
-                logger.critical("環境変数 BRAWL_TOKEN が設定されていません！API関連の機能が正しく動作しません。")
+                logger.critical("環境変数 BRAWL_TOKEN が設定されていません。API関連の機能が正しく動作しません")
             except ImportError:
-                print("CRITICAL: 環境変数 BRAWL_TOKEN が設定されていません！API関連の機能が正しく動作しません。(logger未初期化)")
+                print("CRITICAL: 環境変数 BRAWL_TOKEN が設定されていません。API関連の機能が正しく動作しません (logger未初期化)")
                 
         # SESSION_SECRET_KEY がデフォルト値で生成された場合に警告を出す (開発時のみ)
         if self.SESSION_SECRET_KEY == secrets.token_hex(32) and not os.getenv("SESSION_SECRET_KEY"):
             try:
                 from app.core.logger import logger # 遅延インポート
-                logger.warning("環境変数 SESSION_SECRET_KEY が設定されていません。開発用に一時的なキーを生成しましたが、本番環境では必ず固定のキーを設定してください。")
+                logger.warning("環境変数 SESSION_SECRET_KEY が設定されていません。開発用に一時的なキーを生成しましたが、本番環境では必ず固定のキーを設定してください")
             except ImportError:
-                print("WARNING: 環境変数 SESSION_SECRET_KEY が設定されていません。開発用に一時的なキーを生成しましたが、本番環境では必ず固定のキーを設定してください。(logger未初期化)")
+                print("WARNING: 環境変数 SESSION_SECRET_KEY が設定されていません。開発用に一時的なキーを生成しましたが、本番環境では必ず固定のキーを設定してください (logger未初期化)")
 
 settings = Settings()
 

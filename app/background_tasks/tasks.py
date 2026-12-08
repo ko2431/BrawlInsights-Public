@@ -47,7 +47,7 @@ async def update_usage_stats_task(db: asyncpg.Connection, ctx=None) -> None:
         await record_usage_stats(db)
         logger.info("使用統計のアップデートタスクが完了しました")
     except asyncio.CancelledError:
-        logger.warning("使用統計のアップデートタスクがキャンセルされました。")
+        logger.warning("使用統計のアップデートタスクがキャンセルされました")
         raise
     except Exception as e:
         logger.error(f"使用統計のアップデートタスクでエラーが発生しました: {e}", exc_info=True)
@@ -73,7 +73,7 @@ async def check_new_maps_and_modes_task(db: asyncpg.Connection, ctx=None) -> Non
             logger.info(f"legacy slug を {slug_filled} 件補完しました")
         logger.info("マップ/モード同期タスクが完了しました")
     except asyncio.CancelledError:
-        logger.warning("マップ/モード同期タスクがキャンセルされました。")
+        logger.warning("マップ/モード同期タスクがキャンセルされました")
         raise
     except Exception as e:
         logger.error(f"マップ/モード同期タスクでエラーが発生しました: {e}", exc_info=True)
@@ -99,7 +99,7 @@ async def update_prestige_borders_task(db: asyncpg.Connection) -> None:
         
         logger.info(f"トップランカーボーダーのアップデートタスクが完了しました")
     except asyncio.CancelledError:
-        logger.warning("トップランカーボーダーのアップデートタスクがキャンセルされました。")
+        logger.warning("トップランカーボーダーのアップデートタスクがキャンセルされました")
         raise
     except Exception as e:
         logger.error(f"トップランカーボーダーのアップデートタスクでエラーが発生しました: {e}", exc_info=True)
@@ -174,27 +174,27 @@ async def sync_user_view_data_from_redis(db: asyncpg.Connection) -> None:
     DB への書き込みは1つのトランザクションで、stats_batches にまとまりの名前も記録するので、
     途中で止まったり失敗したりしても、次の回に続きから・二重に足さずに書ける。
     """
-    logger.debug("Redisからのユーザー閲覧データ同期タスクを開始します。")
+    logger.debug("Redisからのユーザー閲覧データ同期タスクを開始します")
     redis_client = get_redis()
     if not redis_client:
-        logger.error("Redis接続が利用できないため、ユーザー閲覧データの同期をスキップします。")
+        logger.error("Redis接続が利用できないため、ユーザー閲覧データの同期をスキップします")
         return
 
     try:
         # [この部分は公開用リポジトリでは非公開にされています]
 
     except asyncio.CancelledError:
-        logger.warning("ユーザー閲覧データの同期タスクがキャンセルされました。")
+        logger.warning("ユーザー閲覧データの同期タスクがキャンセルされました")
         raise
     except Exception as e:
         if is_transient_redis_error(e) or is_transient_pg_error(e):
             if is_transient_redis_error(e):
                 log_transient_redis_warning(
-                    f"ユーザー閲覧データの同期タスクで一時的な接続エラー: {e}"
+                    f"ユーザー閲覧データの同期タスクで一時的な接続エラーが発生しました: {e}"
                 )
             else:
                 log_transient_pg_warning(
-                    f"ユーザー閲覧データの同期タスクで一時的な接続エラー: {e}"
+                    f"ユーザー閲覧データの同期タスクで一時的な接続エラーが発生しました: {e}"
                 )
         else:
             logger.error(f"ユーザー閲覧データの同期タスクで予期せぬエラーが発生しました: {e}", exc_info=True)
@@ -355,12 +355,12 @@ def _extract_metric_values(row: asyncpg.Record) -> dict[str, float]:
 
 
 async def update_player_metric_thresholds_task(db: asyncpg.Connection) -> None:
-    logger.info("プレイヤー評価指標の閾値集計タスクを開始します。")
+    logger.info("プレイヤー評価指標の閾値集計タスクを開始します")
     try:
         # [この部分は公開用リポジトリでは非公開にされています]
-        logger.info("プレイヤー評価指標の閾値集計タスクが完了しました。")
+        logger.info("プレイヤー評価指標の閾値集計タスクが完了しました")
     except asyncio.CancelledError:
-        logger.warning("プレイヤー評価指標の閾値集計タスクがキャンセルされました。")
+        logger.warning("プレイヤー評価指標の閾値集計タスクがキャンセルされました")
         raise
     except Exception as e:
         logger.error(f"プレイヤー評価指標の閾値集計タスクでエラーが発生しました: {e}", exc_info=True)
@@ -397,7 +397,7 @@ async def archive_expired_battles_task(db: asyncpg.Connection) -> None:
     if now_utc < ARCHIVE_ACTIVATION_DATE:
         logger.info(
             f"バトルアーカイブタスク: 開始日 ({ARCHIVE_ACTIVATION_DATE.isoformat()}) "
-            f"に達していないためスキップします。"
+            f"に達していないためスキップします"
         )
         return
 
@@ -411,19 +411,19 @@ async def archive_expired_battles_task(db: asyncpg.Connection) -> None:
     if not lock_acquired:
         raise RuntimeError("バトルアーカイブの Redis ロックを取得できませんでした。")
 
-    logger.info("バトル履歴アーカイブタスクを開始します。")
+    logger.info("バトル履歴アーカイブタスクを開始します")
     try:
         # 1. 保存期間が延長されたプレイヤーのバトルをアーカイブから復元
         total_restored = await _restore_battles_from_archive(db)
-        logger.info(f"バトル復元完了: {total_restored:,}件をbattlesテーブルに復元しました。")
+        logger.info(f"バトル復元完了: {total_restored:,}件をbattlesテーブルに復元しました")
 
         # 2. 期限切れバトルをアーカイブテーブルに移管
         #    古いアーカイブの削除はバックアップ後の purge_old_archived_battles_task に分離
         total_archived = await _archive_expired_battles(db)
-        logger.info(f"バトルアーカイブ移管完了: {total_archived:,}件をアーカイブしました。")
+        logger.info(f"バトルアーカイブ移管完了: {total_archived:,}件をアーカイブしました")
 
     except asyncio.CancelledError:
-        logger.warning("バトル履歴アーカイブタスクがキャンセルされました。")
+        logger.warning("バトル履歴アーカイブタスクがキャンセルされました")
         raise
     except Exception as e:
         logger.error(f"バトル履歴アーカイブタスクでエラーが発生しました: {e}", exc_info=True)
@@ -478,7 +478,7 @@ async def _archive_expired_battles(db: asyncpg.Connection) -> int:
         except TimeoutError:
             logger.error(
                 f"バトルアーカイブ移管がタイムアウトしました (デフォルト保存期間)。"
-                f"本日は {total_archived:,}件まで移管して中断します。"
+                f"本日は {total_archived:,}件まで移管して中断します"
             )
             timed_out = True
             break
@@ -517,7 +517,7 @@ async def _archive_expired_battles(db: asyncpg.Connection) -> int:
                 except TimeoutError:
                     logger.error(
                         f"バトルアーカイブ移管がタイムアウトしました (カスタム保存期間: {player_tag})。"
-                        f"本日は {total_archived:,}件まで移管して中断します。"
+                        f"本日は {total_archived:,}件まで移管して中断します"
                     )
                     timed_out = True
                     break
@@ -537,7 +537,7 @@ async def _archive_expired_battles(db: asyncpg.Connection) -> int:
 
     if total_archived >= ARCHIVE_DAILY_LIMIT:
         logger.warning(
-            f"バトルアーカイブが日次上限 ({ARCHIVE_DAILY_LIMIT:,}件) に達したため中断しました。"
+            f"バトルアーカイブが日次上限 ({ARCHIVE_DAILY_LIMIT:,}件) に達したため中断しました"
         )
 
     return total_archived
@@ -549,7 +549,7 @@ async def purge_old_archived_battles_task(db: asyncpg.Connection) -> None:
     if now_utc < ARCHIVE_ACTIVATION_DATE:
         logger.info(
             f"アーカイブ削除タスク: 開始日 ({ARCHIVE_ACTIVATION_DATE.isoformat()}) "
-            f"に達していないためスキップします。"
+            f"に達していないためスキップします"
         )
         return
 
@@ -562,12 +562,12 @@ async def purge_old_archived_battles_task(db: asyncpg.Connection) -> None:
     if not lock_acquired:
         raise RuntimeError("アーカイブ削除の Redis ロックを取得できませんでした。")
 
-    logger.info("古いアーカイブの削除タスクを開始します。")
+    logger.info("古いアーカイブの削除タスクを開始します")
     try:
         total_purged = await _purge_old_archived_battles(db)
-        logger.info(f"古いアーカイブの削除完了: {total_purged:,}件を完全削除しました。")
+        logger.info(f"古いアーカイブの削除完了: {total_purged:,}件を完全削除しました")
     except asyncio.CancelledError:
-        logger.warning("アーカイブ削除タスクがキャンセルされました。")
+        logger.warning("アーカイブ削除タスクがキャンセルされました")
         raise
     except Exception as e:
         logger.error(f"アーカイブ削除タスクでエラーが発生しました: {e}", exc_info=True)
@@ -602,7 +602,7 @@ async def _purge_old_archived_battles(db: asyncpg.Connection) -> int:
     if oldest is None:
         return 0
     if oldest >= cutoff:
-        logger.info("保持期間を超えるアーカイブはないため、削除をスキップします。")
+        logger.info("保持期間を超えるアーカイブはないため、削除をスキップします")
         return 0
 
     while total_purged < PURGE_DAILY_LIMIT:
@@ -611,7 +611,7 @@ async def _purge_old_archived_battles(db: asyncpg.Connection) -> int:
         except TimeoutError:
             logger.error(
                 f"古いアーカイブ削除がタイムアウトしました。"
-                f"本日は {total_purged:,}件まで削除して中断します。"
+                f"本日は {total_purged:,}件まで削除して中断します"
             )
             break
 
@@ -628,7 +628,7 @@ async def _purge_old_archived_battles(db: asyncpg.Connection) -> int:
     if total_purged >= PURGE_DAILY_LIMIT:
         logger.warning(
             f"古いアーカイブ削除が日次上限 ({PURGE_DAILY_LIMIT:,}件) に達したため中断しました。"
-            f"残りは翌日以降に削除します。"
+            f"残りは翌日以降に削除します"
         )
 
     return total_purged
@@ -675,7 +675,7 @@ async def _restore_battles_from_archive(db: asyncpg.Connection) -> int:
             except TimeoutError:
                 logger.error(
                     f"バトル復元がタイムアウトしました ({player_tag})。"
-                    f"本日は {total_restored:,}件まで復元して中断します。"
+                    f"本日は {total_restored:,}件まで復元して中断します"
                 )
                 return total_restored
 
@@ -702,25 +702,25 @@ async def demote_inactive_players() -> None:
     try:
         # [この部分は公開用リポジトリでは非公開にされています]
     except asyncpg.PostgresError as e:
-        logger.error(f"プレイヤーレベル降格処理中にDBエラー: {e}", exc_info=True)
+        logger.error(f"プレイヤーレベル降格処理中にDBエラーが発生しました: {e}", exc_info=True)
         raise
     except Exception as e:
-        logger.error(f"プレイヤーレベル降格処理中に予期せぬエラー: {e}", exc_info=True)
+        logger.error(f"プレイヤーレベル降格処理中に予期せぬエラーが発生しました: {e}", exc_info=True)
         raise
 
 
 async def cleanup_expired_profile_images_task(db: asyncpg.Connection) -> None:
     """保存期限(expires_at)が切れたプロフィール画像を物理削除し、DBレコードをクリーンアップするタスク"""
-    logger.info("期限切れプロフィール画像のクリーンアップタスクを開始します。")
+    logger.info("期限切れプロフィール画像のクリーンアップタスクを開始します")
     try:
         # [この部分は公開用リポジトリでは非公開にされています]
             
         if deleted_count > 0:
-            logger.info(f"期限切れプロフィール画像のクリーンアップタスクが完了しました。{deleted_count}件の画像を削除しました。")
+            logger.info(f"期限切れプロフィール画像のクリーンアップタスクが完了しました ({deleted_count}件削除)")
         else:
-            logger.info("クリーンアップ対象の期限切れプロフィール画像はありませんでした。")
+            logger.info("クリーンアップ対象の期限切れプロフィール画像はありませんでした")
     except asyncio.CancelledError:
-        logger.warning("期限切れプロフィール画像のクリーンアップタスクがキャンセルされました。")
+        logger.warning("期限切れプロフィール画像のクリーンアップタスクがキャンセルされました")
         raise
     except Exception as e:
         logger.error(f"期限切れプロフィール画像のクリーンアップタスクでエラーが発生しました: {e}", exc_info=True)

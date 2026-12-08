@@ -114,7 +114,7 @@ class ExtrasPause:
     def record(self, success: bool) -> None:
         if success:
             if self.tripped:
-                logger.info("プレイヤーアップデート: MeowAPI から取れるようになったので、MeowAPI・BSInfo の取得を戻します。")
+                logger.info("プレイヤーアップデート: MeowAPIの応答が復旧したため、MeowAPI・BSInfoの取得を再開します")
             self.failures = 0
             self.tripped = False
             return
@@ -123,8 +123,8 @@ class ExtrasPause:
             return
         if self.tripped or self.failures >= EXTRAS_FAILURES_BEFORE_PAUSE:
             logger.warning(
-                f"プレイヤーアップデート: MeowAPI の取得の失敗が{self.failures}回続いたため、"
-                f"{EXTRAS_PAUSE_SECONDS // 60}分間は MeowAPI・BSInfo を取りません（新しいバトルがある人は公式APIだけで更新します）。"
+                f"プレイヤーアップデート: MeowAPIの取得失敗が{self.failures}回続いたため、"
+                f"{EXTRAS_PAUSE_SECONDS // 60}分間はMeowAPI・BSInfoの取得を一時停止します（新しいバトルがある場合は公式APIのみで更新します）"
             )
             self.paused_until = time.monotonic() + EXTRAS_PAUSE_SECONDS
             self.tripped = True
@@ -185,7 +185,7 @@ async def _postpone(tag: str) -> None:
         async with get_db_connection_for_bg_task() as db:
             await schedule.postpone_after_error(db, tag)
     except Exception as e:
-        logger.debug(f"プレイヤー {tag} の次の確認を後ろにずらせませんでした: {e}")
+        logger.debug(f"プレイヤー {tag} の次回確認時刻の延期に失敗しました: {e}")
 
 
 async def _process(group: str, row: Any, state: _RoundState, stats: UpdateStats) -> None:
@@ -202,19 +202,19 @@ async def _process(group: str, row: Any, state: _RoundState, stats: UpdateStats)
     except BrawlStarsAPIError as e:
         stats.add(group, time.monotonic() - started, error=True)
         state.api_errors += 1
-        logger.warning(f"プレイヤー {tag}のアップデート処理中にAPIエラーが発生しました: {e} {state.api_errors}連続のAPIエラーです。")
+        logger.warning(f"プレイヤー {tag} のアップデート処理中にAPIエラーが発生しました ({state.api_errors}回連続): {e}")
         if group != "inactive":
             await _postpone(tag)
     except DataBaseError as e:
         stats.add(group, time.monotonic() - started, error=True)
-        logger.error(f"プレイヤー {tag}のアップデート処理中にデータベースエラーが発生しました: {e}", exc_info=True)
+        logger.error(f"プレイヤー {tag} のアップデート処理中にデータベースエラーが発生しました: {e}", exc_info=True)
         await asyncio.sleep(60)
     except Exception as e:
         stats.add(group, time.monotonic() - started, error=True)
         if is_transient_pg_error(e):
-            log_transient_pg_warning(f"プレイヤー {tag}のアップデート処理中に接続エラー: {e}")
+            log_transient_pg_warning(f"プレイヤー {tag} のアップデート処理中に接続エラーが発生しました: {e}")
         else:
-            logger.error(f"プレイヤー {tag}のアップデート処理中に予期せぬエラーが発生しました: {e}", exc_info=True)
+            logger.error(f"プレイヤー {tag} のアップデート処理中に予期せぬエラーが発生しました: {e}", exc_info=True)
         if group != "inactive":
             await _postpone(tag)
         await asyncio.sleep(60)
@@ -278,9 +278,9 @@ async def _log_stats(stats: UpdateStats, seconds: float) -> None:
         async with get_db_connection_for_bg_task() as db:
             due = await db.fetchval("SELECT count(*) FROM player_update_schedule WHERE next_update_at <= now()")
         stats_collector.gauge("player_update.due", due or 0)
-        logger.info(f"プレイヤーアップデート: 次の確認の時刻を過ぎている人は {due}人です（自動追跡・アクティブ。level の変わった人を含む）。")
+        logger.info(f"プレイヤーアップデート: 次回確認時刻を超過している対象は {due}人です（自動追跡・アクティブ。level変更含む）")
     except Exception as e:
-        logger.warning(f"プレイヤーアップデートの待ちの人数を数えられませんでした: {e}")
+        logger.warning(f"プレイヤーアップデートの待機人数の集計に失敗しました: {e}")
 
 
 async def _sleep_until(deadline: float, ctx=None) -> None:
@@ -295,10 +295,10 @@ async def _sleep_until(deadline: float, ctx=None) -> None:
 
 async def player_update_task_loop(ctx=None) -> None:
     """プレイヤーデータを定期的に更新するループタスク（内部で接続管理）"""
-    logger.info("プレイヤーアップデートタスクループを開始します。")
+    logger.info("プレイヤーアップデートタスクループを開始します")
     try:
         if not settings.PLAYER_UPDATE_ENABLED:
-            logger.info("PLAYER_UPDATE_ENABLED が無効のため、プレイヤーアップデートは行いません。")
+            logger.info("PLAYER_UPDATE_ENABLED が無効のため、プレイヤーアップデートを実行しません")
             if ctx is not None:
                 await ctx.set_progress(step="disabled", message="停止中（PLAYER_UPDATE_ENABLED）")
             while True:
@@ -322,16 +322,16 @@ async def player_update_task_loop(ctx=None) -> None:
                 )
                 await run_round(items, stats, ctx)
             except asyncio.CancelledError:
-                logger.info("プレイヤーアップデートタスクループがキャンセルされました。")
+                logger.info("プレイヤーアップデートタスクループがキャンセルされました")
                 raise
             except asyncpg.PostgresError as db_err:
-                logger.error(f"プレイヤーアップデートタスクループ DBエラー: {db_err}", exc_info=True)
+                logger.error(f"プレイヤーアップデートタスクループでDBエラーが発生しました: {db_err}", exc_info=True)
                 await asyncio.sleep(60)
             except Exception as e:
                 if is_transient_pg_error(e):
-                    log_transient_pg_warning(f"プレイヤーアップデートタスクループで接続エラー: {e}")
+                    log_transient_pg_warning(f"プレイヤーアップデートタスクループで接続エラーが発生しました: {e}")
                 else:
-                    logger.error(f"プレイヤーアップデートタスクループで予期せぬエラー: {e}", exc_info=True)
+                    logger.error(f"プレイヤーアップデートタスクループで予期せぬエラーが発生しました: {e}", exc_info=True)
                 await asyncio.sleep(60)
 
             elapsed = time.monotonic() - stats_started
@@ -341,4 +341,4 @@ async def player_update_task_loop(ctx=None) -> None:
                 stats_started = time.monotonic()
             await _sleep_until(round_started + ROUND_SECONDS, ctx)
     finally:
-        logger.info("プレイヤーアップデートタスクループが終了しました。")
+        logger.info("プレイヤーアップデートタスクループが終了しました")
