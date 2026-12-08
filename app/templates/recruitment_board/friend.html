@@ -184,7 +184,7 @@
                     </form>
                 </div>
                 {% else %}
-                {{ login_cta_mini('lock', 'ログインすると、フレンド申請できる人の条件を設定できます' if lang == 'ja' else 'Log in to set who can send friend requests') }}
+                {{ login_cta_mini('lock', 'ログインするとフレンド申請できる人の条件を設定できます' if lang == 'ja' else 'Log in to set who can send friend requests') }}
                 {% endif %}
             </div>
             <div class="post-modal-section">
@@ -193,7 +193,7 @@
                 {% if current_user %}
                 <p class="info-block__text post-modal-section-description">{% if lang == "ja" %}この募集を投稿すると、<b>チャットスレッド</b>が設置され、フレンドになる前の確認や、ゲーム内でチャットミュートの人とのやりとりに使うことができます。<br>なお、条件設定で選んだ<b>条件</b>を満たしていない人でも、チャット画面から個別に許可することで、フレンド申請をできるようにさせることが可能ですので、ご活用ください。<br>チャット時、あなたのユーザー名である<b>"{{ current_user.name }}"</b>が名前として表示されます。{% if "@" in current_user.name %}メールアドレス等の個人情報をユーザー名に設定している場合は、<b>アカウント</b>タブからユーザー名の変更をお願いします。{% endif %}{% else %}When you post this recruitment, a <b>chat thread</b> will be created. You can use it for confirmation before becoming friends or to communicate with players who have muted chat in-game.<br>Even if someone does not meet the <b>conditions</b> set above, you can individually permit them to apply from the chat screen.<br>Your username, <b>"{{ current_user.name }}"</b>, will be displayed in the chat. {% if "@" in current_user.name %}If your username contains personal information such as an email address, please change it from the <b>Account</b> tab.{% endif %}{% endif %}</p>
                 {% else %}
-                {{ login_cta_mini('chat', 'ログインすると、募集にチャットスレッドが設置されます' if lang == 'ja' else 'Log in to get a chat thread for your recruitment', 'フレンドになる前の確認や、チャットミュートの人とのやりとりに使用できます。' if lang == 'ja' else 'Use it to check with people before becoming friends, or to talk with players who have chat muted.') }}
+                {{ login_cta_mini('chat', 'ログインすると募集にチャットスレッドが設置されます' if lang == 'ja' else 'Log in to get a chat thread for your recruitment', 'フレンドになる前の確認や、チャットミュートの人とのやりとりに使用できます。' if lang == 'ja' else 'Use it to check with people before becoming friends, or to talk with players who have chat muted.') }}
                 {% endif %}
             </div>
         </div>

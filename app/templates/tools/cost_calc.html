@@ -236,7 +236,7 @@
                 {% elif current_user %}
                     <p class="tools-page__description" style="margin-top: 10px;">{% if lang == "ja" %}メインアカウントのプレイヤーデータが取得できなかったため、<b>残り必要コスト計算</b>はご利用いただけません。ブロスタがメンテナンス中の場合は、メンテナンスが終了してからお試しください。メインアカウントが無効になっている場合は、アカウントタブより変更できます。{% else %}The <b>Remaining Cost Calculation</b> is unavailable because your main account's player data could not be retrieved. If Brawl Stars is under maintenance, please try again after the maintenance is complete. If your main account is invalid, you can change it in the Account tab.{% endif %}</p>
                 {% else %}
-                    {{ login_cta('calc', 'ログインすると、残りの育成コストが自動で計算されます' if lang == 'ja' else 'Log in to calculate your remaining upgrade cost automatically', 'メインアカウントのデータをもとに計算されます。' if lang == 'ja' else 'Based on your main account.') }}
+                    {{ login_cta('calc', 'ログインすると残りの育成コストが自動で計算されます' if lang == 'ja' else 'Log in to calculate your remaining upgrade cost automatically', 'メインアカウントのデータをもとに計算されます。' if lang == 'ja' else 'Based on your main account.') }}
                 {% endif %}
             </div>
         </div>

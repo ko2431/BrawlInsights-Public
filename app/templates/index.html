@@ -280,7 +280,7 @@
                     </div>
                 {% else %}
                     {# 未ログイン時の表示 #}
-                    {{ login_cta('bookmark', 'ログインすると、プレイヤーをブックマークできます' if lang == 'ja' else 'Log in to bookmark players', ('最大' ~ bookmark_display_limit ~ '人まで。複数端末での共有が可能です。') if lang == 'ja' else ('Up to ' ~ bookmark_display_limit ~ ' players, shared across your devices.')) }}
+                    {{ login_cta('bookmark', 'ログインするとプレイヤーをブックマークできます' if lang == 'ja' else 'Log in to bookmark players', ('最大' ~ bookmark_display_limit ~ '人まで。複数端末での共有が可能です。') if lang == 'ja' else ('Up to ' ~ bookmark_display_limit ~ ' players, shared across your devices.')) }}
                 {% endif %}
             </div>
 
@@ -360,7 +360,7 @@
                         </div>
                 </div>
                 {% else %}
-                {{ login_cta('history', 'ログインすると、プレイヤーの閲覧履歴を利用できます' if lang == 'ja' else 'Log in to use your player viewing history', 'ブックマークしていないプレイヤーを見たときに追加されます。' if lang == 'ja' else "Players you view but haven't bookmarked are added here.") }}
+                {{ login_cta('history', 'ログインするとプレイヤーの閲覧履歴を利用できます' if lang == 'ja' else 'Log in to use your player viewing history', 'ブックマークしていないプレイヤーを見たときに追加されます。' if lang == 'ja' else "Players you view but haven't bookmarked are added here.") }}
                 {% endif %}
             </div>
         </div>
@@ -500,7 +500,7 @@
                         </template>
                     </div>
                 {% else %}
-                    {{ login_cta('bookmark', 'ログインすると、クラブをブックマークできます' if lang == 'ja' else 'Log in to bookmark clubs', ('最大' ~ club_bookmark_display_limit ~ '件まで。複数端末での共有が可能です。') if lang == 'ja' else ('Up to ' ~ club_bookmark_display_limit ~ ' clubs, shared across your devices.')) }}
+                    {{ login_cta('bookmark', 'ログインするとクラブをブックマークできます' if lang == 'ja' else 'Log in to bookmark clubs', ('最大' ~ club_bookmark_display_limit ~ '件まで。複数端末での共有が可能です。') if lang == 'ja' else ('Up to ' ~ club_bookmark_display_limit ~ ' clubs, shared across your devices.')) }}
                 {% endif %}
             </div>
 
@@ -579,7 +579,7 @@
                         </div>
                 </div>
                 {% else %}
-                {{ login_cta('history', 'ログインすると、クラブの閲覧履歴を利用できます' if lang == 'ja' else 'Log in to use your club viewing history', 'ブックマークしていないクラブを見たときに追加されます。' if lang == 'ja' else "Clubs you view but haven't bookmarked are added here.") }}
+                {{ login_cta('history', 'ログインするとクラブの閲覧履歴を利用できます' if lang == 'ja' else 'Log in to use your club viewing history', 'ブックマークしていないクラブを見たときに追加されます。' if lang == 'ja' else "Clubs you view but haven't bookmarked are added here.") }}
                 {% endif %}
             </div>
         </div>
