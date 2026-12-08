@@ -7,6 +7,8 @@
 // - 入力欄の下の判定（.form-field-status）: 絵文字をやめて線のアイコン、何もないときは畳む
 // - 下書き: data-sheet-draft="キー" のモーダルは、入力中の内容を sessionStorage に残し、最初に開いたときに黙って戻す。
 //   投稿できたら各ページが BISheet.clearDraft(モーダル) を呼ぶ
+// - 上の赤い文: BISheet.alert(モーダル, 文) で中身の一番上に出す（投稿・トークンの贈呈の失敗。閉じたら消える。文が空なら消す）
+//   （検討メモ docs/plans/toast_expand_plan_2026-12-08.md の 8.1 の3。見た目は form_kit の .fk-alert と同じ）
 (function () {
     'use strict';
     if (window.BISheet) return;
@@ -377,6 +379,43 @@
         ov._sheetOnClose = () => saveDraft(ov);
     }
 
+    // ---------------------------------------------------------------- 上の赤い文（直して送り直す失敗）
+    const ALERT_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M12 7.6v5.2M12 16.3h.01"/></svg>';
+    function showAlert(ov, text) {
+        const body = ov && ov.querySelector('.post-modal-body');
+        if (!body) return false;
+        let box = body.querySelector(':scope > .sheet-alert');
+        if (!text) { if (box) box.hidden = true; return true; }
+        if (!box) {
+            box = document.createElement('div');
+            box.className = 'sheet-alert';
+            box.setAttribute('role', 'alert');
+            box.innerHTML = ALERT_ICON + '<span class="sheet-alert__text"></span>';
+            body.prepend(box);
+        }
+        box.querySelector('.sheet-alert__text').textContent = text;
+        box.hidden = false;
+        // 揺れる動きをやり直し、見えるように一番上へ
+        box.classList.remove('is-shake');
+        void box.offsetWidth;
+        box.classList.add('is-shake');
+        body.scrollTo({ top: 0, behavior: 'smooth' });
+        return true;
+    }
+
+    // 失敗を上の赤い文で出す。detail: サーバーの理由（文字列）／null なら通信の失敗。what: 何ができなかったか（通信の失敗の文に使う）
+    function showFail(ov, detail, what) {
+        let text;
+        if (detail === null) {
+            text = what ? T(`${what}。通信状況を確認してください。`, `${what}. Check your connection.`) : T('通信に失敗しました。通信状況を確認してください。', 'Connection failed. Check your connection.');
+        } else if (typeof detail === 'string' && detail.trim() && detail.length <= 200 && !/^\s*</.test(detail)) {
+            text = detail.trim();
+        } else {
+            text = T('エラーが発生しました。時間をおいて再度お試しください。', 'Something went wrong. Please try again later.');
+        }
+        return showAlert(ov, text);
+    }
+
     // ---------------------------------------------------------------- まとめ
     function enhance(ov) {
         if (!ov || ov._sheet) return;
@@ -400,6 +439,7 @@
             } else {
                 const F = window.BIGlassPop || window.BIBoardFilter;
                 if (F) F.close();
+                showAlert(ov, '');
                 if (ov._sheetOnClose) ov._sheetOnClose();
             }
         }).observe(ov, { attributes: true, attributeFilter: ['class'] });
@@ -410,5 +450,6 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
     else init();
 
-    window.BISheet = { enhance, bindDrag, clearDraft };
+    // alert は、古い sheet.js のとき（デプロイの直後のキャッシュ）に備えて呼ぶ側が無ければ小さなお知らせに戻す
+    window.BISheet = { enhance, bindDrag, clearDraft, alert: showAlert, fail: showFail };
 })();

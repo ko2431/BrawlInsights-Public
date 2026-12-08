@@ -1631,6 +1631,12 @@ function boardBlocksModal() {
 // accountSettingsPage Alpine.js コンポーネントの定義
 function accountSettingsPage() {
     return {
+        // サーバーの失敗の出し分け: 400 台の理由（上限・不足・受け取り済みなど）は案内、それ以外は失敗（1行目＋理由）
+        notifyServerFail(response, data, head) {
+            const msg = data && typeof data.message === 'string' ? data.message : '';
+            if (response && response.status >= 400 && response.status < 500 && msg) window.biNotice(msg.replace(/。$/, ''), 'info');
+            else window.biNotice.fail(head, msg || (this.lang === 'ja' ? '時間をおいて再度お試しください' : 'Please try again later'));
+        },
         // --- データプロパティ ---
         lang: '{{ lang }}',
         platform: '{{ platform }}',
@@ -1981,7 +1987,7 @@ function accountSettingsPage() {
                 await this.Browser.open({ url: storeUrl });
             } catch (error) {
                 console.error('ストアを開けませんでした。', error);
-                alert(this.lang === 'ja' ? 'ストアアプリを開けませんでした。' : 'Could not open the store app.');
+                window.biNotice(this.lang === 'ja' ? 'ストアアプリを開けませんでした' : 'Couldn\'t open the store app', 'ng');
             }
         },
 
@@ -2019,7 +2025,7 @@ function accountSettingsPage() {
                     return;
                 }
                 console.error('Share failed:', error);
-                alert(this.lang === 'ja' ? '共有機能を利用できませんでした。' : 'Could not use the share feature.');
+                window.biNotice(this.lang === 'ja' ? '共有できませんでした' : 'Couldn\'t share', 'ng');
             }
         },
 
@@ -2113,7 +2119,7 @@ function accountSettingsPage() {
             } catch (e) {
                 if (!e.userCancelled) {
                     console.error('Support purchase failed:', e);
-                    alert(this.lang === 'ja' ? '支援購入の処理が失敗、またはキャンセルされました。' : 'Support purchase failed or was canceled.');
+                    window.biNotice(this.lang === 'ja' ? '支援の購入が完了しませんでした' : 'Support purchase not completed', 'ng');
                 }
             } finally {
                 this.purchases.isLoading = false;
@@ -2164,7 +2170,7 @@ function accountSettingsPage() {
             } catch (e) {
                 if (!e.userCancelled) { // ユーザーがキャンセルした場合以外でエラーを表示
                     console.error('Purchase failed:', e);
-                    alert(this.lang === 'ja' ? '購入処理が失敗、またはキャンセルされました。' : 'Purchase failed or was canceled.');
+                    window.biNotice(this.lang === 'ja' ? '購入が完了しませんでした' : 'Purchase not completed', 'ng');
                 }
             } finally {
                 this.purchases.isLoading = false;
@@ -2215,11 +2221,11 @@ function accountSettingsPage() {
                     if (!this.isLoggedIn) {
                         this.setGuestRemoveAdsFlag(false);
                     }
-                    alert(this.lang === 'ja' ? '復元できる購入情報はありませんでした。' : 'No previous purchases found to restore.');
+                    window.biNotice(this.lang === 'ja' ? '復元できる購入情報はありませんでした' : 'No purchases to restore', 'info');
                 }
             } catch (e) {
                 console.error('Restore failed:', e);
-                alert(this.lang === 'ja' ? '復元処理に失敗しました。' : 'Failed to restore purchases.');
+                window.biNotice(this.lang === 'ja' ? '購入情報を復元できませんでした' : 'Couldn\'t restore purchases', 'ng');
             } finally {
                 this.purchases.isLoading = false;
             }
@@ -2274,15 +2280,15 @@ function accountSettingsPage() {
         handleTokenAdClick() {
             if (this.adState.isLoading || this.adState.isClaiming) return;
             if (this.platform !== 'ios' && this.platform !== 'android') {
-                alert(this.lang === 'ja'
-                    ? 'アプリ版なら、広告を視聴することで毎日追加でトークンを獲得できます。アプリ版のBrawl Insightsでぜひお試しください！'
-                    : 'On the app, you can earn extra tokens every day by watching ads. Try it in the Brawl Insights app!');
+                window.biNotice(this.lang === 'ja'
+                    ? '広告の視聴によるトークンの獲得はアプリ版で利用できます\nアプリ版でぜひご利用ください！'
+                    : 'Earning tokens by watching ads is available in the app\nGive it a try in the app!', 'info');
                 return;
             }
             if (this.tokenAdRemaining <= 0) {
-                alert(this.lang === 'ja'
-                    ? '本日の視聴上限に達しました。また明日までお待ちください。'
-                    : 'You have reached today’s watching limit. Please try again tomorrow.');
+                window.biNotice(this.lang === 'ja'
+                    ? '本日の視聴上限に達しました\n明日また視聴できます'
+                    : 'You\'ve reached today\'s limit\nYou can watch again tomorrow', 'info');
                 return;
             }
             this.watchRewardAd('token');
@@ -2316,7 +2322,8 @@ function accountSettingsPage() {
             return '¥980';
         },
 
-        showAdErrorAlert(message, error = null) {
+        // asNotice: 小さなお知らせで出す（広告を表示できなかったとき）。視聴できる広告がないときは今どおり標準のダイアログ
+        showAdErrorAlert(message, error = null, asNotice = false) {
             // 1回の視聴試行中に複数イベントが来ても、通知は1回だけにする
             if (this.adState.hasShownErrorInCurrentAttempt) {
                 return;
@@ -2326,7 +2333,8 @@ function accountSettingsPage() {
             if (this.isAdmin && error) {
                 displayMessage += `\nDetail: ${JSON.stringify(error)}`;
             }
-            alert(displayMessage);
+            if (asNotice && !this.isAdmin) window.biNotice(displayMessage, 'ng');
+            else alert(displayMessage);
         },
 
         // --- 「視聴」ボタンが押されたときのメインの処理 ---
@@ -2379,7 +2387,7 @@ function accountSettingsPage() {
                 await AdMob.showRewardVideoAd();
             } catch (error) {
                 console.error('❌ Failed to show rewarded ad:', error);
-                this.showAdErrorAlert(this.lang === 'ja' ? '広告の表示に失敗しました。通信環境をご確認のうえ、時間をおいて再度お試しください。' : 'Failed to show the ad. Please check your connection and try again later.', error);
+                this.showAdErrorAlert(this.lang === 'ja' ? '広告を表示できませんでした\n時間をおいて再度お試しください' : 'Couldn\'t show the ad\nPlease try again later', error, true);
                 await this.endFullscreenAdSession();
                 this.adState.isLoading = false;
                 this.adState.currentRewardType = null;
@@ -2439,7 +2447,7 @@ function accountSettingsPage() {
                 console.error('Reward ad show failure detail:', event.detail);
                 errorDetail = event.detail;
             }
-            this.showAdErrorAlert(this.lang === 'ja' ? '広告の表示に失敗しました。' : 'Failed to show the ad.', errorDetail);
+            this.showAdErrorAlert(this.lang === 'ja' ? '広告を表示できませんでした' : 'Couldn\'t show the ad', errorDetail, true);
             await this.endFullscreenAdSession();
             this.adState.isLoading = false;
             this.adState.isRewarded = false;
@@ -2482,7 +2490,7 @@ function accountSettingsPage() {
                     if (this.isAdmin) {
                         alert(`Claim Failed: ${response.status} ${JSON.stringify(data)}`);
                     } else {
-                        alert(data.message || (this.lang === 'ja' ? 'トークンの獲得に失敗しました。しばらく待ってから再度お試しください。' : 'Failed to claim token reward. Please try again later.'));
+                        this.notifyServerFail(response, data, this.lang === 'ja' ? 'トークンを獲得できませんでした' : 'Couldn\'t claim tokens');
                     }
                 } else {
                     // 読み込み直した後に小さなお知らせで出す
@@ -2496,7 +2504,7 @@ function accountSettingsPage() {
                 }
             } catch (error) {
                 console.error('Error claiming reward:', error);
-                alert(this.lang === 'ja' ? 'トークンの獲得処理中にエラーが発生しました。' : 'An error occurred while claiming your token.');
+                window.biNotice.net();
             } finally {
                 this.adState.isClaiming = false;
                 this.adState.isRewarded = false;
@@ -2529,7 +2537,7 @@ function accountSettingsPage() {
                     if (this.isAdmin) {
                         alert(`Claim Failed: ${response.status} ${JSON.stringify(data)}`);
                     } else {
-                        alert(data.message || (this.lang === 'ja' ? 'チケットの獲得に失敗しました。しばらく待ってから再度お試しください。' : 'Failed to claim ticket reward. Please try again later.'));
+                        this.notifyServerFail(response, data, this.lang === 'ja' ? 'チケットを獲得できませんでした' : 'Couldn\'t claim tickets');
                     }
                 } else {
                     // 読み込み直した後に小さなお知らせで出す
@@ -2547,7 +2555,7 @@ function accountSettingsPage() {
                 }
             } catch (error) {
                 console.error('Error claiming ticket reward:', error);
-                alert(this.lang === 'ja' ? 'チケットの獲得処理中にエラーが発生しました。' : 'An error occurred while claiming your ticket reward.');
+                window.biNotice.net();
             } finally {
                 this.adState.isClaiming = false;
                 this.adState.isRewarded = false;
@@ -2556,14 +2564,14 @@ function accountSettingsPage() {
         },
 
         handleTicketAdWebClick() {
-            alert(this.lang === 'ja'
-                ? 'アプリ版なら、広告を視聴することで毎日追加でチケットを獲得できます。アプリ版のBrawl Insightsでぜひお試しください！'
-                : 'On the app, you can earn extra tickets every day by watching ads. Try it in the Brawl Insights app!');
+            window.biNotice(this.lang === 'ja'
+                ? '広告の視聴によるチケットの獲得はアプリ版で利用できます\nアプリ版でぜひご利用ください！'
+                : 'Earning tickets by watching ads is available in the app\nGive it a try in the app!', 'info');
         },
 
         async handleTicketPackPurchase(ticketCount, tokenCost) {
             if (this.isDeleteAdsEnabled) {
-                alert(this.lang === 'ja' ? 'すでに広告の削除が有効なため、チケットを購入する必要はありません。' : 'Remove Ads is already active, so you do not need to purchase tickets.');
+                window.biNotice(this.lang === 'ja' ? 'すでに広告の削除が有効です\nチケットの購入は不要です' : 'Remove Ads is already active\nYou don\'t need tickets', 'info');
                 return;
             }
 
@@ -2596,7 +2604,7 @@ function accountSettingsPage() {
                 });
                 const data = await response.json();
                 if (!response.ok || !data.success) {
-                    alert(data.message || (this.lang === 'ja' ? '購入処理中にエラーが発生しました。' : 'An error occurred during the purchase.'));
+                    this.notifyServerFail(response, data, this.lang === 'ja' ? 'チケットを購入できませんでした' : 'Couldn\'t purchase tickets');
                     return;
                 }
 
@@ -2610,7 +2618,7 @@ function accountSettingsPage() {
                 window.location.reload();
             } catch (error) {
                 console.error('Error purchasing ticket pack:', error);
-                alert(this.lang === 'ja' ? '購入処理中にエラーが発生しました。' : 'An error occurred during the purchase.');
+                window.biNotice.net();
             }
         },
 
@@ -2677,12 +2685,12 @@ function accountSettingsPage() {
             }
 
             if (this.isDeleteAdsEnabled) {
-                alert(this.lang === 'ja' ? 'すでに広告の削除が有効なため、チケットを売却する必要はありません。' : 'Remove Ads is already active, so you do not need to sell tickets.');
+                window.biNotice(this.lang === 'ja' ? 'すでに広告の削除が有効です\nチケットの売却は不要です' : 'Remove Ads is already active\nYou don\'t need to sell tickets', 'info');
                 return;
             }
 
             if (count > this.currentTicketBalance) {
-                alert(this.lang === 'ja' ? 'チケットが足りないため、売却できません。' : 'You do not have enough tickets to sell.');
+                window.biNotice(this.lang === 'ja' ? 'チケットが足りないため売却できません' : 'Not enough tickets to sell', 'info');
                 return;
             }
 
@@ -2711,7 +2719,7 @@ function accountSettingsPage() {
                 });
                 const data = await response.json();
                 if (!response.ok || !data.success) {
-                    alert(data.message || (this.lang === 'ja' ? '売却処理中にエラーが発生しました。' : 'An error occurred during the sale.'));
+                    this.notifyServerFail(response, data, this.lang === 'ja' ? '売却できませんでした' : 'Couldn\'t sell');
                     return;
                 }
 
@@ -2722,7 +2730,7 @@ function accountSettingsPage() {
                 window.location.reload();
             } catch (error) {
                 console.error('Error selling tickets:', error);
-                alert(this.lang === 'ja' ? '売却処理中にエラーが発生しました。' : 'An error occurred during the sale.');
+                window.biNotice.net();
             } finally {
                 this.isSellingTickets = false;
             }
@@ -2736,7 +2744,7 @@ function accountSettingsPage() {
             }
 
             if (count > this.currentElixirBalance) {
-                alert(this.lang === 'ja' ? 'エリクサーが足りないため、売却できません。' : 'You do not have enough elixir to sell.');
+                window.biNotice(this.lang === 'ja' ? 'エリクサーが足りないため売却できません' : 'Not enough elixir to sell', 'info');
                 return;
             }
 
@@ -2765,7 +2773,7 @@ function accountSettingsPage() {
                 });
                 const data = await response.json();
                 if (!response.ok || !data.success) {
-                    alert(data.message || (this.lang === 'ja' ? '売却処理中にエラーが発生しました。' : 'An error occurred during the sale.'));
+                    this.notifyServerFail(response, data, this.lang === 'ja' ? '売却できませんでした' : 'Couldn\'t sell');
                     return;
                 }
 
@@ -2779,7 +2787,7 @@ function accountSettingsPage() {
                 window.location.reload();
             } catch (error) {
                 console.error('Error selling elixir:', error);
-                alert(this.lang === 'ja' ? '売却処理中にエラーが発生しました。' : 'An error occurred during the sale.');
+                window.biNotice.net();
             } finally {
                 this.isSellingElixirs = false;
             }
@@ -2814,10 +2822,10 @@ function accountSettingsPage() {
                     location.reload();
                     return;
                 }
-                alert(data.message || (this.lang === 'ja' ? 'エラーが発生しました。' : 'An error occurred.'));
+                this.notifyServerFail(response, data, this.lang === 'ja' ? 'ミッションを達成できませんでした' : 'Couldn\'t complete the mission');
             } catch (error) {
                 console.error('Error claiming app login mission:', error);
-                alert(this.lang === 'ja' ? '通信エラーが発生しました。' : 'A network error occurred.');
+                window.biNotice.net();
             } finally {
                 this.isClaimingAppLoginMission = false;
             }
@@ -2847,11 +2855,14 @@ function accountSettingsPage() {
                         if (response.ok && data.success) {
                             this.isCleared = true;
                         } else {
-                            alert(data.message || (this.lang === 'ja' ? 'エラーが発生しました。' : 'An error occurred.'));
+                            // 400 台の理由（達成済み・上限など）は案内、それ以外は失敗
+                            const msg = typeof data.message === 'string' ? data.message : '';
+                            if (response.status >= 400 && response.status < 500 && msg) window.biNotice(msg, 'info');
+                            else window.biNotice.fail(this.lang === 'ja' ? 'ミッションを達成できませんでした' : 'Couldn\'t complete the mission', msg);
                         }
                     } catch (error) {
                         console.error('Error claiming basic mission:', error);
-                        alert(this.lang === 'ja' ? '通信エラーが発生しました。' : 'A network error occurred.');
+                        window.biNotice.net();
                     }
                 },
                 

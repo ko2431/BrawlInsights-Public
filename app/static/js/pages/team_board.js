@@ -700,19 +700,15 @@
                         } else if (data.cooldown > 0) {
                             const minutes = Math.floor(data.cooldown / 60);
                             const seconds = data.cooldown % 60;
-                            const alertMessage = minutes > 0
-                                ? (lang === 'ja'
-                                    ? `現在クールタイム中です。次の投稿まであと${minutes}分${seconds}秒お待ちください。`
-                                    : `Please wait ${minutes}m ${seconds}s for the next post.`)
-                                : (lang === 'ja'
-                                    ? `現在クールタイム中です。次の投稿まであと${seconds}秒お待ちください。`
-                                    : `Please wait ${seconds}s for the next post.`);
-                            alert(alertMessage);
+                            const wait = minutes > 0
+                                ? (lang === 'ja' ? `${minutes}分${seconds}秒` : `${minutes}m ${seconds}s`)
+                                : (lang === 'ja' ? `${seconds}秒` : `${seconds}s`);
+                            window.biNotice(lang === 'ja' ? `あと${wait}で投稿できます` : `You can post again in ${wait}`, 'info');
                         } else {
                             document.dispatchEvent(new CustomEvent('team-board:post-restricted'));
                         }
                     } catch {
-                        alert(lang === 'ja' ? 'エラーが発生しました。時間をおいて再試行してください。' : 'An error occurred. Please try again later.');
+                        window.biNotice.net();
                     }
                 });
             }

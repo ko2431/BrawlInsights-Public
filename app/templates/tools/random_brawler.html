@@ -167,7 +167,7 @@
                     if (!this.hasMainAccount) {
                         event.preventDefault();
                         if (this.hasUser) {
-                            alert("{% if lang == 'ja' %}メインアカウント情報を取得できませんでした。しばらく待ってから再度お試しください。{% else %}Failed to acquire main account information. Please wait a while and try again.{% endif %}");
+                            window.biNotice("{% if lang == 'ja' %}メインアカウントの情報を取得できませんでした\n時間をおいて再度お試しください{% else %}Couldn't load your main account\nPlease try again later{% endif %}", 'ng');
                         } else {
                             if (window.BINeedLogin) window.BINeedLogin.open('random');
                         }
@@ -185,7 +185,7 @@
                 start() {
                     const candidates = this.getCandidates();
                     if (candidates.length === 0) {
-                        alert("{% if lang == 'ja' %}選択可能なキャラクターがいません。条件を緩和してください。{% else %}No brawlers match the criteria. Please relax the conditions.{% endif %}");
+                        window.biNotice("{% if lang == 'ja' %}条件に合うキャラクターがいません\n条件を変更してください{% else %}No brawlers match\nTry changing the filters{% endif %}", 'info');
                         return;
                     }
 

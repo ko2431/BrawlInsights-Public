@@ -813,9 +813,9 @@
                         return;
                     }
                     if (this.ticketBalance <= 0) {
-                        alert(this.lang === 'ja'
-                            ? 'チケットが足りません。アカウントタブ→「広告スキップチケット」よりチケットを獲得できます。'
-                            : 'Not enough tickets. You can earn tickets from Account tab → "Ad Skip Tickets".');
+                        window.biNotice(this.lang === 'ja'
+                            ? 'チケットが足りません\nチケットはアカウントタブで獲得できます'
+                            : 'Not enough tickets\nYou can earn tickets in the Account tab', 'info');
                         return;
                     }
                     this.startGeneration(true, false);

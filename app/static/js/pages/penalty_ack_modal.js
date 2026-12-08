@@ -70,7 +70,7 @@
             decrementBoardNotificationBadges(overlay.dataset.pendingCount);
         } catch (error) {
             button.disabled = false;
-            alert(lang === 'ja' ? '確認の送信に失敗しました。時間をおいて再度お試しください。' : 'Failed to confirm. Please try again later.');
+            window.biNotice(lang === 'ja' ? '確認を送信できませんでした\n時間をおいて再度お試しください' : "Couldn't send your confirmation\nPlease try again later", 'ng');
         }
     });
 

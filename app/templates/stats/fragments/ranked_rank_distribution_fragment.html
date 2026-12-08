@@ -239,7 +239,7 @@ function rankedDistPage(distribution, playerMetrics, hasMainAccount, hasUser, re
             if (this.hasMainAccount) return;
             event.preventDefault();
             if (this.hasUser) {
-                alert({% if lang == "ja" %}"メインアカウントのプレイヤーデータを取得できませんでした。"{% else %}"Could not retrieve your main account player data."{% endif %});
+                window.biNotice({% if lang == "ja" %}"メインアカウントの情報を取得できませんでした\n時間をおいて再度お試しください"{% else %}"Couldn't load your main account\nPlease try again later"{% endif %}, 'ng');
             } else {
                 if (window.BINeedLogin) window.BINeedLogin.open('stats');
             }

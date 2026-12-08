@@ -561,10 +561,31 @@
     margin-bottom: 0;
 }
 
+/* ---------------------------------------------------------------- 上の赤い文（js/sheet.js の BISheet.alert。form_kit の .fk-alert と同じ見た目） */
+.sheet-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    margin: 0 0 12px;
+    padding: 11px 13px;
+    border-radius: 13px;
+    background: rgba(229, 53, 43, .09);
+    color: #e5352b;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.45;
+}
+.dark .sheet-alert { background: rgba(255, 122, 112, .12); color: #ff7a70; }
+.sheet-alert[hidden] { display: none; }
+.sheet-alert svg { flex: none; width: 18px; height: 18px; margin-top: 1px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.sheet-alert.is-shake { animation: sheetAlertShake .42s cubic-bezier(.32, .72, 0, 1); }
+@keyframes sheetAlertShake { 0% { transform: translateX(0); } 25% { transform: translateX(-5px); } 50% { transform: translateX(4px); } 75% { transform: translateX(-2px); } 100% { transform: none; } }
+
 @media (prefers-reduced-motion: reduce) {
     .post-modal-overlay,
     .post-modal-content,
     .sheet-status,
+    .sheet-alert,
     .sheet-row__check {
         transition: none !important;
         animation: none !important;

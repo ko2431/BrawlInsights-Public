@@ -406,6 +406,19 @@
         icons: { heart: HEART, warn: WARN },
     };
 
+    // ---------------------------------------------------------------- 入口（base.html の window.biNotice と同じ）
+    // デプロイの reload 中に古い base.html（入口なし）と新しい JS が組み合わさっても動くよう、なければここで用意する
+    if (!window.biNotice) {
+        window.biNotice = (text, tone) => { if (text) Mini.show(text, tone || 'ok'); };
+        window.biNotice.later = (text, tone) => window.BIToast.later(text, tone);
+        window.biNotice.fail = (head, detail) => {
+            if (typeof detail !== 'string' || detail.length > 120 || /^\s*</.test(detail)) detail = '';
+            Mini.show(head + (detail ? '\n' + detail.trim() : ''), 'ng');
+        };
+        window.biNotice.net = () => Mini.show(T('通信に失敗しました\n通信状況を確認してください', 'Connection failed\nCheck your connection'), 'ng');
+        window.biNotice.err = () => Mini.show(T('エラーが発生しました\n時間をおいて再度お試しください', 'Something went wrong\nPlease try again later'), 'ng');
+    }
+
     // ---------------------------------------------------------------- 移った先で出す小さなお知らせ（B-123）
     // サーバーがリダイレクト・応答に付ける cookie（bi_toast。60秒）を読んで消す。付けるのは app/utils/flash_toast.py
     const FLASH = {

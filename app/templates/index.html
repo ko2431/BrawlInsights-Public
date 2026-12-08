@@ -785,8 +785,7 @@
                     : `/${currentLang}/player/profile/${tagForValidation}`;
                 window.location.href = landingUrl;
             } else {
-                const alertMessage = currentLang === "ja" ? '有効な形式のプレイヤータグを入力してください。' : 'Please enter a valid format player tag.';
-                alert(alertMessage);
+                window.biNotice(currentLang === "ja" ? '正しい形式のプレイヤータグを入力してください' : 'Enter a valid player tag', 'info');
             }
         }
 
@@ -797,8 +796,7 @@
             if (tagForValidation) {
                 window.location.href = `/${currentLang}/club/profile/${tagForValidation}`;
             } else {
-                const alertMessage = currentLang === "ja" ? '有効な形式のクラブタグを入力してください。' : 'Please enter a valid format club tag.';
-                alert(alertMessage);
+                window.biNotice(currentLang === "ja" ? '正しい形式のクラブタグを入力してください' : 'Enter a valid club tag', 'info');
             }
         }
 
@@ -818,8 +816,7 @@
                 }
                 window.location.href = `/${currentLang}/player/search?${params.toString()}`;
             } else {
-                const alertMessage = currentLang === "ja" ? 'プレイヤー名を入力してください。' : 'Please enter a player name.';
-                alert(alertMessage);
+                window.biNotice(currentLang === "ja" ? 'プレイヤー名を入力してください' : 'Enter a player name', 'info');
             }
         }
 
@@ -830,8 +827,7 @@
                 params.append('q', query);
                 window.location.href = `/${currentLang}/club/search?${params.toString()}`;
             } else {
-                const alertMessage = currentLang === "ja" ? 'クラブ名を入力してください。' : 'Please enter a club name.';
-                alert(alertMessage);
+                window.biNotice(currentLang === "ja" ? 'クラブ名を入力してください' : 'Enter a club name', 'info');
             }
         }
 
@@ -1409,7 +1405,11 @@
                         });
                         const data = await response.json();
                         if (!response.ok || !data.success || !data.url) {
-                            alert(data.message || (isJa ? '報酬を受け取れませんでした。' : 'Could not claim the reward.'));
+                            // 補填・参加の制限・ログインが必要は読ませる説明なので標準のダイアログ、配布の終了・在庫切れは案内、ほかは失敗
+                            const code = data.code || '';
+                            if (['compensated', 'forbidden', 'login_required'].includes(code) && data.message) alert(data.message);
+                            else if (['ended', 'stock_empty'].includes(code) && data.message) window.biNotice(data.message.replace(/。$/, ''), 'info');
+                            else window.biNotice.fail(isJa ? '報酬を受け取れませんでした' : "Couldn't claim the reward", data.message);
                             if (data.hide_banner) {
                                 const parent = el.parentElement;
                                 el.remove();
@@ -1430,7 +1430,7 @@
                         window.open(data.url, '_blank', 'noopener,noreferrer');
                     } catch (error) {
                         console.error('special reward banner open error', error);
-                        alert(isJa ? '報酬を受け取れませんでした。' : 'Could not claim the reward.');
+                        window.biNotice.net();
                     }
                 },
                 showInfo(name) {

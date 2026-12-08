@@ -403,6 +403,13 @@
                 });
             });
             const modalOverlay = document.getElementById('post-modal-overlay');
+            // 投稿の失敗はシートの中（上）に赤い文で出す（直して送り直せるように）。detail が null なら通信の失敗
+            const showPostError = (detail) => {
+                const what = '{% if lang == "ja" %}投稿できませんでした{% else %}Couldn\'t post{% endif %}';
+                if (window.BISheet && window.BISheet.fail) window.BISheet.fail(modalOverlay, detail, what);
+                else if (detail === null) window.biNotice.net();
+                else window.biNotice.fail(what, detail);
+            };
             const closeBtn = document.getElementById('modal-close-btn');
             const postBtn = document.getElementById('modal-post-btn');
             const inviteLinkForm = document.getElementById('invite-link-form');
@@ -786,12 +793,12 @@
                         await navigateTeamBoardAfterPost(postedCategory);
                         window.BIPush?.showPending(300);
                     } else {
-                        const errorData = await response.json();
-                        alert(`{% if lang == "ja" %}投稿に失敗しました: ${errorData.detail}{% else %}Failed to post: ${errorData.detail}{% endif %}`);
+                        const errorData = await response.json().catch(() => ({}));
+                        showPostError(errorData.detail);
                     }
                 } catch (error) {
                     console.error('Error creating post:', error);
-                    alert('{% if lang == "ja" %}投稿中にエラーが発生しました{% else %}An error occurred while posting{% endif %}');
+                    showPostError(null);
                 } finally {
                     updatePostButtonState(); // 失敗した場合にボタンを元に戻す
                 }

@@ -884,14 +884,16 @@
                         if (data.is_permitted) {
                             document.dispatchEvent(new CustomEvent('general-board:open-post-modal'));
                         } else if (data.cooldown > 0) {
-                            alert(config.lang === 'ja'
-                                ? `現在クールタイム中です。次の投稿まであと${data.cooldown}秒お待ちください。`
-                                : `Please wait ${data.cooldown}s for the next post.`);
+                            const minutes = Math.floor(data.cooldown / 60);
+                            const seconds = data.cooldown % 60;
+                            const ja = config.lang === 'ja';
+                            const wait = minutes > 0 ? (ja ? `${minutes}分${seconds}秒` : `${minutes}m ${seconds}s`) : (ja ? `${seconds}秒` : `${seconds}s`);
+                            window.biNotice(ja ? `あと${wait}で投稿できます` : `You can post again in ${wait}`, 'info');
                         } else {
                             document.dispatchEvent(new CustomEvent('general-board:post-restricted'));
                         }
                     } catch {
-                        alert(config.lang === 'ja' ? 'エラーが発生しました' : 'An error occurred');
+                        window.biNotice.net();
                     }
                 });
             }

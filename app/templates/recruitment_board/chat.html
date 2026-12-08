@@ -1989,6 +1989,14 @@ No email address is required to create an account.{% endif %}">{% if lang == "ja
                 tokenGiftModalOverlay.classList.add('active');
             }
 
+            // 贈れなかったときはシートの中（上）に赤い文で出す（量やコメントを直して送り直せるように）。detail が null なら通信の失敗
+            function showGiftError(detail) {
+                const what = lang === 'ja' ? 'トークンを贈れませんでした' : "Couldn't gift tokens";
+                if (window.BISheet && window.BISheet.fail) window.BISheet.fail(tokenGiftModalOverlay, detail, what);
+                else if (detail === null) window.biNotice.net();
+                else window.biNotice.fail(what, detail);
+            }
+
             function closeTokenGiftModal() {
                 tokenGiftModalOverlay.classList.remove('active');
                 if (!reportModalOverlay.classList.contains('active')) {
@@ -2018,7 +2026,7 @@ No email address is required to create an account.{% endif %}">{% if lang == "ja
                     });
                     const validateData = await validateResponse.json().catch(() => ({}));
                     if (!validateResponse.ok || !validateData.success) {
-                        alert(validateData.detail || (lang === 'ja' ? 'トークンを贈れませんでした。' : 'Could not gift tokens.'));
+                        showGiftError(validateData.detail);
                         return;
                     }
                     const confirmed = confirm(validateData.confirm_message || '');
@@ -2030,7 +2038,7 @@ No email address is required to create an account.{% endif %}">{% if lang == "ja
                     });
                     const createData = await createResponse.json().catch(() => ({}));
                     if (!createResponse.ok || !createData.success) {
-                        alert(createData.detail || (lang === 'ja' ? 'トークンを贈れませんでした。' : 'Could not gift tokens.'));
+                        showGiftError(createData.detail);
                         return;
                     }
                     if (typeof createData.tokens === 'number') {
@@ -2041,7 +2049,7 @@ No email address is required to create an account.{% endif %}">{% if lang == "ja
                     window.biNotice(createData.message || '');
                 } catch (error) {
                     console.error('Error submitting token gift:', error);
-                    alert(lang === 'ja' ? 'トークンを贈れませんでした。' : 'Could not gift tokens.');
+                    showGiftError(null);
                 } finally {
                     isSubmittingTokenGift = false;
                     if (tokenGiftModalOverlay.classList.contains('active') && tokenGiftAmountSelect?.value) {

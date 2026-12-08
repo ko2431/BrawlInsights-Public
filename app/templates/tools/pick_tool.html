@@ -907,7 +907,7 @@
                  */
                 showMainAccountAlert() {
                     if (this.hasUser) {
-                        alert("{% if lang == 'ja' %}メインアカウント情報を取得できませんでした。しばらく待ってから再度お試しください。{% else %}Failed to acquire main account information. Please wait a while and try again.{% endif %}");
+                        window.biNotice("{% if lang == 'ja' %}メインアカウントの情報を取得できませんでした\n時間をおいて再度お試しください{% else %}Couldn't load your main account\nPlease try again later{% endif %}", 'ng');
                     } else {
                         if (window.BINeedLogin) window.BINeedLogin.open('power11');
                     }

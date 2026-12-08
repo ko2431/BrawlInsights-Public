@@ -1160,7 +1160,7 @@ async def claim_rewarded_token_process(
     platform = getattr(request.state, "platform", "web")
     if platform not in ("ios", "android"):
         logger.warning(f"報酬トークン付与を非アプリから拒否 (platform: {platform}, user: {current_user.id})")
-        message = "この報酬はアプリ版でのみ利用できます。" if lang == "ja" else "This reward is available only in the app."
+        message = "この報酬はアプリ版でのみ利用できます" if lang == "ja" else "This reward is available only in the app"
         return JSONResponse({"success": False, "message": message}, status_code=status.HTTP_403_FORBIDDEN)
 
     try:
@@ -1190,7 +1190,7 @@ async def claim_rewarded_token_process(
             })
         else:
             # 上限に達していた場合
-            message = "今日の報酬上限に達しています。" if lang == "ja" else "You have reached the daily reward limit."
+            message = "本日の報酬の上限に達しています" if lang == "ja" else "You've reached today's reward limit"
             return JSONResponse({"success": False, "message": message}, status_code=status.HTTP_400_BAD_REQUEST)
 
     except DataBaseError as e:
@@ -1215,7 +1215,7 @@ async def claim_rewarded_ticket_process(
     platform = getattr(request.state, "platform", "web")
     if platform not in ("ios", "android"):
         logger.warning(f"報酬チケット付与を非アプリから拒否 (platform: {platform}, user: {current_user.id})")
-        message = "この報酬はアプリ版でのみ利用できます。" if lang == "ja" else "This reward is available only in the app."
+        message = "この報酬はアプリ版でのみ利用できます" if lang == "ja" else "This reward is available only in the app"
         return JSONResponse({"success": False, "message": message}, status_code=status.HTTP_403_FORBIDDEN)
 
     try:
@@ -1236,7 +1236,7 @@ async def claim_rewarded_ticket_process(
             return JSONResponse({"success": False, "message": message}, status_code=status.HTTP_400_BAD_REQUEST)
 
         if claim_status != main_account_reward_service.CLAIM_SUCCESS:
-            message = "今日はすでに視聴済みです。" if lang == "ja" else "You have already watched today's ad."
+            message = "本日の報酬の上限に達しています" if lang == "ja" else "You've reached today's reward limit"
             return JSONResponse({"success": False, "message": message}, status_code=status.HTTP_400_BAD_REQUEST)
 
         if current_user.is_delete_ads:
@@ -1300,7 +1300,7 @@ async def purchase_ticket_pack_process(
         return JSONResponse(
             {
                 "success": False,
-                "message": "すでに広告の削除が有効なため、チケットを購入する必要はありません。" if lang == "ja" else "You do not need to purchase tickets because Remove Ads is already active."
+                "message": "すでに広告の削除が有効です\nチケットの購入は不要です" if lang == "ja" else "Remove Ads is already active\nYou don't need tickets"
             },
             status_code=status.HTTP_400_BAD_REQUEST,
         )
@@ -1395,7 +1395,7 @@ async def sell_tickets_process(
         return JSONResponse(
             {
                 "success": False,
-                "message": "すでに広告の削除が有効なため、チケットを売却する必要はありません。" if lang == "ja" else "You do not need to sell tickets because Remove Ads is already active."
+                "message": "すでに広告の削除が有効です\nチケットの売却は不要です" if lang == "ja" else "Remove Ads is already active\nYou don't need to sell tickets"
             },
             status_code=status.HTTP_400_BAD_REQUEST,
         )
@@ -1404,7 +1404,7 @@ async def sell_tickets_process(
         return JSONResponse(
             {
                 "success": False,
-                "message": "チケットが足りないため、売却できません。" if lang == "ja" else "You do not have enough tickets to sell."
+                "message": "チケットが足りないため売却できません" if lang == "ja" else "Not enough tickets to sell"
             },
             status_code=status.HTTP_400_BAD_REQUEST,
         )
@@ -1428,7 +1428,7 @@ async def sell_tickets_process(
         return JSONResponse(
             {
                 "success": False,
-                "message": "チケットが足りないため、売却できません。" if lang == "ja" else "You do not have enough tickets to sell."
+                "message": "チケットが足りないため売却できません" if lang == "ja" else "Not enough tickets to sell"
             },
             status_code=status.HTTP_400_BAD_REQUEST,
         )
@@ -1477,7 +1477,7 @@ async def sell_elixirs_process(
         return JSONResponse(
             {
                 "success": False,
-                "message": "エリクサーが足りないため、売却できません。" if lang == "ja" else "You do not have enough elixir to sell."
+                "message": "エリクサーが足りないため売却できません" if lang == "ja" else "Not enough elixir to sell"
             },
             status_code=status.HTTP_400_BAD_REQUEST,
         )
@@ -1506,7 +1506,7 @@ async def sell_elixirs_process(
         return JSONResponse(
             {
                 "success": False,
-                "message": "エリクサーが足りないため、売却できません。" if lang == "ja" else "You do not have enough elixir to sell."
+                "message": "エリクサーが足りないため売却できません" if lang == "ja" else "Not enough elixir to sell"
             },
             status_code=status.HTTP_400_BAD_REQUEST,
         )
@@ -1736,7 +1736,7 @@ async def claim_bonus_mission(
         if current_user.last_bonus_mission_date == today_utc:
             return JSONResponse(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                content={"success": False, "message": "本日分のベーシックミッションは既にクリア済みです。" if lang == "ja" else "Today's basic mission is already cleared."}
+                content={"success": False, "message": "本日のベーシックミッションはすでに達成済みです" if lang == "ja" else "Today's basic mission is already completed"}
             )
             
         # 10トークン付与と last_bonus_mission_date の更新を原子的に行う
@@ -1771,7 +1771,7 @@ async def claim_bonus_mission(
         else:
             return JSONResponse(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                content={"success": False, "message": "所持上限に達しているためトークンを受け取れません。" if lang == "ja" else "Cannot claim tokens because you have reached the maximum limit."}
+                content={"success": False, "message": "所持上限に達しているためトークンを受け取れません" if lang == "ja" else "You can't claim tokens because you've reached the maximum"}
             )
             
     except Exception as e:
@@ -1795,9 +1795,9 @@ async def claim_app_login_mission(
             f"アプリ版ログインミッション達成を非アプリから拒否 (platform: {platform}, user: {current_user.id})"
         )
         message = (
-            "このミッションはアプリ版でのみ達成できます。"
+            "このミッションはアプリ版でのみ達成できます"
             if lang == "ja"
-            else "This mission can only be completed in the app."
+            else "This mission can only be completed in the app"
         )
         return JSONResponse({"success": False, "message": message}, status_code=status.HTTP_403_FORBIDDEN)
 
@@ -1820,9 +1820,9 @@ async def claim_app_login_mission(
             return JSONResponse(status_code=status.HTTP_200_OK, content={"success": True, "message": message, "rewarded": False})
         if result == "already_cleared":
             message = (
-                "このミッションは既にクリア済みです。"
+                "このミッションはすでに達成済みです"
                 if lang == "ja"
-                else "This mission has already been cleared."
+                else "This mission is already completed"
             )
             return JSONResponse(status_code=status.HTTP_400_BAD_REQUEST, content={"success": False, "message": message})
         message = (
