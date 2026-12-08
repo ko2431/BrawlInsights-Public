@@ -419,7 +419,7 @@
     opacity: 1;
     transform: none;
 }
-/* 多いもの（条件のランク・大会）は、押すとフィルターと同じすりガラスの一覧（js/board_filter.js） */
+/* 大会のリンクの選ぶ欄（押すとフィルターと同じすりガラスの一覧）。条件設定の行は glass_pop.css の .bi-select--row（js/sheet.js） */
 .sheet-dd {
     display: inline-flex;
     align-items: center;

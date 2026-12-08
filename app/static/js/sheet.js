@@ -169,12 +169,17 @@
         render();
         return render;
     }
+    // 下向きの矢印（glass_pop.js の選ぶ欄と同じ。開くと回る）
+    const DD_CHEV = '<svg viewBox="0 0 12 8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.2 1.8l4.8 4.6 4.8-4.6"/></svg>';
     function buildDropdown(sel) {
         const F = window.BIGlassPop || window.BIBoardFilter;
         if (!F) return null;
         const dd = document.createElement('button');
         dd.type = 'button';
-        dd.className = `sheet-dd${sel.closest('.post-modal-conditions-filter-form') ? '' : ' sheet-dd--block'}`;
+        // 条件設定の行は、アカウントタブのオプションと同じ囲いのある選ぶ欄（glass_pop.css の .bi-select--row）。
+        // 単独の選ぶ欄（大会のリンク）は、入力欄と同じ灰色の箱
+        const inRow = Boolean(sel.closest('.post-modal-conditions-filter-form'));
+        dd.className = inRow ? 'bi-select bi-select--row' : 'sheet-dd sheet-dd--block';
         dd.setAttribute('aria-haspopup', 'listbox');
         dd.setAttribute('aria-expanded', 'false');
         const label = sel.id && document.querySelector(`label[for="${CSS.escape(sel.id)}"]`);
@@ -183,7 +188,13 @@
         sel.parentNode.insertBefore(dd, sel.nextSibling);
         const render = () => {
             const o = sel.options[sel.selectedIndex];
-            dd.innerHTML = `<span class="sheet-dd__v">${esc(o ? o.textContent.trim() : '-')}</span>`;
+            const text = esc(o ? o.textContent.trim() : '-');
+            if (inRow) {
+                dd.innerHTML = `<span class="bi-select__v">${text}</span><span class="bi-select__chev">${DD_CHEV}</span>`;
+                dd.classList.toggle('is-placeholder', !o || o.value === ''); // 「設定しない」は薄い色
+            } else {
+                dd.innerHTML = `<span class="sheet-dd__v">${text}</span>`;
+            }
             dd.disabled = sel.disabled;
         };
         const pick = (v) => { setValue(sel, v); F.close(); };
