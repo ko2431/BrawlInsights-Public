@@ -1105,7 +1105,7 @@
                     {% if player_accounts | length > 1 %}
                     {# 対象アカウントの切り替え #}
                     <div class="info-item">
-                        <span class="info-item__label">{% if lang == "ja" %}対象アカウント:{% else %}Account:{% endif %}</span>
+                        <span class="info-item__label">{% if lang == "ja" %}対象アカウント{% else %}Account{% endif %}</span>
                         <select class="player-account-select account-settings__account-select" data-glass-select="row" x-model="privacyTag" @change="onPrivacyAccountChange()" :disabled="isLoading">
                             <template x-for="account in privacyAccounts" :key="account.tag">
                                 <option :value="account.tag" x-text="account.name" :selected="account.tag === privacyTag"></option>
