@@ -57,7 +57,7 @@ async def get_player_accounts_brawler_data(tags: list[str], db: asyncpg.Connecti
             list(tags),
         )
     except asyncpg.PostgresError as e:
-        logger.warning(f"登録アカウントの所持キャラデータの一括取得中にエラー (tags: {tags}): {e}")
+        logger.warning(f"登録アカウントの所持キャラデータ一括取得中にエラーが発生しました (tags={tags}): {e}")
         return {}
 
     result: dict[str, dict] = {}

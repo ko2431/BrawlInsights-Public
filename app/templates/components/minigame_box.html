@@ -10,9 +10,9 @@
 {% for gift in box.gifts %}
 <div class="bca__gift">
     <p class="bca__gift-title">{% if ja %}<b>{{ gift.name }}</b> の受け取り{% else %}Claiming your <b>{{ gift.name }}</b>{% endif %}</p>
-    <p>{{ (("<b>" ~ gift.deadline_text ~ "</b>（当選から72時間）までに、下のメールアドレスへご連絡ください。本人確認の後、受け取り方をご案内します。") if ja else ("Please email us by <b>" ~ gift.deadline_text ~ "</b> (72 hours after winning). After verifying your identity, we'll explain how to receive your prize.")) | safe }}</p>
+    <p>{{ (("<b>" ~ gift.deadline_text ~ "</b>（当選から72時間）までに下のメールアドレスへご連絡ください。本人確認の後、受取方法をご案内します。") if ja else ("Please email us by <b>" ~ gift.deadline_text ~ "</b> (72 hours after winning). After verifying your identity, we'll explain how to receive your prize.")) | safe }}</p>
     <div class="bca__mail"><code>contact.brawlinsights@gmail.com</code></div>
-    <p class="bca__gift-sub">{{ "メールには、以下の内容を含めてください。" if ja else "Please include the following in your email." }}</p>
+    <p class="bca__gift-sub">{{ "メールには以下の内容を含めてください。" if ja else "Please include the following in your email." }}</p>
     <pre class="bca__mail-body">{% if ja %}ユーザーID: {{ current_user.id }}
 ユーザー名: {{ current_user.name }}
 当選した企画: {{ box.title }}
@@ -25,7 +25,7 @@ Prize: {{ gift.name }}{% endif %}</pre>
 {% endfor %}
 <template x-for="reward in (info.claimable_special_rewards || [])" :key="reward.play_id">
     <div class="mga__claim">
-        <span><b x-text="reward.name"></b>{{ "の特別報酬リンク" if ja else " (special reward link)" }}<small x-text="'{{ "受け取りの期限: " if ja else "Claim by " }}' + reward.deadline_text"></small></span>
+        <span><b x-text="reward.name"></b>{{ "の特別報酬リンク" if ja else " (special reward link)" }}<small x-text="'{{ "受取期限: " if ja else "Claim by " }}' + reward.deadline_text"></small></span>
         <button type="button" class="mga__claim-btn" @click="claimSpecialReward(reward)" :disabled="reward.claiming === true" x-text="reward.claimed ? '{{ "もう一度開く" if ja else "Open again" }}' : '{{ "受け取る" if ja else "Claim" }}'"></button>
     </div>
 </template>
@@ -78,7 +78,7 @@ Prize: {{ gift.name }}{% endif %}</pre>
         <div class="bca__head-sub"><span>{{ box.period_text }}{{ "・" if ja else " · " }}<span class="mga__left">{{ box.left }}</span></span>{{ detail_toggle() }}</div>
     </div>
     {% if mode == "preview" %}
-    <p class="mga__pre-note">{{ "管理者限定の先行プレイ中です。在庫は減らず、全体の数にも入りません。ゲージとボーナスは通常通り進みます。" if ja else "Admin-only preview. Stock isn't used and plays aren't counted in the totals. Your gauge and bonuses work as usual." }}</p>
+    <p class="mga__pre-note">{{ "管理者限定の先行プレイ中です。在庫は消費されず、全体集計にも含まれません。ゲージとボーナスは通常どおり進行します。" if ja else "Admin-only preview. Stock isn't used and plays aren't counted in the totals. Your gauge and bonuses work as usual." }}</p>
     {% endif %}
 
     {% if is_prohibit_giveaway %}
@@ -119,7 +119,7 @@ Prize: {{ gift.name }}{% endif %}</pre>
     {% if box.total_done %}
     <div class="mga__done">✓ {{ "上限まで参加済み" if ja else "You've reached the limit" }}</div>
     {% elif box.today_done %}
-    <div class="mga__done mga__done--sub">{{ "今日の分は参加済みです" if ja else "You've used today's plays" }}<small>{{ "明日 9:00 から参加できます" if ja else "More plays open at 00:00 UTC" }}</small></div>
+    <div class="mga__done mga__done--sub">{{ "本日の分は参加済みです" if ja else "You've used today's plays" }}<small>{{ "明日9:00から参加できます" if ja else "More plays open at 00:00 UTC" }}</small></div>
     {% else %}
     <div class="mga__actions">
         <button type="button" class="mga__btn" :class="{ 'mga__btn--sub': isApp && !adPrimary && info.can_play, 'mga__btn--off': !isApp || isBusy }" @click="startAdPlay()" :disabled="isApp && (!info.ad_plays_remaining || !info.can_play)">
@@ -130,8 +130,8 @@ Prize: {{ gift.name }}{% endif %}</pre>
         </button>
     </div>
     {% endif %}
-    <p class="gva__note" x-show="info.pending_elsewhere" x-cloak>{{ "ほかのプレゼント企画に途中の参加があります。先にそちらを最後まで進めてください。" if ja else "You have an unfinished play in another giveaway. Please finish it first." }}</p>
-    {% if box.shared %}<p class="gva__note">{{ "同じプレイヤーを登録している別のアカウントで参加した分も、上限に数えています。" if ja else "Plays from other accounts that register the same player also count toward the limits." }}</p>{% endif %}
+    <p class="gva__note" x-show="info.pending_elsewhere" x-cloak>{{ "他のプレゼント企画に未完了のプレイがあります。先にそちらを完了してください。" if ja else "You have an unfinished play in another giveaway. Please finish it first." }}</p>
+    {% if box.shared %}<p class="gva__note">{{ "同じプレイヤーを登録している別アカウントからの参加分も上限に含まれます。" if ja else "Plays from other accounts that register the same player also count toward the limits." }}</p>{% endif %}
 
     <div class="mga__play minigame-play-field">
         <div class="minigame-howto-box">

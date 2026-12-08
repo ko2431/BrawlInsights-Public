@@ -192,16 +192,16 @@ async def create_feedback(db: asyncpg.Connection, *, user_id: int, feedback_type
     reply_to_id は履歴の「このフィードバックについて追加で送る」の元（本人のものでなければ付けない）。"""
     comment = (comment or "").strip()
     if feedback_type not in FEEDBACK_TYPES or not comment:
-        raise FeedbackError("フィードバックの種類を選び、内容を入力してください。", "Please select a feedback type and enter a comment.")
+        raise FeedbackError("フィードバックの種類を選択し、内容を入力してください。", "Please select a feedback type and enter a comment.")
     if len(comment) < COMMENT_MIN_CHARS:
         raise FeedbackError("フィードバックの内容が短すぎるため、送信できません。", "Your feedback is too short to send.")
     if len(comment) > COMMENT_MAX_CHARS:
         raise FeedbackError(
-            f"内容は {COMMENT_MAX_CHARS:,} 文字までです。", f"Comments can be up to {COMMENT_MAX_CHARS:,} characters.",
+            f"内容は{COMMENT_MAX_CHARS:,}文字までです。", f"Comments can be up to {COMMENT_MAX_CHARS:,} characters.",
         )
     media_ids = list(dict.fromkeys(int(i) for i in media_ids))
     if len(media_ids) > MAX_IMAGES:
-        raise FeedbackError(f"画像は {MAX_IMAGES} 枚までです。", f"You can attach up to {MAX_IMAGES} images.")
+        raise FeedbackError(f"画像は{MAX_IMAGES}枚までです。", f"You can attach up to {MAX_IMAGES} images.")
 
     # [この部分は公開用リポジトリでは非公開にされています]
 
@@ -223,7 +223,7 @@ async def create_feedback(db: asyncpg.Connection, *, user_id: int, feedback_type
         if len(attached) != len(media_ids):
             # 1日たって消えた・別の人の画像など。本文を失わないよう、送信はやめて付け直してもらう
             raise FeedbackError(
-                "添付の画像の一部が見つかりませんでした。画像を付け直してから、もう一度送信してください。",
+                "添付画像の一部が見つかりませんでした。画像を添付し直してからもう一度送信してください。",
                 "Some attached images could not be found. Please attach them again and resend.",
             )
 
@@ -361,7 +361,7 @@ async def add_reply(db: asyncpg.Connection, feedback_id: int, body: str, *, admi
         setting=push_rules.FEEDBACK_SETTING_KEY,
     )
     await live_notify.publish([feedback["user_id"]], live_notify.feedback_reply_message(feedback_id, body))
-    logger.info(f"フィードバック (ID: {feedback_id}) に個別返信 (ID: {reply['id']}) を送りました（管理者 ID: {admin_user_id}）")
+    logger.info(f"フィードバックに個別返信を送信しました (feedback_id={feedback_id}, reply_id={reply['id']}, admin_id={admin_user_id})")
     return {"reply": dict(reply), "checked": checked}
 
 
@@ -376,7 +376,7 @@ async def withdraw_reply(db: asyncpg.Connection, feedback_id: int, reply_id: int
     )
     changed = result.endswith(" 1")
     if changed:
-        logger.info(f"フィードバック (ID: {feedback_id}) の個別返信 (ID: {reply_id}) を取り消しました（管理者 ID: {admin_user_id}）")
+        logger.info(f"フィードバックの個別返信を取り消しました (feedback_id={feedback_id}, reply_id={reply_id}, admin_id={admin_user_id})")
     return changed
 
 
@@ -390,9 +390,9 @@ def clean_answer_input(data: dict[str, Any]) -> dict[str, str]:
     }
     for lang, label in (("ja", "日本語"), ("en", "英語")):
         if bool(out[f"public_text_{lang}"]) != bool(out[f"answer_{lang}"]):
-            raise FeedbackError(f"{label}は、掲載用の本文と回答の両方を入力してください（載せないなら両方を空に）。", "")
+            raise FeedbackError(f"{label}は掲載用の本文と回答の両方を入力してください（掲載しない場合は両方空欄にしてください）。", "")
     if out["public_text_en"] and not out["public_text_ja"]:
-        raise FeedbackError("日本語の掲載用の本文と回答を入力してください（英語だけでは載せられません）。", "")
+        raise FeedbackError("日本語の掲載用本文と回答を入力してください（英語のみでは掲載できません）。", "")
     return out
 
 
@@ -406,7 +406,7 @@ async def save_answer(db: asyncpg.Connection, feedback_id: int, data: dict[str, 
             raise FeedbackError("フィードバックが見つかりません。", "Feedback not found.")
         state = current["answer_state"]
         if state in ("draft", "published") and not has_answer:
-            raise FeedbackError("お知らせに入れた回答は空にできません。お知らせを削除すると、掲載待ちに戻ります。", "")
+            raise FeedbackError("お知らせに掲載済みの回答は空にできません。お知らせを削除すると掲載待ちに戻ります。", "")
         if state in ("none", "ready"):
             state = "ready" if has_answer else "none"
         row = await db.fetchrow(
@@ -418,7 +418,7 @@ async def save_answer(db: asyncpg.Connection, feedback_id: int, data: dict[str, 
             feedback_id, values["public_text_ja"], values["public_text_en"], values["answer_ja"], values["answer_en"],
             state, admin_user_id,
         )
-    logger.info(f"フィードバック (ID: {feedback_id}) の公開の回答を保存しました（{state}、管理者 ID: {admin_user_id}）")
+    logger.info(f"フィードバックの公開回答を保存しました (feedback_id={feedback_id}, state={state}, admin_id={admin_user_id})")
     return dict(row)
 
 
@@ -469,21 +469,21 @@ async def create_announcement(db: asyncpg.Connection, feedback_ids: list[int], *
 
     feedback_ids = list(dict.fromkeys(int(i) for i in feedback_ids))
     if not feedback_ids:
-        raise FeedbackError("お知らせに入れるフィードバックを選んでください。", "")
+        raise FeedbackError("お知らせに掲載するフィードバックを選択してください。", "")
     if len(feedback_ids) > MAX_ITEMS_PER_ANNOUNCEMENT:
-        raise FeedbackError(f"1つのお知らせに入れられるのは {MAX_ITEMS_PER_ANNOUNCEMENT} 件までです。", "")
+        raise FeedbackError(f"1つのお知らせに掲載できるのは{MAX_ITEMS_PER_ANNOUNCEMENT}件までです。", "")
     template = await get_answer_template(db)
     if template is None:
         raise FeedbackError("「フィードバックへの回答」のテンプレートが見つかりません。", "")
     if not has_marker(template["body_ja"]):
-        raise FeedbackError(f"テンプレートの日本語の本文に「{TEMPLATE_MARKER_TEXT}」の段落がありません。", "")
+        raise FeedbackError(f"テンプレートの日本語本文に「{TEMPLATE_MARKER_TEXT}」の段落がありません。", "")
     async with db.transaction():
         rows = await db.fetch(
             "SELECT * FROM feedbacks WHERE id = ANY($1::int[]) AND answer_state = 'ready' FOR UPDATE",
             feedback_ids,
         )
         if len(rows) != len(feedback_ids):
-            raise FeedbackError("選んだ中に、掲載待ちではないものがあります。一覧を読み込み直してください。", "")
+            raise FeedbackError("選択項目に掲載待ちではないフィードバックが含まれています。一覧を再読み込みしてください。", "")
         order = {fid: index for index, fid in enumerate(feedback_ids)}
         items = sorted((dict(r) for r in rows), key=lambda r: order[r["id"]])
         html_ja, count_ja = answer_items_html(items, "ja")
@@ -513,8 +513,8 @@ async def create_announcement(db: asyncpg.Connection, feedback_ids: list[int], *
         for fid in feedback_ids:
             await set_checked(db, fid, True, by_user_id=admin_user_id)
     logger.info(
-        f"フィードバック {len(feedback_ids)} 件から回答のお知らせ #{post_id} の下書きを作りました"
-        f"（日本語 {count_ja} 件・英語 {count_en if with_en else 0} 件、管理者 ID: {admin_user_id}）"
+        f"フィードバック{len(feedback_ids)}件から回答お知らせの下書きを作成しました "
+        f"(post_id={post_id}, ja={count_ja}, en={count_en if with_en else 0}, admin_id={admin_user_id})"
     )
     return {"post_id": post_id, "count_ja": count_ja, "count_en": count_en if with_en else 0}
 
@@ -528,7 +528,7 @@ async def unlink_announcement(db: asyncpg.Connection, post_id: int) -> int:
     )
     count = int(result.split()[-1]) if result.startswith("UPDATE") else 0
     if count:
-        logger.info(f"お知らせ #{post_id} の削除で、フィードバック {count} 件を掲載待ちに戻しました")
+        logger.info(f"お知らせ #{post_id} の削除に伴いフィードバック{count}件を掲載待ちに戻しました")
     return count
 
 
@@ -574,7 +574,7 @@ async def publish_due_answers(db: asyncpg.Connection) -> int:
             {lang: push.body for lang, push in by_lang.items()}, {lang: push.url for lang, push in by_lang.items()},
         ))
     await push_service.enqueue_direct_many(pushes, setting=push_rules.FEEDBACK_SETTING_KEY)
-    logger.info(f"回答のお知らせの公開で、フィードバック {len(rows)} 件を掲載済みにし、送った人に通知しました")
+    logger.info(f"回答お知らせの公開に伴いフィードバック{len(rows)}件を掲載済みに更新し、送信者へ通知しました")
     return len(rows)
 
 

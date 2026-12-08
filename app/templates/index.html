@@ -120,7 +120,7 @@
                     {# 説明文ブロック。下のガイド画像と同じ内容のため、画像を出さないとき (スマホ幅・ログイン中) だけ出す #}
                     <div class="info-block guide-text{% if current_user %} guide-text-logged-in{% endif %}">
                         <img src="{{ url_for('static', path='/images/ui/info.png') }}" alt="情報" class="info-block__icon">
-                        <p class="info-block__text">{% if lang == "ja" %}プレイヤータグは、ゲーム内でプロフィールを開くとアイコンの下に小さく書いてある、「#」で始まるものです。{% else %}The player tag is the identifier that begins with a "#" and can be found beneath your icon when you open your profile in the game.{% endif %}</p>
+                        <p class="info-block__text">{% if lang == "ja" %}プレイヤータグは、ゲーム内のプロフィール画面でアイコンの下に表示される「#」から始まる文字列です。{% else %}Your player tag starts with "#" and is shown beneath your icon on your in-game profile.{% endif %}</p>
                     </div>
                     {# ガイド画像 (スマホ幅・ログイン中は出さず、上の説明文にする) #}
                     <img src="{{ url_for('static', path='/images/ui/player_tag_guide_' + lang + '.png') }}" alt="プレイヤータグの説明画像" class="guide-image {% if current_user %}guide-image-logged-in{% endif %}">
@@ -262,7 +262,7 @@
                             <div class="card player-list__item player-list__item--empty">
                                 <div class="player-list__item-main">
                                     <p class="player-list__item--empty-text">
-                                        {% if lang == "ja" %}空きスロット (あと<span x-text="availableSlots"></span>個){% else %}Empty Slots (<span x-text="availableSlots"></span> remaining){% endif %}
+                                        {% if lang == "ja" %}空きスロット（あと<span x-text="availableSlots"></span>個）{% else %}Empty Slots (<span x-text="availableSlots"></span> remaining){% endif %}
                                     </p>
                                 </div>
                             </div>
@@ -270,7 +270,7 @@
                         <template x-if="!isEditing && canExtend && editableBookmarks.length < displayLimit">
                             <div class="card player-list__item player-list__item--extend">
                                 <button type="button" class="button player-list__item--extend-button button--secondary expand-slots-btn" data-target="bookmarks">
-                                    {% if lang == "ja" %}拡張...{% else %}Expand...{% endif %}
+                                    {% if lang == "ja" %}拡張…{% else %}Expand…{% endif %}
                                 </button>
                                 <div class="player-list__item-main">
                                     <p class="player-list__item--empty-text">{% if lang == "ja" %}15トークン消費してブックマーク枠を<span x-text="userLimit + 2"></span>枠に拡張{% else %}Spend 15 tokens to expand to <span x-text="userLimit + 2"></span> slots{% endif %}</p>
@@ -345,7 +345,7 @@
                         <template x-if="!isEditing && editableHistory.length > 0 && editableHistory.length < displayLimit && editableHistory.length >= userLimit && userLimit > 0">
                             <div class="card player-list__item player-list__item--extend">
                                 <button type="button" class="button player-list__item--extend-button button--secondary expand-slots-btn" data-target="history">
-                                    {% if lang == "ja" %}拡張...{% else %}Expand...{% endif %}
+                                    {% if lang == "ja" %}拡張…{% else %}Expand…{% endif %}
                                 </button>
                                 <div class="player-list__item-main">
                                     <p class="player-list__item--empty-text">{% if lang == "ja" %}15トークン消費して閲覧履歴の表示枠を{{ current_user.viewed_accounts_limit + 3 }}枠に拡張{% else %}Spend 15 tokens to expand to {{ current_user.viewed_accounts_limit + 3 }} slots{% endif %}</p>
@@ -391,7 +391,7 @@
                     </form>
                     <div class="info-block"> {# 単一行の説明文 #}
                         <img src="{{ url_for('static', path='/images/ui/info.png') }}" alt="情報" class="info-block__icon">
-                        <p class="info-block__text">{% if lang == "ja" %}クラブタグは、ゲーム内でクラブのページを開くと左の方に書いてある、「#」で始まるものです。{% else %}The club tag is also a "#" identifier and appears on the left side of the club page in the game.{% endif %}</p>
+                        <p class="info-block__text">{% if lang == "ja" %}クラブタグは、ゲーム内のクラブ画面の左側に表示される「#」から始まる文字列です。{% else %}Your club tag also starts with "#" and is shown on the left side of the in-game club page.{% endif %}</p>
                     </div>
                 </div>
             </div>
@@ -483,7 +483,7 @@
                             <div class="card player-list__item player-list__item--empty">
                                 <div class="player-list__item-main">
                                     <p class="player-list__item--empty-text">
-                                        {% if lang == "ja" %}空きスロット (あと<span x-text="availableSlots"></span>個){% else %}Empty Slots (<span x-text="availableSlots"></span> remaining){% endif %}
+                                        {% if lang == "ja" %}空きスロット（あと<span x-text="availableSlots"></span>個）{% else %}Empty Slots (<span x-text="availableSlots"></span> remaining){% endif %}
                                     </p>
                                 </div>
                             </div>
@@ -491,7 +491,7 @@
                         <template x-if="!isEditing && canExtend && editableBookmarks.length < displayLimit">
                             <div class="card player-list__item player-list__item--extend">
                                 <button type="button" class="button player-list__item--extend-button button--secondary expand-slots-btn" data-target="club_bookmarks">
-                                    {% if lang == "ja" %}拡張...{% else %}Expand...{% endif %}
+                                    {% if lang == "ja" %}拡張…{% else %}Expand…{% endif %}
                                 </button>
                                 <div class="player-list__item-main">
                                     <p class="player-list__item--empty-text">{% if lang == "ja" %}15トークン消費してブックマーク枠を<span x-text="userLimit + 2"></span>枠に拡張{% else %}Spend 15 tokens to expand to <span x-text="userLimit + 2"></span> slots{% endif %}</p>
@@ -564,7 +564,7 @@
                         <template x-if="!isEditing && editableHistory.length > 0 && editableHistory.length < displayLimit && editableHistory.length >= userLimit && userLimit > 0">
                             <div class="card player-list__item player-list__item--extend">
                                 <button type="button" class="button player-list__item--extend-button button--secondary expand-slots-btn" data-target="club_history">
-                                    {% if lang == "ja" %}拡張...{% else %}Expand...{% endif %}
+                                    {% if lang == "ja" %}拡張…{% else %}Expand…{% endif %}
                                 </button>
                                 <div class="player-list__item-main">
                                     <p class="player-list__item--empty-text">{% if lang == "ja" %}15トークン消費して閲覧履歴の表示枠を{{ current_user.viewed_clubs_limit + 3 }}枠に拡張{% else %}Spend 15 tokens to expand to {{ current_user.viewed_clubs_limit + 3 }} slots{% endif %}</p>
@@ -595,7 +595,7 @@
         <h1 class="page-title--sub">{% if lang == "ja" %}この{% if platform == "web" %}サイト{% else %}アプリ{% endif %}について{% else %}About This {% if platform == "web" %}Site{% else %}App{% endif %}{% endif %}</h1> {# components.css の見出しクラス #}
         {% if lang == "ja" %}
             <p>Brawl Insights<span class="tight"> は</span>、ブロスタの戦績確認アプリです。<br>プレイヤーの名前検索、絞り込みとグラフ付きのバトル履歴、ピック提案ツール、キャラクター図鑑、マップ周期など、高度な分析機能やツールを提供しています。</p>
-            <p>この{% if platform == "web" %}サイト{% else %}アプリ{% endif %}で提供している各種統計データやコンテンツ、またはこの{% if platform == "web" %}サイト{% else %}アプリ{% endif %}自体について、X(旧Twitter)、YouTube、TikTokなどのSNSに自由に投稿、または利用していただけます。</p>
+            <p>この{% if platform == "web" %}サイト{% else %}アプリ{% endif %}で提供している各種統計データやコンテンツ、またはこの{% if platform == "web" %}サイト{% else %}アプリ{% endif %}自体について、X（旧Twitter）、YouTube、TikTokなどのSNSに自由に投稿・利用していただけます。</p>
             {% if platform == "web" %}
                 <p>iOS・Android向けの<b>アプリ版</b>も提供しています。</p>
                 <div class="main-footer__store-badges" style="margin-bottom: 20px;">
@@ -604,7 +604,7 @@
                 </div>
                 <p>PCをお使いの方、またはアプリのダウンロードなしで使いたい方は、ブラウザに<b>ブックマーク</b>するとより便利にご利用いただけます。</p>
             {% endif %}
-            <p>お問い合わせなどは、<a href="https://x.com/BrawlInsights" target="_blank" rel="noopener noreferrer">公式X(旧Twitter)</a>までお願いします！</p>
+            <p>お問い合わせなどは<a href="https://x.com/BrawlInsights" target="_blank" rel="noopener noreferrer">公式X（旧Twitter）</a>までお願いします。</p>
         {% else %}
             <p>Brawl Insights is {% if platform == "web" %}a web-based platform{% else %}the app{% endif %} for analyzing Brawl Stars player data.<br>It offers powerful features such as player search by name, viewing name and club history, checking battle logs by type (Trophies / Ranked / Friendly), battle breakdowns by brawler, and visualizing player progress with timeline graphs.</p>
             <p>You are welcome to freely share the various statistics, content, or even the {% if platform == "web" %}website{% else %}app{% endif %} itself provided here on social media platforms such as X (formerly Twitter), YouTube, TikTok, and others.</p>
@@ -623,9 +623,9 @@
     <section class="home-page__section about-section">
         <h2 class="page-title--sub">{% if lang == "ja" %}基本的な使い方ガイド{% else %}Usage Guide{% endif %}</h2>
         {% if lang == "ja" %}
-        <p><b>推定プレイ時間</b>、<b>改名・クラブ履歴</b>、<b>装備スキン</b>などのプレイヤーに関する情報は、各プレイヤーページより確認できます。このページの上の方に移動して、プレイヤータグまたはプレイヤー名で検索して、プレイヤーページに移動することができます。</p>
-        <p><b>一緒にプレイした人のグラフ</b>、<b>ガチバトルのポイント推移・勝率・キャラ使用率などのグラフ</b>は、プレイヤーページに移動しバトル履歴タブを選択すると確認できます。</p>
-        <p><b>プレイヤー名で検索</b>では、一度もBrawl Insightsで閲覧されたことのないプレイヤーは検索できないことがあります。<b>プレイヤータグで検索</b>では、ブロスタがメンテナンス中でない限り、<b>必ず</b>全てのプレイヤーを検索できます。プレイヤータグでの検索ができない場合は、入力間違いがないか確認をお願いします。</p>
+        <p><b>推定プレイ時間</b>、<b>改名・クラブ履歴</b>、<b>装備スキン</b>などのプレイヤーに関する情報は、各プレイヤーページから確認できます。ページ上部の検索欄からプレイヤータグまたはプレイヤー名で検索すると、プレイヤーページが開きます。</p>
+        <p><b>一緒にプレイした人のグラフ</b>、<b>ガチバトルのポイント推移・勝率・キャラ使用率などのグラフ</b>は、プレイヤーページのバトル履歴タブから確認できます。</p>
+        <p><b>プレイヤー名で検索</b>では、一度もBrawl Insightsで閲覧されたことのないプレイヤーは検索できないことがあります。<b>プレイヤータグで検索</b>では、ブロスタがメンテナンス中でない限り、<b>必ず</b>すべてのプレイヤーを検索できます。プレイヤータグで検索できない場合は、入力内容に誤りがないかご確認ください。</p>
         <p><b>ログイン</b>することで、<b>ブックマーク</b>や<b>閲覧履歴表示</b>、<b>募集掲示板の追加機能</b>などが利用できるようになり、さらに便利にご利用いただけます。なお、アカウントはメールアドレスなしですぐに作成できます。</p>
         <p><b>ガチバトルTier表</b>や<b>スキン使用率ランキング</b>、<b>その他各種ランキング</b>は統計データタブから、<b>大会開催ツール</b>、<b>プロフィール画像生成ツール</b>、<b>ガチバトルピック提案ツール</b>、<b>マップ周期</b>、<b>キャラクター図鑑</b>、<b>育成計算機</b>や<b>トロフィー増減表</b>などの各種ツールはツールタブからご利用いただけます。</p>
         <p><b>掲示板</b>タブでは、条件指定機能とチャット機能を備えた高度な<b>各種掲示板</b>をご利用いただけます。チーム募集、フレンド募集、クラブ募集、なんでも掲示板、テーマ掲示板の5種類の掲示板があります。</p>
@@ -920,7 +920,7 @@
 
                 confirmDeleteBookmark(index) {
                     const bookmarkToDelete = this.editableBookmarks[index];
-                    const confirmMsg = (this.currentLang === 'ja' ? `「${bookmarkToDelete.name}」をブックマークから削除しますか？\n(この変更は「保存」ボタンを押すまで適用されません)` : `Remove "${bookmarkToDelete.name}" from bookmarks?\n(This change will not be applied until you press "Save")`);
+                    const confirmMsg = (this.currentLang === 'ja' ? `「${bookmarkToDelete.name}」をブックマークから削除しますか？\n（この変更は「保存」ボタンを押すまで適用されません）` : `Remove "${bookmarkToDelete.name}" from bookmarks?\n(This change will not be applied until you press "Save")`);
                     if (confirm(confirmMsg)) {
                         this.editableBookmarks.splice(index, 1);
                         this.hasChanges = true;
@@ -937,7 +937,7 @@
                     }
                     if (!this.isEditing) return;
 
-                    this.serverMessage = (this.currentLang === 'ja' ? '保存中...' : 'Saving...');
+                    this.serverMessage = (this.currentLang === 'ja' ? '保存中…' : 'Saving…');
                     this.serverSuccess = false;
 
                     const accountsChanged = this.accountsChanged;
@@ -1013,7 +1013,7 @@
                 // --- メッセージ設定 ---
                 if (target === 'bookmarks') {
                     if (lang === 'ja') {
-                        confirmMessage = `15トークン消費して、プレイヤーのブックマーク枠を${slotsToAdd}枠拡張しますか？\n(トークン数: ${userTokens} → ${userTokens - cost})`;
+                        confirmMessage = `15トークン消費して、プレイヤーのブックマーク枠を${slotsToAdd}枠拡張しますか？\n（トークン数: ${userTokens} → ${userTokens - cost}）`;
                         successMessage = `プレイヤーのブックマーク枠を${slotsToAdd}枠拡張しました`;
                     } else {
                         confirmMessage = `Spend 15 tokens to expand bookmark slots by ${slotsToAdd}?\n(Tokens: ${userTokens} → ${userTokens - cost})`;
@@ -1021,7 +1021,7 @@
                     }
                 } else if (target === 'history') {
                     if (lang === 'ja') {
-                        confirmMessage = `15トークン消費して、プレイヤーの閲覧履歴表示枠を${slotsToAdd}枠拡張しますか？\n(トークン数: ${userTokens} → ${userTokens - cost})`;
+                        confirmMessage = `15トークン消費して、プレイヤーの閲覧履歴表示枠を${slotsToAdd}枠拡張しますか？\n（トークン数: ${userTokens} → ${userTokens - cost}）`;
                         successMessage = `プレイヤーの閲覧履歴表示枠を${slotsToAdd}枠拡張しました`;
                     } else {
                         confirmMessage = `Spend 15 tokens to expand history display slots by ${slotsToAdd}?\n(Tokens: ${userTokens} → ${userTokens - cost})`;
@@ -1029,7 +1029,7 @@
                     }
                 } else if (target === 'club_bookmarks') {
                     if (lang === 'ja') {
-                        confirmMessage = `15トークン消費して、クラブのブックマーク枠を${slotsToAdd}枠拡張しますか？\n(トークン数: ${userTokens} → ${userTokens - cost})`;
+                        confirmMessage = `15トークン消費して、クラブのブックマーク枠を${slotsToAdd}枠拡張しますか？\n（トークン数: ${userTokens} → ${userTokens - cost}）`;
                         successMessage = `クラブのブックマーク枠を${slotsToAdd}枠拡張しました`;
                     } else {
                         confirmMessage = `Spend 15 tokens to expand club bookmark slots by ${slotsToAdd}?\n(Tokens: ${userTokens} → ${userTokens - cost})`;
@@ -1037,7 +1037,7 @@
                     }
                 } else if (target === 'club_history') {
                     if (lang === 'ja') {
-                        confirmMessage = `15トークン消費して、クラブの閲覧履歴表示枠を${slotsToAdd}枠拡張しますか？\n(トークン数: ${userTokens} → ${userTokens - cost})`;
+                        confirmMessage = `15トークン消費して、クラブの閲覧履歴表示枠を${slotsToAdd}枠拡張しますか？\n（トークン数: ${userTokens} → ${userTokens - cost}）`;
                         successMessage = `クラブの閲覧履歴表示枠を${slotsToAdd}枠拡張しました`;
                     } else {
                         confirmMessage = `Spend 15 tokens to expand club history display slots by ${slotsToAdd}?\n(Tokens: ${userTokens} → ${userTokens - cost})`;
@@ -1049,7 +1049,7 @@
                 if (userTokens < cost) {
                     let alertMessage = '';
                     if (lang === 'ja') {
-                        alertMessage = `トークンが足りないため拡張できません。(現在所持: ${userTokens})\nトークンは、アカウントタブより広告を視聴したり、募集掲示板に投稿したりすることで獲得できます。`;
+                        alertMessage = `トークンが不足しているため拡張できません（現在所持: ${userTokens}）。\nトークンはアカウントタブから広告を視聴したり、募集掲示板に投稿したりすることで獲得できます。`;
                     } else {
                         alertMessage = `Not enough tokens to expand. (Current: ${userTokens})\nFor details on how to get tokens, please check the Account tab.`;
                     }
@@ -1137,7 +1137,7 @@
 
                 confirmDeleteHistory(index) {
                     const historyToDelete = this.editableHistory[index];
-                    const confirmMsg = (this.currentLang === 'ja' ? `「${historyToDelete.name}」を閲覧履歴から削除しますか？\n(この変更は「保存」ボタンを押すまで適用されません)` : `Remove "${historyToDelete.name}" from viewing history?\n(This change will not be applied until you press "Save")`);
+                    const confirmMsg = (this.currentLang === 'ja' ? `「${historyToDelete.name}」を閲覧履歴から削除しますか？\n（この変更は「保存」ボタンを押すまで適用されません）` : `Remove "${historyToDelete.name}" from viewing history?\n(This change will not be applied until you press "Save")`);
                     if (confirm(confirmMsg)) {
                         this.editableHistory.splice(index, 1);
                         this.hasChanges = true;
@@ -1154,7 +1154,7 @@
                     }
                     if (!this.isEditing) return;
 
-                    this.serverMessage = (this.currentLang === 'ja' ? '保存中...' : 'Saving...');
+                    this.serverMessage = (this.currentLang === 'ja' ? '保存中…' : 'Saving…');
                     this.serverSuccess = false;
 
                     const updatedHistoryTags = this.editableHistory.map(h => h.tag);
@@ -1231,7 +1231,7 @@
 
                 confirmDeleteBookmark(index) {
                     const bookmarkToDelete = this.editableBookmarks[index];
-                    const confirmMsg = (this.currentLang === 'ja' ? `「${bookmarkToDelete.name}」をブックマークから削除しますか？\n(この変更は「保存」ボタンを押すまで適用されません)` : `Remove "${bookmarkToDelete.name}" from bookmarks?\n(This change will not be applied until you press "Save")`);
+                    const confirmMsg = (this.currentLang === 'ja' ? `「${bookmarkToDelete.name}」をブックマークから削除しますか？\n（この変更は「保存」ボタンを押すまで適用されません）` : `Remove "${bookmarkToDelete.name}" from bookmarks?\n(This change will not be applied until you press "Save")`);
                     if (confirm(confirmMsg)) {
                         this.editableBookmarks.splice(index, 1);
                         this.hasChanges = true;
@@ -1253,7 +1253,7 @@
                     }
                     if (!this.isEditing) return;
 
-                    this.serverMessage = (this.currentLang === 'ja' ? '保存中...' : 'Saving...');
+                    this.serverMessage = (this.currentLang === 'ja' ? '保存中…' : 'Saving…');
                     this.serverSuccess = false;
 
                     const updatedBookmarkTags = this.editableBookmarks.map(bm => bm.tag);
@@ -1338,7 +1338,7 @@
 
                 confirmDeleteHistory(index) {
                     const historyToDelete = this.editableHistory[index];
-                    const confirmMsg = (this.currentLang === 'ja' ? `「${historyToDelete.name}」を閲覧履歴から削除しますか？\n(この変更は「保存」ボタンを押すまで適用されません)` : `Remove "${historyToDelete.name}" from viewing history?\n(This change will not be applied until you press "Save")`);
+                    const confirmMsg = (this.currentLang === 'ja' ? `「${historyToDelete.name}」を閲覧履歴から削除しますか？\n（この変更は「保存」ボタンを押すまで適用されません）` : `Remove "${historyToDelete.name}" from viewing history?\n(This change will not be applied until you press "Save")`);
                     if (confirm(confirmMsg)) {
                         this.editableHistory.splice(index, 1);
                         this.hasChanges = true;
@@ -1355,7 +1355,7 @@
                     }
                     if (!this.isEditing) return;
 
-                    this.serverMessage = (this.currentLang === 'ja' ? '保存中...' : 'Saving...');
+                    this.serverMessage = (this.currentLang === 'ja' ? '保存中…' : 'Saving…');
                     this.serverSuccess = false;
 
                     const updatedHistoryTags = this.editableHistory.map(h => h.tag);
@@ -1436,7 +1436,7 @@
                 showInfo(name) {
                     const host = name || (isJa ? '管理者' : 'an administrator');
                     alert(isJa
-                        ? `この報酬は、Brawl Insightsの共同管理者である${host}が主催して配布しています。\nすでに別のアプリやクリエイターから同じ報酬を受け取り済みの場合、受け取れないことがあります。`
+                        ? `この報酬はBrawl Insightsの共同管理者である${host}が主催して配布しています。\nすでに別のアプリやクリエイターから同じ報酬を受け取り済みの場合、受け取れないことがあります。`
                         : `This reward is hosted and distributed by ${host}, a co-administrator of Brawl Insights.\nIf you have already received this reward from another app or creator, you may not be able to receive it again.`);
                 }
             };

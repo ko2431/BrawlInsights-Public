@@ -178,7 +178,7 @@ async def change_language_process(
         try:
             current_user_from_state.lang = new_lang
             await current_user_from_state.update(db)
-            logger.info(f"ユーザー '{current_user_from_state.name}' (ID: {current_user_from_state.id}) の言語設定を '{new_lang}' に更新しました。")
+            logger.info(f"ユーザー '{current_user_from_state.name}' (ID: {current_user_from_state.id}) の言語設定を '{new_lang}' に更新しました")
         except Exception as e:
             logger.error(f"ユーザー '{current_user_from_state.name}' の言語設定更新中にエラー: {e}")
             # エラーが発生した場合は、DB更新は失敗するが画面遷移は試みる
@@ -245,7 +245,7 @@ async def change_username_process(
         await current_user.update(db)
         # セッションのusernameも更新
         request.session["username"] = new_username
-        logger.info(f"ユーザー '{old_name}' (ID: {current_user.id}) がユーザー名を '{new_username}' に変更しました。")
+        logger.info(f"ユーザー '{old_name}' (ID: {current_user.id}) がユーザー名を '{new_username}' に変更しました")
         return JSONResponse({
             "success": True,
             "message": "ユーザー名を更新しました。" if lang == "ja" else "Username updated successfully.",
@@ -314,7 +314,7 @@ async def change_password_process(
     # 3. パスワードを更新
     try:
         await current_user.update_password(db, new_password)
-        logger.info(f"ユーザー '{current_user.name}' (ID: {current_user.id}) がパスワードを変更しました。")
+        logger.info(f"ユーザー '{current_user.name}' (ID: {current_user.id}) がパスワードを変更しました")
         # パスワード変更後は現在のセッションを無効化し、再ログインを促す。
         # 画面はユーザー名を入れたログインへ移り、そこで「パスワードを変更しました」の通知（B-123。toast.js）
         request.session.clear() # セッションをクリア
@@ -370,7 +370,7 @@ async def change_secret_questions_process( # 関数名を変更
         new_secret_questions_for_db = {str(qid): ans for qid, ans in payload.new_questions.items()}
         current_user.secret_questions = new_secret_questions_for_db
         await current_user.update(db)
-        logger.info(f"ユーザー '{current_user.name}' (ID: {current_user.id}) が秘密の質問を変更しました。")
+        logger.info(f"ユーザー '{current_user.name}' (ID: {current_user.id}) が秘密の質問を変更しました")
         return JSONResponse({
             "success": True,
             "message": "秘密の質問を更新しました。" if lang == "ja" else "Security questions updated successfully."
@@ -417,7 +417,7 @@ async def save_hub_order(
     try:
         orders = await hub_catalog.save_account_orders(db, current_user.id, payload.hub, payload.orders)
     except Exception as e:
-        logger.error(f"ハブの並びの保存に失敗しました (user_id={current_user.id}): {e}", exc_info=True)
+        logger.error(f"ハブの並び順の保存に失敗しました (user_id={current_user.id}): {e}", exc_info=True)
         return JSONResponse({"success": False}, status_code=status.HTTP_500_INTERNAL_SERVER_ERROR)
     return {"success": True, "orders": orders.get(payload.hub, {})}
 
@@ -481,19 +481,19 @@ async def register_player_account_process(
     # 同じ認証を使い回せないようにする
     await player_verification_service.consume_verification(request, tag)
     if result == "set_main":
-        logger.info(f"ユーザー '{current_user.name}' (ID: {current_user.id}) がメインアカウントを '{previous_main}' から '{tag}' ({player_name}) に変更しました (前のメインはサブへ)。")
+        logger.info(f"ユーザー '{current_user.name}' (ID: {current_user.id}) がメインアカウントを '{previous_main}' から '{tag}' ({player_name}) に変更しました (旧メインはサブへ移動)")
         message = (
             f"メインアカウントを「{player_name}」に変更しました。前のメインアカウントはサブアカウントに移動されました。"
             if lang == "ja" else f'Your main account is now "{player_name}". Your previous main account moved to a sub account.'
         )
     elif result == "replaced_main":
-        logger.info(f"ユーザー '{current_user.name}' (ID: {current_user.id}) がメインアカウントを '{previous_main}' から '{tag}' ({player_name}) に変更しました (前のメインは解除)。")
+        logger.info(f"ユーザー '{current_user.name}' (ID: {current_user.id}) がメインアカウントを '{previous_main}' から '{tag}' ({player_name}) に変更しました (旧メインは解除)")
         message = (
             f"メインアカウントを「{player_name}」に変更しました。前のメインアカウントの登録は解除されました。"
             if lang == "ja" else f'Your main account is now "{player_name}". Your previous main account was unregistered.'
         )
     else:
-        logger.info(f"ユーザー '{current_user.name}' (ID: {current_user.id}) がサブアカウント '{tag}' ({player_name}) を登録しました。")
+        logger.info(f"ユーザー '{current_user.name}' (ID: {current_user.id}) がサブアカウント '{tag}' ({player_name}) を登録しました")
         message = f"「{player_name}」をサブアカウントに登録しました。" if lang == "ja" else f'Registered "{player_name}" as a sub account.'
     return JSONResponse({"success": True, "message": message})
 
@@ -521,7 +521,7 @@ async def remove_sub_account_process(
     if not removed:
         return _player_account_error("このプレイヤーはサブアカウントに登録されていません。", "This player is not registered as a sub account.", lang)
 
-    logger.info(f"ユーザー '{current_user.name}' (ID: {current_user.id}) がサブアカウント '{tag}' を登録解除しました。")
+    logger.info(f"ユーザー '{current_user.name}' (ID: {current_user.id}) がサブアカウント '{tag}' を登録解除しました")
     return JSONResponse({
         "success": True,
         "message": "サブアカウントの登録を解除しました。" if lang == "ja" else "Sub account unregistered.",
@@ -546,12 +546,12 @@ async def reorder_player_accounts_process(
 
     if result == "mismatch":
         return _player_account_error(
-            "登録中のアカウントが変わっています。ページを再読み込みしてからもう一度お試しください。",
+            "登録中のアカウント情報が変更されています。ページを再読み込みしてからもう一度お試しください。",
             "Your registered accounts have changed. Please reload the page and try again.",
             lang, status.HTTP_409_CONFLICT,
         )
     if result == "updated" and current_user.main_account != previous_main:
-        logger.info(f"ユーザー '{current_user.name}' (ID: {current_user.id}) がメインアカウントを '{previous_main}' から '{current_user.main_account}' に入れ替えました。")
+        logger.info(f"ユーザー '{current_user.name}' (ID: {current_user.id}) がメインアカウントを '{previous_main}' から '{current_user.main_account}' に入れ替えました")
     return JSONResponse({
         "success": True,
         "message": "並び順を保存しました。" if lang == "ja" else "Order saved.",
@@ -891,7 +891,7 @@ async def request_player_verification_endpoint(
         # 正常終了のレスポンス
         return JSONResponse({
             "success": True,
-            "message": "プレイヤーアイコンの変更指示を行いました。" if lang == "ja" else "Player icon change instruction issued.",
+            "message": "プレイヤーアイコンの変更指示を発行しました。" if lang == "ja" else "Player icon change instruction issued.",
             "instructed_icon_id": instructed_icon_id,
             "player_tag": formatted_tag # 確認用
         })
@@ -945,7 +945,7 @@ async def check_player_verification_endpoint(
         else:
             # 認証失敗時のメッセージ分岐
             if error_reason_key == "icon_mismatch":
-                message = "指定されたアイコンへの変更が確認できませんでした。ゲーム内でアイコンを変更してから反映に最大3-5分程度かかることがあります。変更しても反映されない場合は、お手数ですが少し待って再度ボタンを押してください。" if lang == "ja" else "The icon is different from the one instructed. Please check if it has been changed in the game and try again after a few minutes (it may take up to 3-5 minutes for API changes to reflect)."
+                message = "指定されたアイコンへの変更が確認できませんでした。ゲーム内でアイコンを変更してから反映まで最大3〜5分程度かかることがあります。変更しても反映されない場合は、しばらく待ってから再度お試しください。" if lang == "ja" else "The icon is different from the one instructed. Please check if it has been changed in the game and try again after a few minutes (it may take up to 3–5 minutes for API changes to reflect)."
             elif error_reason_key == "no_cached_id":
                 message = "認証セッションの有効期限が切れました。お手数ですが、最初からやり直してください。" if lang == "ja" else "Verification session expired. Please start over."
             elif error_reason_key == "api_error":
@@ -1062,7 +1062,7 @@ async def feedback_history(
     try:
         result = await feedback_service.list_for_user(db, current_user.id, lang, before_id=before)
     except asyncpg.PostgresError as e:
-        logger.error(f"フィードバックの履歴の取得中にデータベースエラー (User ID: {current_user.id}): {e}")
+        logger.error(f"フィードバック履歴の取得中にデータベースエラーが発生しました (user_id={current_user.id}): {e}")
         message = "読み込めませんでした。" if lang == "ja" else "Could not load."
         return JSONResponse({"success": False, "message": message}, status_code=status.HTTP_500_INTERNAL_SERVER_ERROR)
     return {"success": True, **result}
@@ -1083,7 +1083,7 @@ async def expand_slots_process(
     target = payload.target
 
     if current_user.tokens < 15:
-        message = "トークンが足りないため拡張できません。" if lang == "ja" else "Not enough tokens to expand."
+        message = "トークンが不足しているため拡張できません。" if lang == "ja" else "Not enough tokens to expand."
         return JSONResponse({"success": False, "message": message}, status_code=status.HTTP_400_BAD_REQUEST)
 
     if target == "sub_accounts":
@@ -1100,7 +1100,7 @@ async def expand_slots_process(
         if result == "max_reached":
             message = "登録枠はこれ以上拡張できません。" if lang == "ja" else "Account slots cannot be expanded further."
         else:
-            message = "トークンが足りないため拡張できません。" if lang == "ja" else "Not enough tokens to expand."
+            message = "トークンが不足しているため拡張できません。" if lang == "ja" else "Not enough tokens to expand."
         return JSONResponse({"success": False, "message": message}, status_code=status.HTTP_400_BAD_REQUEST)
 
     if target == "bookmarks":
@@ -1309,7 +1309,7 @@ async def purchase_ticket_pack_process(
         return JSONResponse(
             {
                 "success": False,
-                "message": "トークンが足りないため、購入できません。この上の「トークン」セクションより獲得方法をご確認ください。" if lang == "ja" else "You do not have enough tokens to make this purchase."
+                "message": "トークンが不足しているため購入できません。この上の「トークン」セクションから獲得方法をご確認ください。" if lang == "ja" else "You do not have enough tokens to make this purchase."
             },
             status_code=status.HTTP_400_BAD_REQUEST,
         )
@@ -1338,7 +1338,7 @@ async def purchase_ticket_pack_process(
         return JSONResponse(
             {
                 "success": False,
-                "message": "トークンが足りないため、購入できません。この上の「トークン」セクションより獲得方法をご確認ください。" if lang == "ja" else "You do not have enough tokens to make this purchase."
+                "message": "トークンが不足しているため購入できません。この上の「トークン」セクションから獲得方法をご確認ください。" if lang == "ja" else "You do not have enough tokens to make this purchase."
             },
             status_code=status.HTTP_400_BAD_REQUEST,
         )
@@ -1351,7 +1351,7 @@ async def purchase_ticket_pack_process(
     stats_collector.record_currency("out", "ticket_pack", tokens=payload.token_cost)
     stats_collector.record_currency("in", "ticket_pack", tickets=payload.ticket_count)
     logger.info(
-        f"{current_user.name} (ID: {current_user.id}) が {payload.token_cost}トークンでチケット{payload.ticket_count}枚を購入しました。"
+        f"{current_user.name} (ID: {current_user.id}) が{payload.token_cost}トークンでチケット{payload.ticket_count}枚を購入しました"
     )
     await try_claim_tutorial_mission(current_user, db, "spend_tokens")
 
@@ -1404,7 +1404,7 @@ async def sell_tickets_process(
         return JSONResponse(
             {
                 "success": False,
-                "message": "チケットが足りないため売却できません" if lang == "ja" else "Not enough tickets to sell"
+                "message": "チケットが不足しているため売却できません" if lang == "ja" else "Not enough tickets to sell"
             },
             status_code=status.HTTP_400_BAD_REQUEST,
         )
@@ -1428,13 +1428,13 @@ async def sell_tickets_process(
         return JSONResponse(
             {
                 "success": False,
-                "message": "チケットが足りないため売却できません" if lang == "ja" else "Not enough tickets to sell"
+                "message": "チケットが不足しているため売却できません" if lang == "ja" else "Not enough tickets to sell"
             },
             status_code=status.HTTP_400_BAD_REQUEST,
         )
 
     logger.info(
-        f"{current_user.name} (ID: {current_user.id}) がチケット{sold_tickets}枚を{converted_tokens}トークンに売却しました。"
+        f"{current_user.name} (ID: {current_user.id}) がチケット{sold_tickets}枚を{converted_tokens}トークンに売却しました"
     )
 
     message = (
@@ -1477,7 +1477,7 @@ async def sell_elixirs_process(
         return JSONResponse(
             {
                 "success": False,
-                "message": "エリクサーが足りないため売却できません" if lang == "ja" else "Not enough elixir to sell"
+                "message": "エリクサーが不足しているため売却できません" if lang == "ja" else "Not enough elixir to sell"
             },
             status_code=status.HTTP_400_BAD_REQUEST,
         )
@@ -1506,13 +1506,13 @@ async def sell_elixirs_process(
         return JSONResponse(
             {
                 "success": False,
-                "message": "エリクサーが足りないため売却できません" if lang == "ja" else "Not enough elixir to sell"
+                "message": "エリクサーが不足しているため売却できません" if lang == "ja" else "Not enough elixir to sell"
             },
             status_code=status.HTTP_400_BAD_REQUEST,
         )
 
     logger.info(
-        f"{current_user.name} (ID: {current_user.id}) が{sold_elixirs}エリクサーを{converted_tokens}トークンに売却しました。"
+        f"{current_user.name} (ID: {current_user.id}) が{sold_elixirs}エリクサーを{converted_tokens}トークンに売却しました"
     )
 
     message = (
@@ -1586,7 +1586,7 @@ async def update_history_privacy_process(
         await delete_cache(f"player:{player_tag}")
         await delete_cache(f"player_hide_history_settings:{player_tag}")
 
-        logger.info(f"{current_user.name} (ID: {current_user.id}) がプレイヤー {player_tag} の{column_to_update}を{is_hidden}に変更しました。")
+        logger.info(f"{current_user.name} (ID: {current_user.id}) がプレイヤー {player_tag} の{column_to_update}を{is_hidden}に変更しました")
         return JSONResponse({
             "success": True,
             "message": "設定を更新しました。" if lang == "ja" else "Settings updated successfully."
@@ -1632,7 +1632,7 @@ async def update_notification_settings_process(
             payload.enabled,
         )
         logger.info(
-            f"{current_user.name} (ID: {current_user.id}) が通知設定 {payload.setting_key} を {payload.enabled} に変更しました。"
+            f"{current_user.name} (ID: {current_user.id}) が通知設定 {payload.setting_key} を {payload.enabled} に変更しました"
         )
         return JSONResponse({
             "success": True,
@@ -1712,7 +1712,7 @@ async def reset_board_blocks_process(
         )
         user: User | None = getattr(request.state, "current_user", None)
         who = f"{user.name} (ID: {user.id})" if user else f"ゲスト (匿名ID: {blocker_anonymous_id})"
-        logger.info(f"{who} が掲示板のブロックをすべて解除しました。 削除件数: {deleted_count}")
+        logger.info(f"{who} が掲示板のブロックをすべて解除しました (deleted={deleted_count})")
         return JSONResponse({
             "success": True,
             "deleted_count": deleted_count,
@@ -1762,7 +1762,7 @@ async def claim_bonus_mission(
             offset_day = ((today_utc.day - 1 + current_user.id) % 31) + 1
             mission_name = BASIC_MISSIONS.get(offset_day, {}).get("ja", "不明なミッション")
 
-            logger.info(f"{current_user.name} (ID: {current_user.id})がベーシックミッション「{mission_name}」をクリアしました。")
+            logger.info(f"{current_user.name} (ID: {current_user.id}) がベーシックミッション「{mission_name}」を達成しました")
 
             return JSONResponse(
                 status_code=status.HTTP_200_OK,
@@ -1778,7 +1778,7 @@ async def claim_bonus_mission(
         logger.error(f"ベーシックミッション・クリア処理でエラー: {e}")
         return JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            content={"success": False, "message": "エラーが発生しました。時間を置いて再度お試しください。" if lang == "ja" else "An error occurred. Please try again later."}
+            content={"success": False, "message": "エラーが発生しました。時間をおいて再度お試しください。" if lang == "ja" else "An error occurred. Please try again later."}
         )
 
 
@@ -1840,7 +1840,7 @@ async def claim_app_login_mission(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             content={
                 "success": False,
-                "message": "エラーが発生しました。時間を置いて再度お試しください。"
+                "message": "エラーが発生しました。時間をおいて再度お試しください。"
                 if lang == "ja"
                 else "An error occurred. Please try again later.",
             },

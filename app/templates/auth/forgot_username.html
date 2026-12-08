@@ -23,7 +23,7 @@
     <form method="post" action="{{ url_for('forgot_username_lookup', lang=lang) }}" class="auth-form" id="auth-fu-form" novalidate>
         {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
         <section class="auth-cell">
-            <p class="auth-cell__desc auth-cell__desc--top">{{ 'メイン・サブのどちらのアカウントでもかまいません。' if ja else 'Your main or a sub account both work.' }}</p>
+            <p class="auth-cell__desc auth-cell__desc--top">{{ 'メイン・サブのどちらのアカウントでも利用できます。' if ja else 'Either your main or a sub account works.' }}</p>
             {% set next_btn %}<button type="button" class="fk-btn fk-btn--primary fk-btn--field" id="auth-tag-next" disabled>{{ '次へ' if ja else 'Next' }}</button>{% endset %}
             {{ fk_field('auth-tag', 'プレイヤータグ' if ja else 'Player tag', name='player_tag', value=player_tag or '', placeholder='#XXXXXXX', status=true, button=next_btn, attrs='inputmode="text" maxlength="16"') }}
             {{ fk_verify('auth-verify') }}

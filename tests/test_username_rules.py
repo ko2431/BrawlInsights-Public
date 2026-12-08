@@ -81,5 +81,5 @@ def test_admin_can_use_reserved_but_not_ng_words():
 
 def test_error_messages():
     assert username_error_message("taken", "ja") == "このユーザー名は使用されています"
-    assert username_error_message("email", "ja") == "ユーザー名は公開されます。メールアドレスは使用できません"
+    assert username_error_message("email", "ja") == "ユーザー名は公開されます。メールアドレスは使用できません。"
     assert username_error_message("numeric", "en") == "Usernames can't be numbers only"

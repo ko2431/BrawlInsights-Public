@@ -37,6 +37,6 @@ async def special_reward_banner_open(
             "hide_banner": e.hide_banner,
         }, status_code=status_code)
     except Exception as e:
-        logger.error("ホーム特別報酬バナーのオープンに失敗: %s", e, exc_info=True)
+        logger.error("ホーム特別報酬バナーの開封処理に失敗しました: %s", e, exc_info=True)
         message = "エラーが発生しました。" if lang == "ja" else "An error occurred."
         return JSONResponse({"success": False, "message": message}, status_code=500)

@@ -97,7 +97,7 @@ async def test_replies_from_same_person_are_capped(redis):
         results.append(make("ja").title if make else None)
     # 3回まで送り、4回目は「ほかにも」のまとめ、5回目からは送らない
     assert results[:3] == ["たろうさんがあなたのメッセージにリプライしました"] * 3
-    assert results[3] == "たろうさんから、ほかにもリプライ・メンションが届いています"
+    assert results[3] == "たろうさんから他にもリプライ・メンションが届いています"
     assert results[4] is None and results[5] is None
 
 

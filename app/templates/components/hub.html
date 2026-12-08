@@ -86,7 +86,7 @@
     {# 並び替え（1列のリスト。行のどこをつかんでもドラッグできる。タッチは少し長押ししてから） #}
     <section class="hub-edit" x-show="editing" x-cloak>
         <div class="hub-edit__bar">
-            <p class="hub-edit__hint" x-text="touch ? '{{ "長押ししてからドラッグすると、コンテンツを並び替えできます。" if ja else "Press and hold, then drag to reorder the contents." }}' : '{{ "ドラッグしてコンテンツを並び替えできます。" if ja else "Drag to reorder the contents." }}'"></p>
+            <p class="hub-edit__hint" x-text="touch ? '{{ "長押ししてドラッグすると、コンテンツを並び替えられます。" if ja else "Press and hold, then drag to reorder the contents." }}' : '{{ "ドラッグしてコンテンツを並び替えられます。" if ja else "Drag to reorder the contents." }}'"></p>
             <button type="button" class="hub-edit__reset" @click="resetOrder()" :disabled="!isCustom">{{ "デフォルトに戻す" if ja else "Restore default" }}</button>
         </div>
         <div class="hub-edit__list" x-ref="editList">

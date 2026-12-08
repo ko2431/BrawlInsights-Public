@@ -173,7 +173,7 @@ async def validate_username_endpoint(
     is_valid = False
 
     if not payload.username.strip():  # 空白に見える文字だけ（ㅤㅤ など）は下で「2文字以上」になる
-        message = "日本語も利用できます。ほかのユーザーと重複できません。" if lang == "ja" else "Emojis are also available. Cannot duplicate other user names."
+        message = "日本語も利用できます。他のユーザーと重複できません。" if lang == "ja" else "Emojis are also available. Cannot duplicate other usernames."
         return JSONResponse({"is_valid": False, "message": message})
 
     error = check_username(username, allow_reserved=bool(current_user and current_user.is_admin))

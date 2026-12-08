@@ -30,15 +30,15 @@
     const TEXTS = ja ? {
         rate_limited: 'リアクションの操作が多すぎます\n時間をおいて再度お試しください',
         too_many_kinds: 'リアクションの上限に達しました',
-        invalid_emoji: 'このリアクションは使えません',
+        invalid_emoji: 'このリアクションは使用できません',
         network: '通信に失敗しました\n通信状況を確認してください',
         failed: 'リアクションできませんでした',
         more: '他',
-        picker: 'ほかの絵文字',
-        pickerTitle: '絵文字を選ぶ',
+        picker: '他の絵文字',
+        pickerTitle: '絵文字を選択',
         close: '閉じる',
-        loading: '読み込み中...',
-        loadFailed: '絵文字を読み込めませんでした。',
+        loading: '読み込み中…',
+        loadFailed: '絵文字を読み込めませんでした',
     } : {
         rate_limited: 'Too many reactions\nPlease try again later',
         too_many_kinds: 'Reaction limit reached',
@@ -49,8 +49,8 @@
         picker: 'More emojis',
         pickerTitle: 'Pick an emoji',
         close: 'Close',
-        loading: 'Loading...',
-        loadFailed: "Couldn't load emojis.",
+        loading: 'Loading…',
+        loadFailed: "Couldn't load emojis",
     };
     const MORE_ICON = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9.25" stroke="currentColor" stroke-width="1.6"/><circle cx="7.9" cy="12" r="1.35" fill="currentColor"/><circle cx="12" cy="12" r="1.35" fill="currentColor"/><circle cx="16.1" cy="12" r="1.35" fill="currentColor"/></svg>';
     const CLOSE_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';

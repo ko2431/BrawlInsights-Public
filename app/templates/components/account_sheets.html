@@ -73,7 +73,7 @@
     {# ---- プレイヤーアカウント（サブの登録・メインの変更で同じシート。見出し・ラベル・ボタンは JS が入れ替える） #}
     {% call _sheet('player', 'サブアカウントを登録' if ja else 'Add a sub account', '登録' if ja else 'Add') %}
         <section class="post-modal-section">
-            <p class="acct-sheet__desc">{{ 'プレイヤータグは、ゲーム内でプロフィールを開くとアイコンの下に小さく書いてある、「#」で始まるものです。' if ja else 'Your player tag starts with “#” and is shown in small text under your icon when you open your in-game profile.' }}</p>
+            <p class="acct-sheet__desc">{{ 'プレイヤータグは、ゲーム内のプロフィール画面でアイコンの下に表示される「#」から始まる文字列です。' if ja else 'Your player tag starts with “#” and is shown beneath your icon on your in-game profile.' }}</p>
             {% set next_btn %}<button type="button" class="fk-btn fk-btn--primary fk-btn--field" id="acct-tag-next" disabled>{{ '次へ' if ja else 'Next' }}</button>{% endset %}
             {{ fk_field('acct-tag', 'サブアカウントのプレイヤータグ' if ja else 'Player tag of the sub account', placeholder='#XXXXXXX', status=true, button=next_btn, attrs='maxlength="16"') }}
             {{ fk_verify('acct-verify') }}
@@ -85,7 +85,7 @@
     {% call _sheet('logout', 'ログアウト' if ja else 'Log out', small=true) %}
         <section class="post-modal-section acct-confirm">
             <p class="acct-confirm__title">{{ 'ログアウトしますか？' if ja else 'Log out?' }}</p>
-            <p class="acct-confirm__text">{{ 'この端末でログアウトされます。ほかの端末はそのままです。' if ja else "You'll be logged out on this device only." }}</p>
+            <p class="acct-confirm__text">{{ 'この端末からのみログアウトされます。他の端末のログイン状態は維持されます。' if ja else "You'll be logged out on this device only." }}</p>
         </section>
         <div class="acct-confirm__actions"><button type="button" class="fk-btn fk-btn--primary fk-btn--block" data-acct-logout>{{ 'ログアウト' if ja else 'Log out' }}</button></div>
     {% endcall %}
@@ -96,7 +96,7 @@
             <div class="acct-danger">
                 {{ _svg('<path d="M10.4 5.1a1.85 1.85 0 0 1 3.2 0l7.3 12.6a1.85 1.85 0 0 1-1.6 2.8H4.7a1.85 1.85 0 0 1-1.6-2.8z"/><path d="M12 10v3.8M12 16.8h.01"/>') }}
                 <div>
-                    <b>{{ '削除すると、元に戻すことはできません' if ja else 'This cannot be undone' }}</b>
+                    <b>{{ '削除すると元に戻せません' if ja else 'This cannot be undone' }}</b>
                     <ul>
                         <li>{{ 'このアカウントにはログインできなくなります' if ja else "You won't be able to log in to this account" }}</li>
                         {%- set tokens = current_user.tokens or 0 %}

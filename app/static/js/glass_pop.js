@@ -463,7 +463,7 @@
             const doneBtn = document.createElement('button');
             doneBtn.type = 'button';
             doneBtn.className = 'bi-qty__done';
-            doneBtn.textContent = T('この数にする', 'Set Amount');
+            doneBtn.textContent = T('決定', 'Apply');
             doneBtn.addEventListener('click', () => {
                 apply(val, true);
                 close();

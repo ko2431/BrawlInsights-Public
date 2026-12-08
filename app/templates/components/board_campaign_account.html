@@ -44,7 +44,7 @@
         {{ head(info, detail_url, ("開催中" if ja else "Live") if mode == "live" else ("集計中" if ja else "Counting"), "live" if mode == "live" else "ended", info.period_text) }}
         <p class="bca__msg">
             {%- if view.invalid == "same_tag" -%}
-            {{ "同じプレイヤーを登録している別のアカウントで応募されています。この企画では、そのアカウントの応募だけが数えられます。" if ja else "Entries are being counted on another account that registers the same player. Only that account's entries count for this giveaway." }}
+            {{ "同じプレイヤーを登録している別のアカウントで応募されています。この企画では、そのアカウントの応募のみが集計対象となります。" if ja else "Entries are being counted on another account that registers the same player. Only that account's entries count for this giveaway." }}
             {%- else -%}
             {{ "規約違反行為が確認されたため、この企画への応募は無効になっています。" if ja else "Your entries for this giveaway have been voided because a terms of service violation was confirmed." }}
             {%- endif -%}
@@ -69,15 +69,15 @@
             </div>
             {% set unreachable = bc.reach is not none and max and bc.reach < max %}
             <div class="bca__bar{% if entries >= max %} bca__bar--max{% endif %}"><span style="width: {{ ((entries / max * 100) if max else 0) | round(1) }}%"></span>{% if unreachable %}<i class="gva__lost" style="left: {{ (bc.reach / max * 100) | round(1) }}%"></i>{% endif %}</div>
-            {% if live %}<p class="bca__hint">{% if unreachable %}{{ ("残りの日数で、最大" ~ bc.reach ~ "口まで応募できます。") if ja else ("With the days left, you can reach up to " ~ bc.reach ~ " entries. ") }}{% endif %}{{ "日付は毎日 9:00 に切り替わります。" if ja else "The date resets daily at 00:00 UTC." }}</p>{% endif %}
+            {% if live %}<p class="bca__hint">{% if unreachable %}{{ ("残りの日数で最大" ~ bc.reach ~ "口まで応募できます。") if ja else ("With the days left, you can reach up to " ~ bc.reach ~ " entries. ") }}{% endif %}{{ "日付は毎日9:00に切り替わります。" if ja else "The date resets daily at 00:00 UTC." }}</p>{% endif %}
         </div>
         {% if live and bc.warned_text %}<p class="bca__warn">{{ bc.warned_text }}</p>{% endif %}
         {% if not live %}
         <p class="bca__msg">
             {%- if entries -%}
-            {{ "企画は終了しました。結果の発表まで少しお待ちください。発表されたら通知でお知らせします。" if ja else "The giveaway has ended. Results will be announced soon, and you'll get a notification when they're out." }}
+            {{ "企画は終了しました。結果発表までしばらくお待ちください。発表時に通知が届きます。" if ja else "The giveaway has ended. Results will be announced soon, and you'll get a notification when they're out." }}
             {%- else -%}
-            {{ "企画は終了しました。結果は後日、お知らせで発表されます。" if ja else "The giveaway has ended. The results will be announced in the news." }}
+            {{ "企画は終了しました。結果は後日お知らせで発表されます。" if ja else "The giveaway has ended. The results will be announced in the news." }}
             {%- endif -%}
         </p>
         {% endif %}
@@ -129,16 +129,16 @@
                 {% endfor %}
                 <p class="bca__hint">
                     {%- if live -%}
-                    {{ "同じ数で並んだ場合は景品を山分けします。投稿数・発言数の詳細な数は企画終了時に公開されます。" if ja else "Ties split the prize. Exact post and message counts will be shown when the campaign ends." }}
+                    {{ "同数の場合は景品が山分けされます。投稿数・発言数の詳細は企画終了時に公開されます。" if ja else "Ties split the prize. Exact post and message counts will be shown when the campaign ends." }}
                     {%- else -%}
-                    {{ "規約違反の投稿やユーザーを除外した後に確定し、結果はお知らせで発表されます。同じ数で並んだ場合は景品を山分けします。" if ja else "These are finalized after posts and users that violate the terms are excluded, and the results are announced in the news. Ties split the prize." }}
+                    {{ "規約違反の投稿やユーザーを除外した後に確定し、結果はお知らせで発表されます。同数の場合は景品が山分けされます。" if ja else "These are finalized after posts and users that violate the terms are excluded, and the results are announced in the news. Ties split the prize." }}
                     {%- endif -%}
                 </p>
             </div>
         </div>
         {% endif %}
 
-        {% if view and view.staff %}<p class="bca__hint">{{ "運営のアカウントは対象外ですが、表示の確認のためにカウントされます。" if ja else "Staff accounts are not eligible, but counted to check the display." }}</p>{% endif %}
+        {% if view and view.staff %}<p class="bca__hint">{{ "運営アカウントは対象外ですが、表示確認のため集計されます。" if ja else "Staff accounts are not eligible, but counted to check the display." }}</p>{% endif %}
         {% if live %}
         {% if info.has_stats %}
         <div class="bca__foot">
@@ -171,7 +171,7 @@ function bcaResult(revealUrl, claimUrl) {
                     this.$root.outerHTML = data.html;
                     return;
                 }
-                this.message = data.message || {{ ('うまくいきませんでした。もう一度お試しください。' if ja else 'Something went wrong. Please try again.') | tojson }};
+                this.message = data.message || {{ ('処理に失敗しました。もう一度お試しください。' if ja else 'Something went wrong. Please try again.') | tojson }};
             } catch (e) {
                 this.message = {{ ('通信エラーが発生しました。' if ja else 'A network error occurred.') | tojson }};
             }

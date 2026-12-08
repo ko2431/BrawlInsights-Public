@@ -32,7 +32,7 @@
         chat: { icon: 'chat', t: T('ログインするとチャットに参加できます', 'Log in to join the chat') },
         like: { icon: 'lock', t: T('ログインするといいねできます', 'Log in to like posts') },
         repost: { icon: 'lock', t: T('ログインするとリポストできます', 'Log in to repost') },
-        gift: { icon: 'lock', t: T('ログインするとトークンを贈る機能を利用できます', 'Log in to send tokens'), d: T('他のユーザーに、感謝の気持ちを込めてトークンを贈ることができます。無料で利用できます。', "Send tokens to other users as a thank-you. It's free.") },
+        gift: { icon: 'lock', t: T('ログインするとトークンを贈る機能を利用できます', 'Log in to send tokens'), d: T('他のユーザーに感謝の気持ちを込めてトークンを贈ることができます。無料で利用できます。', "Send tokens to other users as a thank-you. It's free.") },
         bookmarkPlayer: { icon: 'bookmark', t: T('ログインするとこのプレイヤーをブックマークできます', 'Log in to bookmark this player'), d: T('最大25人まで。複数端末での共有が可能です。', 'Up to 25 players, shared across your devices.') },
         bookmarkClub: { icon: 'bookmark', t: T('ログインするとこのクラブをブックマークできます', 'Log in to bookmark this club'), d: T('最大25件まで。複数端末での共有が可能です。', 'Up to 25 clubs, shared across your devices.') },
     };

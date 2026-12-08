@@ -164,7 +164,7 @@
             else btn.innerHTML = LABEL.instruct;
             btn.disabled = next === 'verifying' || next === 'ok';
             if (next === 'verifying') status(st, { s: 'wait' });
-            else if (next === 'ok') status(st, { s: 'ok', t: T('アイコンはもとに戻してかまいません', 'You can change your icon back now') });
+            else if (next === 'ok') status(st, { s: 'ok', t: T('アイコンは元に戻しても問題ありません', 'You can change your icon back now') });
             else if (next === 'notyet') status(st, { s: 'warn', t: msg || T('変更の反映を確認できませんでした。少し待ってからもう一度ご確認ください。', "We couldn't see the change yet. Please wait a moment and check again.") });
             else if (next === 'error') status(st, { s: 'err', t: msg || T('確認できませんでした。もう一度お試しください。', "Couldn't check. Please try again.") });
             else status(st, { s: 'none' });
@@ -250,7 +250,7 @@
 
     function vPass(v) {
         if (!v) return { s: 'idle', t: T('8〜32文字の英数字', '8–32 letters and numbers') };
-        if (!/^[a-zA-Z0-9]+$/.test(v)) return { s: 'err', t: T('英数字だけが使えます', 'Use only letters and numbers') };
+        if (!/^[a-zA-Z0-9]+$/.test(v)) return { s: 'err', t: T('英数字のみ使用できます', 'Use only letters and numbers') };
         if (v.length < 8) return { s: 'idle', t: T(`あと${8 - v.length}文字`, `${8 - v.length} more`) };
         if (v.length > 32) return { s: 'err', t: T('32文字以内で入力してください', 'Use 32 characters or fewer') };
         return { s: 'ok', t: T('使用できます', 'Looks good') };
@@ -265,9 +265,9 @@
     function vQuestion(sel, ans, other) {
         const id = sel.value;
         const a = ans.value.trim();
-        if (!id && !a) return { s: 'idle', t: T('質問を選んで、答えを入力してください', 'Choose a question and enter your answer') };
+        if (!id && !a) return { s: 'idle', t: T('質問を選択し、答えを入力してください', 'Choose a question and enter your answer') };
         if (id && id === other.value) return { s: 'err', t: T('もう1つの質問と同じです', 'Same as the other question') };
-        if (!id) return { s: 'idle', t: T('質問を選んでください', 'Choose a question') };
+        if (!id) return { s: 'idle', t: T('質問を選択してください', 'Choose a question') };
         if (!a) return { s: 'idle', t: T('答えを入力してください', 'Enter your answer') };
         return { s: 'ok', t: 'OK' };
     }
@@ -283,14 +283,14 @@
         const remote = debounce(async (value, my) => {
             const { data, ok } = await postJson(`/${lang}/validate/username`, { username: value });
             if (my !== seq) return;
-            if (!ok && !data.text) { set({ s: 'err', t: T('確認できませんでした。もう一度お試しください', "Couldn't check. Please try again") }); return; }
+            if (!ok && !data.text) { set({ s: 'err', t: T('確認できませんでした。もう一度お試しください。', "Couldn't check. Please try again.") }); return; }
             set(data.is_valid ? { s: 'ok', t: data.text || T('使用できます', 'Available') } : { s: 'err', t: data.text || T('このユーザー名は使用できません', "This username can't be used") });
         }, 550);
         function check() {
             const v = input.value.trim();
             const my = ++seq;
             if (opt.current != null && v === opt.current) return set({ s: 'none' });
-            if (!v) return set({ s: 'idle', t: T('2〜32文字。日本語や絵文字も使用できます', '2–32 characters. Emoji are OK too') });
+            if (!v) return set({ s: 'idle', t: T('2〜32文字。日本語や絵文字も使用できます。', '2–32 characters. Emoji are allowed too.') });
             if (len(v) < 2) return set({ s: 'err', t: T('2文字以上で入力してください', 'Use at least 2 characters') });
             if (len(v) > 32) return set({ s: 'err', t: T('32文字以内で入力してください', 'Use 32 characters or fewer') });
             set({ s: 'wait' });

@@ -253,7 +253,7 @@ HUBS: dict[str, dict[str, Any]] = {
                  "On this tab, you can use the map rotation, the map list, and the trophy change table.",
                  _TOOLS_MAPS, suggest=("ranked_maps", "profile_image", "multiplayer_tier_list")),
             _sub("rewards", "starrdrop.png", "starrdrop", "報酬関連", "Rewards",
-                 "このタブでは、ブロスタパスや各種ドロップ／ボックスなどの、さまざまな報酬関連ツールを利用できます。",
+                 "このタブでは、ブロスタパスや各種ドロップ／ボックスなどのさまざまな報酬関連ツールを利用できます。",
                  "On this tab, you can use various tools related to rewards such as Brawl Pass, drop chances, and more.",
                  _TOOLS_REWARDS, external=EXTERNAL[:3], external_as_suggest=True),
             _sub("others", "skin_other.png", "other", "その他", "Others",
@@ -537,7 +537,7 @@ async def load_account_orders(db, user_id: int) -> dict[str, dict[str, list[str]
         # マイグレーション（3dab75401b11）の前。並びはデフォルトのまま出す
         return {}
     except Exception as e:
-        logger.warning(f"ハブの並びの読み込みに失敗しました (user_id={user_id}): {e}")
+        logger.warning(f"ハブの並び順の読み込みに失敗しました (user_id={user_id}): {e}")
         return {}
     orders = clean_orders(raw or {})
     await set_cache(key, orders, ttl=ORDERS_CACHE_TTL)

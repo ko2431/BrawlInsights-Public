@@ -20,14 +20,14 @@
     {% if admin_preview %}
     {% set preview_state = "削除済み" if admin_preview.deleted_at else ("下書き" if admin_preview.status == "draft" else "予約") %}
     <div class="ann-detail__admin-note">
-        <span>管理者にだけ表示しています（{{ preview_state }}）。</span>
+        <span>管理者のみに表示されています（{{ preview_state }}）。</span>
         <a href="{{ url_for('admin_announcement_edit', lang=lang, post_id=admin_preview.id) }}">編集する</a>
     </div>
     {% endif %}
 
     {% if state == "hidden" %}
     <div class="ann-detail__hidden">
-        <p>{% if ja %}このお知らせは、お使いの環境では表示されません。{% else %}This news item isn't available on your device or language.{% endif %}</p>
+        <p>{% if ja %}このお知らせはお使いの環境では表示されません。{% else %}This news item isn't available on your device or language.{% endif %}</p>
         <a class="button button--secondary" href="{{ url_for('announcements', lang=lang) }}">{% if ja %}お知らせ一覧へ{% else %}Go to all news{% endif %}</a>
     </div>
     {% else %}

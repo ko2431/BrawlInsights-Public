@@ -73,8 +73,8 @@
         const h = Math.floor(s / 3600);
         const m = Math.floor((s % 3600) / 60);
         const sec = s % 60;
-        if (h > 0) return ja ? `${h}時間 ${m}分` : `${h}h ${m}m`;
-        if (m > 0) return ja ? `${m}分 ${sec}秒` : `${m}m ${sec}s`;
+        if (h > 0) return ja ? `${h}時間${m}分` : `${h}h ${m}m`;
+        if (m > 0) return ja ? `${m}分${sec}秒` : `${m}m ${sec}s`;
         return ja ? `${sec}秒` : `${sec}s`;
     }
 

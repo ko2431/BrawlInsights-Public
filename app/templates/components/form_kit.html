@@ -48,7 +48,7 @@
     <div class="fk-field__control fk-field__control--stack">
         <div class="fk-select{% if not selected %} is-empty{% endif %}">
             <select id="{{ id }}-q"{% if select_name %} name="{{ select_name }}"{% endif %} class="fk-input" data-question data-sheet-select="native">
-                <option value="">{{ '質問を選ぶ' if ja else 'Choose a question' }}</option>
+                <option value="">{{ '質問を選択' if ja else 'Choose a question' }}</option>
                 {%- for q in questions %}
                 <option value="{{ q.id }}"{% if selected|string == q.id|string %} selected{% endif %}>{{ q.ja if ja and q.ja else q.en }}</option>
                 {%- endfor %}
@@ -70,7 +70,7 @@
     <div class="fk-verify__body">
         <span class="fk-verify__target"><img alt="{{ '変更するアイコン' if ja else 'Icon to set' }}" data-fk-verify-icon><i class="fk-verify__badge">{{ _svg('<path d="M5.6 12.6l4.1 4.1 8.7-9.1"/>', 2.6) }}</i></span>
         <ol class="fk-verify__steps">
-            <li>{% if ja %}ブロスタで、プレイヤーアイコンを<b>このアイコン</b>に変更{% else %}In Brawl Stars, change your player icon to <b>this one</b>{% endif %}</li>
+            <li>{% if ja %}ブロスタでプレイヤーアイコンを<b>このアイコン</b>に変更{% else %}In Brawl Stars, change your player icon to <b>this one</b>{% endif %}</li>
             <li>{{ '反映まで3〜5分ほどかかることがあります' if ja else 'It may take 3–5 minutes to update' }}</li>
             <li>{{ '下の「確認する」を押す' if ja else 'Tap “Check” below' }}</li>
         </ol>

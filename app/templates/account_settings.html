@@ -205,7 +205,7 @@
                             <button type="button" x-show="isReordering" x-cloak @click="saveOrder()" class="button button--primary button--small" :disabled="!hasOrderChanges || isSaving">{% if lang == "ja" %}保存{% else %}Save{% endif %}</button>
                         </div>
                     </div>
-                    <p class="player-accounts__note" x-show="!isReordering">{% if lang == "ja" %}自身のプレイヤーアカウントを、{{ sub_accounts_max_limit + 1 }}個まで登録できます。一番上に置いたものが<b>メインアカウント</b>として設定されます。{% else %}You can register up to {{ sub_accounts_max_limit + 1 }} of your own player accounts. The one at the top is set as your <b>main account</b>.{% endif %}</p>
+                    <p class="player-accounts__note" x-show="!isReordering">{% if lang == "ja" %}自身のプレイヤーアカウントを{{ sub_accounts_max_limit + 1 }}個まで登録できます。一番上に置いたものが<b>メインアカウント</b>として設定されます。{% else %}You can register up to {{ sub_accounts_max_limit + 1 }} of your own player accounts. The one at the top is set as your <b>main account</b>.{% endif %}</p>
                     <p class="player-accounts__note" x-show="isReordering" x-cloak>{% if lang == "ja" %}ドラッグで並び替えられます。一番上に置いたものが<b>メインアカウント</b>として設定されます。{% else %}Drag to reorder. The one at the top is set as your <b>main account</b>.{% endif %}</p>
                     <div class="player-accounts__list">
                         <template x-for="(account, index) in (isReordering ? editableAccounts : accounts)" :key="account.tag">
@@ -226,7 +226,7 @@
                             </div>
                         </template>
                         <div class="player-accounts__row player-accounts__row--slots" x-show="!isReordering && hasFreeSlot">
-                            <span class="player-accounts__slots-text">{% if lang == "ja" %}空きスロット (あと<span x-text="subLimit - subCount"></span>個){% else %}Empty Slots (<span x-text="subLimit - subCount"></span> remaining){% endif %}</span>
+                            <span class="player-accounts__slots-text">{% if lang == "ja" %}空きスロット（あと<span x-text="subLimit - subCount"></span>個）{% else %}Empty Slots (<span x-text="subLimit - subCount"></span> remaining){% endif %}</span>
                             <button type="button" @click="startAdding()" class="button button--primary button--small player-accounts__row-button">{% if lang == "ja" %}登録{% else %}Add{% endif %}</button>
                         </div>
                         <div class="player-accounts__row player-accounts__row--slots" x-show="!isReordering && subLimit < subMaxLimit">
@@ -325,7 +325,7 @@
                     <div class="info-item" style="flex-direction: column; align-items: flex-start; padding: 0;">
                         <span class="info-item__label bonus-mission-title" style="color: var(--color-222); padding-top: 4px; margin-right: 0;">
                             {% if lang == "ja" %}デイリーミッションで<b>105トークン</b>獲得{% else %}Earn <b>105</b> tokens from Daily Missions{% endif %}
-                            <span class="bonus-mission-subtitle" style="font-weight: normal;">{% if lang == "ja" %}(朝9時更新){% else %}(Based on UTC date){% endif %}</span>
+                            <span class="bonus-mission-subtitle" style="font-weight: normal;">{% if lang == "ja" %}（朝9時更新）{% else %}(Based on UTC date){% endif %}</span>
                         </span>
 
                         <div class="info-item bonus-token-info-item" style="width: 100%;">
@@ -350,7 +350,7 @@
                                     :class="{ 'disabled': isLoading }">
                                     <span style="font-weight: bold; margin-right: 6px;">+10</span>
                                     <span x-show="!isLoading" x-text="missionDescription" style="line-height: 1.35;"></span>
-                                    <span x-show="isLoading">{% if lang == "ja" %}読み込み中...{% else %}Loading...{% endif %}</span>
+                                    <span x-show="isLoading">{% if lang == "ja" %}読み込み中…{% else %}Loading…{% endif %}</span>
                                 </div>
                             </template>
                         </div>
@@ -597,7 +597,7 @@
                                     <span>{% if lang == "ja" %}売却できるチケットがありません{% else %}No tickets to sell{% endif %}</span>
                                 </template>
                                 <template x-if="currentTicketBalance >= 1 && !ticketSellCount">
-                                    <span>{% if lang == "ja" %}売却する枚数を選ぶ{% else %}Select amount to sell{% endif %}</span>
+                                    <span>{% if lang == "ja" %}売却する枚数を選択{% else %}Select amount to sell{% endif %}</span>
                                 </template>
                                 <template x-if="currentTicketBalance >= 1 && ticketSellCount">
                                     <span class="sell-qty-trigger__picked">
@@ -680,7 +680,7 @@
                                     <span x-text="lang === 'ja' ? `${elixirSellDivisor}個以上で売却できます` : `Need ${elixirSellDivisor}+ to sell`"></span>
                                 </template>
                                 <template x-if="currentElixirBalance >= elixirSellDivisor && !elixirSellCount">
-                                    <span>{% if lang == "ja" %}売却する数を選ぶ{% else %}Select amount to sell{% endif %}</span>
+                                    <span>{% if lang == "ja" %}売却する数を選択{% else %}Select amount to sell{% endif %}</span>
                                 </template>
                                 <template x-if="currentElixirBalance >= elixirSellDivisor && elixirSellCount">
                                     <span class="sell-qty-trigger__picked">
@@ -781,7 +781,7 @@
                     <input type="text" id="giftcode-input" name="giftcode" placeholder="{% if lang == 'ja' %}ここにコードを入力{% else %}Enter Code Here{% endif %}" class="form-input giftcode-input-field" x-model="giftCodeInput">
                     <button type="submit" class="button button--primary" style="border-radius: 11px;" :disabled="giftCodeInput.trim() === '' || isLoading">
                         <span x-show="!isLoading">{% if lang == "ja" %}適用{% else %}Apply{% endif %}</span>
-                        <span x-show="isLoading">{% if lang == "ja" %}適用中...{% else %}Applying...{% endif %}</span>
+                        <span x-show="isLoading">{% if lang == "ja" %}適用中…{% else %}Applying…{% endif %}</span>
                     </button>
                 </form>
             </div>
@@ -851,7 +851,7 @@
             </h2>
             <p class="account-description" x-show="open" x-transition>
                 {% if lang == "ja" %}
-                    この{% if platform == "web" %}サイト{% else %}アプリ{% endif %}へのお問い合わせ、ご意見（新機能や改善の要望など）、不具合の報告はこちらのフォームからお願いいたします。フィードバックはすべて確認しており、回答の一部は定期的に<a href="{{ url_for('announcements', lang=lang) }}?category=2" style="font-weight: bold; text-decoration: underline;">お知らせ</a>に掲載しています。返信・回答の際は通知でお知らせします。
+                    この{% if platform == "web" %}サイト{% else %}アプリ{% endif %}へのお問い合わせ、ご意見（新機能や改善の要望など）、不具合の報告はこちらのフォームからお願いいたします。フィードバックはすべて確認しており、回答の一部は定期的に<a href="{{ url_for('announcements', lang=lang) }}?category=2" style="font-weight: bold; text-decoration: underline;">お知らせ</a>に掲載しています。返信・回答の際は通知が届きます。
                     <br>フィードバックの送信履歴と返信は、下の「フィードバック履歴」をご確認ください。
                     <br><a href="{{ url_for('app_faq', lang=lang) }}" style="font-weight: bold; text-decoration: underline;">よくある質問</a>もぜひご確認ください！
                 {% else %}
@@ -902,7 +902,7 @@
                             <span>{% if lang == 'ja' %}画像は、クリップボードから貼り付けすることで添付できます。{% else %}Images can be attached by pasting them from the clipboard.{% endif %}</span>
                         </template>
                     </p>
-                    <p class="fb-note" data-tone="warn" x-show="images.length" style="display: none;">{% if lang == 'ja' %}画像に、他の人の名前など個人の情報が写っていないか確かめてください。{% else %}Please make sure the images don't show other people's personal information, such as their names.{% endif %}</p>
+                    <p class="fb-note" data-tone="warn" x-show="images.length" style="display: none;">{% if lang == 'ja' %}画像に他人の名前などの個人情報が含まれていないか確認してください。{% else %}Please make sure the images don't show other people's personal information, such as their names.{% endif %}</p>
                     {% if fb.env_label %}
                     <p class="fb-env">
                         <span class="fb-env__label">{% if lang == 'ja' %}一緒に送信される情報{% else %}Also sent{% endif %}</span>
@@ -913,7 +913,7 @@
                         {# 内容が短いときは、グレーのまま押せるようにして、押したら理由を出す #}
                         <button type="submit" class="button button--primary" :disabled="!canPress" :aria-disabled="(canPress && !isFormValid).toString()">
                             <span x-show="!isLoading">{% if lang == 'ja' %}送信{% else %}Send{% endif %}</span>
-                            <span x-show="isLoading">{% if lang == 'ja' %}送信中...{% else %}Sending...{% endif %}</span>
+                            <span x-show="isLoading">{% if lang == 'ja' %}送信中…{% else %}Sending…{% endif %}</span>
                         </button>
                     </div>
                 </form>
@@ -1120,7 +1120,7 @@
                 </div>
                 <p class="info-block__text">
                     {% if lang == "ja" %}
-                        {% if player_accounts | length > 1 %}登録しているプレイヤーアカウントの改名履歴とクラブ履歴を、アカウントごとに非公開に設定できます。{% else %}あなたのメインアカウント(<b>"{{ current_user_main_account_name }}"</b>)の改名履歴とクラブ履歴を非公開に設定できます。アカウント情報からサブアカウントを登録すると、サブアカウントの設定もできます。{% endif %}
+                        {% if player_accounts | length > 1 %}登録しているプレイヤーアカウントの改名履歴とクラブ履歴を、アカウントごとに非公開に設定できます。{% else %}メインアカウント（<b>"{{ current_user_main_account_name }}"</b>）の改名履歴とクラブ履歴を非公開に設定できます。アカウント情報からサブアカウントを登録すると、サブアカウントの設定も行えます。{% endif %}
                     {% else %}
                         {% if player_accounts | length > 1 %}You can set the name and club history of each of your registered player accounts to be private.{% else %}You can set the name and club history of your main account, <b>"{{ current_user_main_account_name }}"</b>, to be private and hidden from other users. Register sub accounts in Account Information to set them as well.{% endif %}
                     {% endif %}
@@ -1232,7 +1232,7 @@
                 </div>
                 <p class="info-block__text">
                     {% if lang == "ja" %}
-                        {{ 'ブラウザ' if platform == 'web' else 'アプリ' }}を閉じていても、選んだ通知をプッシュ通知で受け取れます。掲示板の通知は、上の通知設定でオンにしているものだけが届きます。「この端末で受け取る」は端末ごとに、受け取る通知はアカウントごとに設定します。
+                        {{ 'ブラウザ' if platform == 'web' else 'アプリ' }}を閉じていても、選択した通知をプッシュ通知で受け取れます。掲示板の通知は、上の通知設定でオンにしているものだけが届きます。「この端末で受け取る」は端末ごとに、受け取る通知はアカウントごとに設定されます。
                     {% else %}
                         Get the notifications you choose as push notifications, even when the {{ 'browser' if platform == 'web' else 'app' }} is closed. For boards, only the notifications turned on above are sent. "Receive on This Device" is set for each device, and the notifications you receive are set for your account.
                     {% endif %}
@@ -1334,7 +1334,7 @@
                             <div class="remove-ads-button-container">
                                 <div class="remove-ads-button" @click="purchaseRemoveAds()" :class="{ 'disabled': purchases.isLoading || !purchases.isReady }" :style="!purchases.isReady ? 'opacity: 0.55; cursor: not-allowed;' : 'cursor: pointer;'">
                                     <span x-text="lang === 'ja' ? `広告を削除（${purchases.removeAdsPrice}）` : `Remove Ads (${purchases.removeAdsPrice})`">
-                                        {% if lang == "ja" %}広告を削除（...）{% else %}Remove Ads (...){% endif %}
+                                        {% if lang == "ja" %}広告を削除（…）{% else %}Remove Ads (…){% endif %}
                                     </span>
                                 </div>
                             </div>
@@ -2270,10 +2270,10 @@ function accountSettingsPage() {
         },
         get tokenAdBusyText() {
             if (this.adState.isLoading && this.adState.currentRewardType === 'token') {
-                return this.lang === 'ja' ? '広告再生の準備中...' : 'Loading Ad...';
+                return this.lang === 'ja' ? '広告再生の準備中…' : 'Loading Ad…';
             }
             if (this.adState.isClaiming && this.adState.currentRewardType === 'token') {
-                return this.lang === 'ja' ? 'トークン付与を処理中...' : 'Claiming token reward...';
+                return this.lang === 'ja' ? 'トークン付与を処理中…' : 'Claiming token reward…';
             }
             return '';
         },
@@ -2307,10 +2307,10 @@ function accountSettingsPage() {
                 return this.lang === 'ja' ? '今日は視聴済み' : 'Watched Today';
             }
             if (this.adState.isLoading && this.adState.currentRewardType === 'ticket') {
-                return this.lang === 'ja' ? '広告再生の準備中...' : 'Loading Ad...';
+                return this.lang === 'ja' ? '広告再生の準備中…' : 'Loading Ad…';
             }
             if (this.adState.isClaiming && this.adState.currentRewardType === 'ticket') {
-                return this.lang === 'ja' ? 'チケット付与を処理中...' : 'Claiming ticket reward...';
+                return this.lang === 'ja' ? 'チケット付与を処理中…' : 'Claiming ticket reward…';
             }
             return this.lang === 'ja' ? '広告を視聴して無料獲得' : 'Watch Ad for Free';
         },
@@ -2576,14 +2576,14 @@ function accountSettingsPage() {
             }
 
             if (this.currentTokenBalance < tokenCost) {
-                alert(this.lang === 'ja' ? 'トークンが足りないため、購入できません。この上の「トークン」セクションより獲得方法をご確認ください。' : 'You do not have enough tokens for this purchase. Please check the Tokens section above.');
+                alert(this.lang === 'ja' ? 'トークンが不足しているため購入できません。この上の「トークン」セクションから獲得方法をご確認ください。' : 'You do not have enough tokens for this purchase. Please check the Tokens section above.');
                 return;
             }
 
             const nextTokenBalance = this.currentTokenBalance - tokenCost;
             const confirmed = confirm(
                 this.lang === 'ja'
-                    ? `${tokenCost}トークン消費して、チケットを${ticketCount}枚購入しますか？\n(トークン数: ${this.currentTokenBalance} → ${nextTokenBalance})`
+                    ? `${tokenCost}トークン消費して、チケットを${ticketCount}枚購入しますか？\n（トークン数: ${this.currentTokenBalance} → ${nextTokenBalance}）`
                     : `Purchase ${ticketCount} tickets for ${tokenCost} tokens?\n(Tokens: ${this.currentTokenBalance} → ${nextTokenBalance})`
             );
             if (!confirmed) {
@@ -2690,7 +2690,7 @@ function accountSettingsPage() {
             }
 
             if (count > this.currentTicketBalance) {
-                window.biNotice(this.lang === 'ja' ? 'チケットが足りないため売却できません' : 'Not enough tickets to sell', 'info');
+                window.biNotice(this.lang === 'ja' ? 'チケットが不足しているため売却できません' : 'Not enough tickets to sell', 'info');
                 return;
             }
 
@@ -2698,7 +2698,7 @@ function accountSettingsPage() {
             const nextTokenBalance = this.currentTokenBalance + earnedTokens;
             const confirmed = confirm(
                 this.lang === 'ja'
-                    ? `チケット${count}枚を${earnedTokens}トークンに売却しますか？\n(トークン数: ${this.currentTokenBalance} → ${nextTokenBalance})`
+                    ? `チケット${count}枚を${earnedTokens}トークンに売却しますか？\n（トークン数: ${this.currentTokenBalance} → ${nextTokenBalance}）`
                     : `Sell ${count} tickets for ${earnedTokens} tokens?\n(Tokens: ${this.currentTokenBalance} → ${nextTokenBalance})`
             );
             if (!confirmed) {
@@ -2744,7 +2744,7 @@ function accountSettingsPage() {
             }
 
             if (count > this.currentElixirBalance) {
-                window.biNotice(this.lang === 'ja' ? 'エリクサーが足りないため売却できません' : 'Not enough elixir to sell', 'info');
+                window.biNotice(this.lang === 'ja' ? 'エリクサーが不足しているため売却できません' : 'Not enough elixir to sell', 'info');
                 return;
             }
 
@@ -2752,7 +2752,7 @@ function accountSettingsPage() {
             const nextTokenBalance = this.currentTokenBalance + earnedTokens;
             const confirmed = confirm(
                 this.lang === 'ja'
-                    ? `${count}エリクサーを${earnedTokens}トークンに売却しますか？\n(トークン数: ${this.currentTokenBalance} → ${nextTokenBalance})`
+                    ? `${count}エリクサーを${earnedTokens}トークンに売却しますか？\n（トークン数: ${this.currentTokenBalance} → ${nextTokenBalance}）`
                     : `Sell ${count} elixir for ${earnedTokens} tokens?\n(Tokens: ${this.currentTokenBalance} → ${nextTokenBalance})`
             );
             if (!confirmed) {
@@ -3039,7 +3039,7 @@ function feedbackHandler() {
             if (!blob) throw new Error('toBlob');
             return new File([blob], (file.name || 'image').replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
         } catch {
-            throw new Error(ja ? 'この画像は読み込めませんでした。JPEG・PNG・WebP・GIF の画像を選んでください。' : 'Could not read this image. Please choose a JPEG, PNG, WebP or GIF image.');
+            throw new Error(ja ? 'この画像は読み込めませんでした。JPEG・PNG・WebP・GIF形式の画像を選択してください。' : 'Could not read this image. Please select a JPEG, PNG, WebP, or GIF image.');
         } finally {
             URL.revokeObjectURL(url);
         }
@@ -3061,11 +3061,11 @@ function feedbackHandler() {
                     return;
                 }
                 const fallback = xhr.status === 413
-                    ? (ja ? '画像は 10MB までです。' : 'Images must be 10 MB or smaller.')
+                    ? (ja ? '画像サイズは10MB以下にしてください。' : 'Images must be 10 MB or smaller.')
                     : (ja ? `画像を添付できませんでした（${xhr.status}）。` : `Could not attach the image (${xhr.status}).`);
                 reject(new Error(data.message || fallback));
             };
-            xhr.onerror = () => reject(new Error(ja ? '通信に失敗しました。もう一度試してください。' : 'A network error occurred. Please try again.'));
+            xhr.onerror = () => reject(new Error(ja ? '通信に失敗しました。もう一度お試しください。' : 'A network error occurred. Please try again.'));
             const form = new FormData();
             form.append('file', file, file.name || 'image.png');
             xhr.send(form);
@@ -3135,7 +3135,7 @@ function feedbackHandler() {
             this.imageError = '';
             const images = files.filter(isImageFile);
             if (!images.length) {
-                if (files.length) this.imageError = ja ? '画像のファイルを選んでください。' : 'Please choose an image file.';
+                if (files.length) this.imageError = ja ? '画像ファイルを選択してください。' : 'Please select an image file.';
                 return;
             }
             const room = this.maxImages - this.images.length;
@@ -3333,7 +3333,7 @@ function feedbackHistory() {
                     });
                 }
             } catch (error) {
-                this.error = ja ? '読み込めませんでした。時間をおいてもう一度試してください。' : 'Could not load. Please try again later.';
+                this.error = ja ? '読み込めませんでした。時間をおいてもう一度お試しください。' : 'Could not load. Please try again later.';
             } finally {
                 this.loading = false;
             }
@@ -3345,7 +3345,7 @@ function feedbackHistory() {
 
         removedText(item) {
             return ja
-                ? `添付の画像（${item.removed_images}枚）は、保存期間を過ぎたため削除されました。`
+                ? `添付画像（${item.removed_images}枚）は保存期間を過ぎたため削除されました。`
                 : `The attached images (${item.removed_images}) were deleted after the retention period.`;
         },
 
@@ -3461,11 +3461,11 @@ function playerAccountsManager() {
         async expandSlots() {
             if (this.isSaving) return;
             if (this.tokenBalance < this.expandCost) {
-                alert(this.lang === 'ja' ? 'トークンが足りないため、拡張できません。\nトークンの入手方法はこのページ上部の「トークン」をご確認ください。' : 'Not enough tokens to expand.\nSee the "Tokens" section at the top of this page for how to earn tokens.');
+                alert(this.lang === 'ja' ? 'トークンが不足しているため拡張できません。\nトークンの入手方法はこのページ上部の「トークン」をご確認ください。' : 'Not enough tokens to expand.\nSee the "Tokens" section at the top of this page for how to earn tokens.');
                 return;
             }
             const msg = this.lang === 'ja'
-                ? `${this.expandCost}トークン消費して登録枠を${this.subLimit + 2}枠に拡張しますか？\n(トークン: ${this.tokenBalance} → ${this.tokenBalance - this.expandCost})`
+                ? `${this.expandCost}トークン消費して登録枠を${this.subLimit + 2}枠に拡張しますか？\n（トークン数: ${this.tokenBalance} → ${this.tokenBalance - this.expandCost}）`
                 : `Spend ${this.expandCost} tokens to expand your account slots to ${this.subLimit + 2}?\n(Tokens: ${this.tokenBalance} → ${this.tokenBalance - this.expandCost})`;
             if (!confirm(msg)) return;
             this.isSaving = true;

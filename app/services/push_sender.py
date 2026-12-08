@@ -57,7 +57,7 @@ USER_COLUMNS = (
 
 async def push_loop(shutdown_event: asyncio.Event) -> None:
     sender = Sender()
-    logger.info("プッシュ通知の送信ループを開始しました。")
+    logger.info("プッシュ通知の送信ループを開始しました")
     try:
         while not shutdown_event.is_set():
             jobs = await _pop_batch()
@@ -66,7 +66,7 @@ async def push_loop(shutdown_event: asyncio.Event) -> None:
             try:
                 await process(jobs, sender)
             except Exception as e:
-                warn(f"プッシュ通知の送信中にエラー（{len(jobs)}件を捨てました）: {e}")
+                warn(f"プッシュ通知の送信中にエラーが発生しました ({len(jobs)}件破棄): {e}")
     finally:
         await sender.close()
 
@@ -83,9 +83,9 @@ async def _pop_batch() -> list[dict]:
         rest = await redis.lpop(push_service.QUEUE_KEY, BATCH_SIZE - 1) or []
     except Exception as e:
         if cache_module.is_transient_redis_error(e):
-            cache_module.log_transient_redis_warning(f"プッシュ通知のキューを読めませんでした: {e}")
+            cache_module.log_transient_redis_warning(f"プッシュ通知キューの読み込みに失敗しました: {e}")
         else:
-            warn(f"プッシュ通知のキューを読めませんでした: {e}")
+            warn(f"プッシュ通知キューの読み込みに失敗しました: {e}")
         await asyncio.sleep(POP_TIMEOUT_SECONDS)
         return []
     jobs = []
@@ -155,10 +155,10 @@ async def process(jobs: list[dict], sender: "Sender") -> None:
                 if result == GONE:
                     gone.append(device["token"])
                 elif isinstance(result, Exception):
-                    warn(f"プッシュ通知を送れませんでした (user={uid}, platform={device['platform']}): {result}")
+                    warn(f"プッシュ通知の送信に失敗しました (user_id={uid}, platform={device['platform']}): {result}")
         if gone:
             await push_service.remove_devices(db, gone)
-        logger.debug(f"プッシュ通知: {len(tasks)}件を送信（失効した端末 {len(gone)}台を削除）")
+        logger.debug(f"プッシュ通知を送信しました (sent={len(tasks)}, removed_expired={len(gone)})")
 
 
 async def _devices(db: asyncpg.Connection, uids: set[int]) -> dict[int, list[asyncpg.Record]]:
@@ -315,7 +315,7 @@ async def _group_decision(uid: int, group: str, target, now: float) -> tuple[boo
                 await pipe.execute()
         return send, count
     except Exception as e:
-        warn(f"プッシュ通知のまとめの状態を読めませんでした: {e}")
+        warn(f"プッシュ通知のまとめ状態の取得に失敗しました: {e}")
         return True, 1
 
 
@@ -343,7 +343,7 @@ async def _pair_decision(uid: int, actor_key: str, now: float) -> str | None:
             received, _ = await pipe.execute()
         return decision if received <= rules.RECIPIENT_LIMIT else None
     except Exception as e:
-        warn(f"プッシュ通知の上限を読めませんでした: {e}")
+        warn(f"プッシュ通知の上限状態の取得に失敗しました: {e}")
         return "send"
 
 
@@ -360,7 +360,7 @@ async def _badge(db: asyncpg.Connection, user: dict) -> int | None:
         # [この部分は公開用リポジトリでは非公開にされています]
         return total
     except Exception as e:
-        warn(f"アイコンのバッジの数を数えられませんでした (user={user['id']}): {e}")
+        warn(f"バッジ件数の取得に失敗しました (user_id={user['id']}): {e}")
         return None
 
 
@@ -384,16 +384,16 @@ _DUE_SQL = """
 
 async def announcement_loop(shutdown_event: asyncio.Event) -> None:
     if not push_service.is_enabled():
-        logger.info("プッシュ通知の鍵がないため、お知らせのプッシュ通知の送信ループは動かしません。")
+        logger.info("プッシュ通知の認証キーが未設定のため、お知らせプッシュ通知の送信ループを開始しません")
         return
     sender = Sender(concurrency=ANNOUNCEMENT_CONCURRENCY)
-    logger.info("お知らせのプッシュ通知の送信ループを開始しました。")
+    logger.info("お知らせプッシュ通知の送信ループを開始しました")
     try:
         while not shutdown_event.is_set():
             try:
                 await send_due_announcements(sender, shutdown_event)
             except Exception as e:
-                warn(f"お知らせのプッシュ通知の送信中にエラー: {e}")
+                warn(f"お知らせプッシュ通知の送信中にエラーが発生しました: {e}")
             try:
                 await asyncio.wait_for(shutdown_event.wait(), timeout=ANNOUNCEMENT_POLL_SECONDS)
             except asyncio.TimeoutError:
@@ -433,7 +433,7 @@ async def _send_announcement(db: asyncpg.Connection, push_id: int, sender: "Send
                 "UPDATE announcement_pushes SET status = 'expired', finished_at = now(), updated_at = now() WHERE id = $1",
                 push_id,
             )
-            warn(f"お知らせ (ID: {post['id']})のプッシュ通知は、送る時刻から時間がたちすぎたので送りませんでした。")
+            warn(f"お知らせ (ID: {post['id']}) のプッシュ通知は配信予定時刻を超過したためスキップしました")
             return
     platforms, langs = aps.targets(post)
     pushes = aps.build_pushes(post, row, platforms, langs)
@@ -451,7 +451,7 @@ async def _send_announcement(db: asyncpg.Connection, push_id: int, sender: "Send
     if claimed is None:
         return
     if row["status"] == "pending":
-        logger.info(f"お知らせ (ID: {post['id']})のプッシュ通知を送り始めます（{claimed['target_count']}台）。")
+        logger.info(f"お知らせ (ID: {post['id']}) のプッシュ通知送信を開始します (target={claimed['target_count']})")
     cursor, sent, failed, gone = claimed["cursor"], claimed["sent_count"], claimed["failed_count"], claimed["gone_count"]
     while True:
         if shutdown_event is not None and shutdown_event.is_set():
@@ -481,7 +481,7 @@ async def _send_announcement(db: asyncpg.Connection, push_id: int, sender: "Send
             else:
                 failed += 1
                 if isinstance(result, Exception):
-                    warn(f"お知らせのプッシュ通知を送れませんでした (user={device['user_id']}): {result}")
+                    warn(f"お知らせプッシュ通知の送信に失敗しました (user_id={device['user_id']}): {result}")
         if gone_tokens:
             await push_service.remove_devices(db, gone_tokens)
         cursor = devices[-1]["id"]
@@ -496,7 +496,7 @@ async def _send_announcement(db: asyncpg.Connection, push_id: int, sender: "Send
         "UPDATE announcement_pushes SET status = 'sent', finished_at = now(), updated_at = now() WHERE id = $1", push_id,
     )
     logger.info(
-        f"お知らせ (ID: {post['id']})のプッシュ通知を送りました（{sent}台に送信、失敗 {failed}台、失効して削除 {gone}台）。"
+        f"お知らせ (ID: {post['id']}) のプッシュ通知送信を完了しました (sent={sent}, failed={failed}, removed_expired={gone})"
     )
 
 
@@ -560,7 +560,7 @@ class FcmClient:
                     await asyncio.to_thread(self.credentials.refresh, Request())
                 return self.credentials.token
             except Exception as e:
-                warn(f"FCM のアクセストークンを取れませんでした: {e}")
+                warn(f"FCMアクセストークンの取得に失敗しました: {e}")
                 return None
 
     async def send(self, client: httpx.AsyncClient, token: str, push: rules.Push, badge: int | None) -> str:
@@ -572,7 +572,7 @@ class FcmClient:
             r = await client.post(FCM_URL.format(self.project_id), json=body,
                                   headers={"Authorization": f"Bearer {access}"})
         except httpx.HTTPError as e:
-            logger.info(f"FCM への送信で通信エラー（再送します）: {e}")
+            logger.info(f"FCMへの送信中に通信エラーが発生したため再試行します: {e}")
             return RETRY
         if r.status_code == 200:
             return OK
@@ -584,7 +584,7 @@ class FcmClient:
         detail = r.text[:300]
         if r.status_code in (403, 404) or (r.status_code == 400 and "registration token" in detail.lower()):
             return GONE  # UNREGISTERED・SENDER_ID_MISMATCH・不正なトークン
-        warn(f"FCM への送信に失敗しました ({r.status_code}): {detail}")
+        warn(f"FCMへの送信に失敗しました (status={r.status_code}): {detail}")
         return ERROR
 
 
@@ -617,7 +617,7 @@ class WebPushClient:
             data = json.dumps(rules.web_payload(push), ensure_ascii=False).encode()
             body = pusher.encode(data, "aes128gcm")["body"]
         except Exception as e:
-            logger.info(f"Web Push の購読の鍵が不正なため削除します: {e}")
+            logger.info(f"Web Pushの購読キーが不正なため削除します: {e}")
             return GONE
         headers = {
             "Content-Encoding": "aes128gcm",
@@ -631,7 +631,7 @@ class WebPushClient:
         try:
             r = await client.post(endpoint, content=body, headers=headers)
         except httpx.HTTPError as e:
-            logger.info(f"Web Push の送信で通信エラー（再送します）: {e}")
+            logger.info(f"Web Pushの送信中に通信エラーが発生したため再試行します: {e}")
             return RETRY
         if r.status_code in (200, 201, 202):
             return OK
@@ -639,5 +639,5 @@ class WebPushClient:
             return GONE  # 購読の解除・VAPID の鍵の不一致
         if r.status_code == 429 or r.status_code >= 500:
             return RETRY
-        warn(f"Web Push の送信に失敗しました ({r.status_code}): {r.text[:300]}")
+        warn(f"Web Pushの送信に失敗しました (status={r.status_code}): {r.text[:300]}")
         return ERROR

@@ -190,7 +190,7 @@ async def _reconcile_remove_ads_state(
         if desired_state:
             await current_user.convert_all_tickets_to_tokens(db, token_rate=6)
         logger.info(
-            f"remove_ads状態を再同期: user_id={current_user.id}, desired={desired_state}, event_type={row['event_type']}"
+            f"remove_ads状態を再同期しました (user_id={current_user.id}, desired={desired_state}, event_type={row['event_type']})"
         )
         reconciled = True
     else:
@@ -337,7 +337,7 @@ async def revenuecat_webhook(
     - remove_ads の有効/無効を users.is_delete_ads へ反映
     """
     if not _is_valid_webhook_auth(authorization, settings.REVENUECAT_WEBHOOK_AUTH):
-        logger.warning("RevenueCat webhook rejected: invalid authorization header")
+        logger.warning("RevenueCat webhookを拒否しました: 認証ヘッダーが不正です")
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Unauthorized")
 
     try:
@@ -387,9 +387,9 @@ async def revenuecat_webhook(
     )
 
     logger.info(
-        "RevenueCat webhook received: "
-        f"event_type={event_type}, product_id={product_id}, entitlement_id={entitlement_id}, "
-        f"app_user_id={app_user_id}, parsed_user_id={user_id}, external_event_id={external_event_id}, env={environment}"
+        "RevenueCat webhookを受信しました "
+        f"(event_type={event_type}, product_id={product_id}, entitlement_id={entitlement_id}, "
+        f"app_user_id={app_user_id}, parsed_user_id={user_id}, external_event_id={external_event_id}, env={environment})"
     )
 
     try:
@@ -409,7 +409,7 @@ async def revenuecat_webhook(
             payload=payload,
         )
     except asyncpg.PostgresError as e:
-        logger.error(f"RevenueCat webhook DB保存エラー: {e}", exc_info=True)
+        logger.error(f"RevenueCat webhookのDB保存中にエラーが発生しました: {e}", exc_info=True)
         return JSONResponse({"success": False, "message": "Database error"}, status_code=500)
 
     remove_ads_updated = False
@@ -418,7 +418,7 @@ async def revenuecat_webhook(
         try:
             target_user = await get_user_include_invalid(db, user_id)
         except Exception as e:
-            logger.warning(f"ユーザー情報取得失敗 (user_id={user_id}): {e}")
+            logger.warning(f"ユーザー情報の取得に失敗しました (user_id={user_id}): {e}")
 
     if inserted_event_id is not None and user_id is not None and _is_remove_ads_event(event_type, product_id, entitlement_id):
         try:
@@ -434,7 +434,7 @@ async def revenuecat_webhook(
                     await user.update(db)
                     remove_ads_updated = True
         except Exception as e:
-            logger.error(f"remove_ads反映エラー (user_id={user_id}, event_type={event_type}): {e}", exc_info=True)
+            logger.error(f"remove_ads状態の反映中にエラーが発生しました (user_id={user_id}, event_type={event_type}): {e}", exc_info=True)
             return JSONResponse({"success": False, "message": "Failed to update user state"}, status_code=500)
 
     if inserted_event_id is not None:
@@ -443,14 +443,14 @@ async def revenuecat_webhook(
         if event_type in ACTIVATE_ENTITLEMENT_EVENTS and (
             product_id == REMOVE_ADS_PRODUCT_ID or entitlement_id == REMOVE_ADS_ENTITLEMENT_ID
         ):
-            logger.info(f"{user_label}が広告の削除を購入しました。")
+            logger.info(f"{user_label}が広告削除を購入しました")
 
         if (
             product_id
             and product_id.startswith(SUPPORT_PRODUCT_PREFIX)
             and event_type in {"INITIAL_PURCHASE", "NON_RENEWING_PURCHASE"}
         ):
-            logger.info(f"{user_label}がアプリを支援する({_support_price_text(product_id)})を購入しました。")
+            logger.info(f"{user_label}がアプリ支援({_support_price_text(product_id)})を購入しました")
 
         # [この部分は公開用リポジトリでは非公開にされています]
 
@@ -565,7 +565,7 @@ async def billing_log_restore(
     del lang
 
     if payload.restored_remove_ads:
-        logger.info(f"{_format_user_label(current_user.name, current_user.id)}が広告削除の復元を行いました。")
+        logger.info(f"{_format_user_label(current_user.name, current_user.id)}が広告削除を復元しました")
         return JSONResponse({"success": True, "logged": True})
 
     return JSONResponse({"success": True, "logged": False})

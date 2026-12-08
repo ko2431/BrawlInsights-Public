@@ -292,7 +292,7 @@ def board_push(notification_type: str, lang: str, *, actor: str, post_type: str 
 
 def pair_summary_push(lang: str, *, actor: str, url: str, tag: str, channel: str) -> Push:
     """同じ人からの返信・メンションが続いたときの、まとめの1回。"""
-    title = (f"{actor}さんから、ほかにもリプライ・メンションが届いています" if lang == "ja"
+    title = (f"{actor}さんから他にもリプライ・メンションが届いています" if lang == "ja"
              else f"{actor} sent you more replies and mentions")
     return Push(title=title, body="", url=url, tag=tag, channel=channel, kind="pair_summary")
 

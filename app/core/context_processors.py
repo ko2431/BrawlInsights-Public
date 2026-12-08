@@ -95,7 +95,7 @@ def ad_banner_processor(request: Request) -> dict:
     try:
         banner = get_random_ad_banner(lang=lang, platform=platform)
     except Exception:
-        logger.warning("ad_banner_processorでバナー抽選に失敗しました。バナーは非表示になります。", exc_info=True)
+        logger.warning("ad_banner_processorでバナー抽選に失敗したため、バナーを非表示にします", exc_info=True)
         banner = None
 
     return {"ad_banner": banner}

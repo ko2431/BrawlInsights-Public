@@ -56,7 +56,7 @@ class _Client:
         try:
             self.queue.put_nowait(data)
         except asyncio.QueueFull:
-            logger.warning("WebSocketの送信がたまりすぎたため、接続を閉じます。")
+            logger.warning("WebSocketの送信キューが上限を超えたため接続を切断します")
             self.task.cancel()
             asyncio.create_task(self._close())
 
@@ -118,7 +118,7 @@ class RealtimeHub:
                     try:
                         await self._pubsub.unsubscribe(channel)
                     except Exception as e:
-                        self._log_error(f"Redisチャネル '{channel}' の購読の解除に失敗しました", e)
+                        self._log_error(f"Redisチャネル '{channel}' の購読解除に失敗しました", e)
 
     def send(self, ws: WebSocket, data: str) -> None:
         """この接続だけに送る（配信と同じ送信キューを通すので、配信と送信が重ならない）。join の後に使う。"""
@@ -155,7 +155,7 @@ class RealtimeHub:
                 return
             await self._ensure_pubsub()
             await self._pubsub.subscribe(*self._channels.keys())
-            logger.info(f"Redisの購読を作り直しました（チャネル {len(self._channels)}）")
+            logger.info(f"Redisの購読を再構築しました (channels={len(self._channels)})")
 
     async def _read_loop(self) -> None:
         backoff = 1.0
@@ -188,7 +188,7 @@ class RealtimeHub:
             except asyncio.CancelledError:
                 raise
             except Exception as e:
-                self._log_error("Redisの購読の読み込みでエラーが発生しました", e)
+                self._log_error("Redis購読メッセージの読み込み中にエラーが発生しました", e)
                 async with self._lock:
                     await self._drop_pubsub()
                 await asyncio.sleep(backoff)

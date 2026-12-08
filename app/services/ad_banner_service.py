@@ -85,15 +85,14 @@ def _resolve_banner_storage() -> Path:
             continue
         if directory.name == "ad_banners" and not _logged_legacy_banner_dir:
             logger.warning(
-                "独自バナーを旧フォルダ ad_banners から読みます。"
-                "親・子の両方で git pull し、featured_media があることを確認してください: %s",
+                "独自バナーを旧ディレクトリ ad_banners から読み込みます。featured_media が存在することを確認してください: %s",
                 directory,
             )
             _logged_legacy_banner_dir = True
         return directory
     if not _logged_missing_banner_dir:
         logger.error(
-            "独自バナー用ディレクトリが見つかりません。探したパス: %s",
+            "独自バナー用ディレクトリが見つかりません (candidates=%s)",
             ", ".join(str(path) for path in _BANNER_DIR_CANDIDATES),
         )
         _logged_missing_banner_dir = True
@@ -115,7 +114,7 @@ def _parse_schedule_value(value, folder_name: str, field: str) -> tuple[bool, da
     if not isinstance(value, str):
         _warn_config_once(
             f"{folder_name}:{field}:{value!r}",
-            "独自バナー %s の config.json の %s が文字列ではありません（%r）。このフォルダは表示しません。",
+            "独自バナー %s の config.json にある %s が文字列ではありません (%r)。このバナーはスキップします",
             folder_name, field, value,
         )
         return False, None
@@ -124,7 +123,7 @@ def _parse_schedule_value(value, folder_name: str, field: str) -> tuple[bool, da
     except ValueError:
         _warn_config_once(
             f"{folder_name}:{field}:{value}",
-            "独自バナー %s の config.json の %s（%s）を日時として読めません。このフォルダは表示しません。",
+            "独自バナー %s の config.json にある %s (%s) を日時として解析できません。このバナーはスキップします",
             folder_name, field, value,
         )
         return False, None
@@ -147,7 +146,7 @@ def _build_folder(folder: Path) -> _BannerFolder | None:
     if start_at is not None and end_at is not None and start_at >= end_at:
         _warn_config_once(
             f"{folder.name}:range:{start_at.isoformat()}:{end_at.isoformat()}",
-            "独自バナー %s の config.json の start_at（%s）が end_at（%s）より後です。このフォルダは表示しません。",
+            "独自バナー %s の config.json の start_at (%s) が end_at (%s) 以降です。このバナーはスキップします",
             folder.name, start_at.isoformat(), end_at.isoformat(),
         )
         return None
@@ -193,7 +192,7 @@ def _get_snapshot() -> _Snapshot | None:
     try:
         folders = sorted(p for p in banner_dir.iterdir() if p.is_dir())
     except OSError:
-        logger.warning("独自バナー用ディレクトリの一覧を読めませんでした: %s", banner_dir, exc_info=True)
+        logger.warning("独自バナー用ディレクトリの一覧取得に失敗しました: %s", banner_dir, exc_info=True)
         # 前回の内容があればそれを使い続ける
         if _snapshot is not None:
             _snapshot = _Snapshot(expires_at=now_mono + _SNAPSHOT_TTL_SECONDS, sponsors=_snapshot.sponsors, selves=_snapshot.selves)

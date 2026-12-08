@@ -122,7 +122,7 @@ _MESSAGES = {
     "too_long": ("ユーザー名は32文字以下で入力してください", "Username must be 32 characters or less"),
     "numeric": ("数字のみのユーザー名は使用できません", "Usernames can't be numbers only"),
     "at_start": ("「@」から始まるユーザー名は使用できません", "Usernames can't start with \"@\""),
-    "email": ("ユーザー名は公開されます。メールアドレスは使用できません", "Usernames are public. Email addresses can't be used"),
+    "email": ("ユーザー名は公開されます。メールアドレスは使用できません。", "Usernames are public. Email addresses can't be used."),
     "unavailable": ("このユーザー名は使用できません", "This username can't be used"),
     "taken": ("このユーザー名は使用されています", "This username is already taken"),
 }

@@ -45,7 +45,7 @@ async def media_upload(
     user = getattr(request.state, "current_user", None)
     if not user:
         return JSONResponse(
-            {"success": False, "code": "login", "message": "ログインしてください。" if lang == "ja" else "Please log in."},
+            {"success": False, "code": "login", "message": "ログインしてください" if lang == "ja" else "Please log in."},
             status_code=401,
         )
     # 本文を読む前に、種類・権限・大きさ・回数を確かめる
@@ -54,7 +54,7 @@ async def media_upload(
         media_service.check_permission(user, rule)
         length = request.headers.get("content-length")
         if length and length.isdigit() and int(length) > MAX_REQUEST_BYTES:
-            raise MediaError("too_large", "画像は 10MB までです。", "Images must be 10 MB or smaller.", status=413)
+            raise MediaError("too_large", "画像サイズは10MB以下にしてください", "Images must be 10 MB or smaller.", status=413)
         await media_service.consume_rate_limit(user.id, kind, rule)
     except MediaError as e:
         return _error(lang, e)
@@ -62,20 +62,20 @@ async def media_upload(
     try:
         form = await request.form(max_files=1, max_fields=4)
     except Exception as e:
-        logger.info(f"画像のアップロードの本文を読めませんでした（{type(e).__name__}: {e}）")
-        return _error(lang, MediaError("bad_request", "画像を受け取れませんでした。", "Could not receive the image."))
+        logger.info(f"画像アップロードのリクエスト本文を読み込めませんでした ({type(e).__name__}: {e})")
+        return _error(lang, MediaError("bad_request", "画像を受信できませんでした", "Could not receive the image."))
     try:
         file = form.get("file")
         if not isinstance(file, UploadFile):
-            raise MediaError("no_file", "画像を選んでください。", "Please choose an image.")
+            raise MediaError("no_file", "画像を選択してください", "Please select an image.")
         data = await file.read(media_service.MAX_UPLOAD_BYTES + 1)
         item = await media_service.upload(db, kind=kind, data=data, filename=file.filename, user_id=user.id, lang=lang)
     except MediaError as e:
         return _error(lang, e)
     except Exception as e:
-        logger.error(f"画像のアップロード中にエラー（kind={kind}, ユーザー ID: {user.id}）: {e}", exc_info=True)
+        logger.error(f"画像のアップロード中にエラーが発生しました (kind={kind}, user_id={user.id}): {e}", exc_info=True)
         return _error(lang, MediaError(
-            "server", "画像を保存できませんでした。もう一度試してください。", "Could not save the image. Please try again.", status=500,
+            "server", "画像を保存できませんでした。もう一度お試しください。", "Could not save the image. Please try again.", status=500,
         ))
     finally:
         await form.close()

@@ -52,7 +52,7 @@
         <div class="auth-step" data-step="3" hidden>
             <section class="auth-cell">
                 <h2 class="auth-cell__title">{{ 'メインアカウント' if ja else 'Main account' }}</h2>
-                <p class="auth-cell__desc">{{ 'メインで使っているブロスタのアカウントを設定します。プレイヤータグは、ゲーム内でプロフィールを開くとアイコンの下に小さく書いてある、「#」で始まるものです。' if ja else 'Set the Brawl Stars account you mainly play. Your player tag starts with “#” and is shown in small text under your icon when you open your in-game profile.' }}</p>
+                <p class="auth-cell__desc">{{ 'メインで使用しているブロスタのアカウントを設定します。プレイヤータグは、ゲーム内のプロフィール画面でアイコンの下に表示される「#」から始まる文字列です。' if ja else 'Set the Brawl Stars account you mainly play. Your player tag starts with “#” and is shown beneath your icon on your in-game profile.' }}</p>
                 {% set next_btn %}<button type="button" class="fk-btn fk-btn--primary fk-btn--field" id="auth-tag-next" disabled>{{ '次へ' if ja else 'Next' }}</button>{% endset %}
                 {{ fk_field('auth-tag', 'プレイヤータグ' if ja else 'Player tag', name='main_account_tag', value=fd.main_account_tag or '', placeholder='#XXXXXXX', status=true, button=next_btn, attrs='maxlength="16"') }}
                 {{ fk_verify('auth-verify') }}

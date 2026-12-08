@@ -63,7 +63,7 @@ GENERATED_DIR = BASE_DIR / "generated"
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     setup_logger()
-    logger.info("Brawl Insights 起動処理を開始します (lifespan)...")
+    logger.info("Brawl Insights 起動処理を開始します (lifespan)")
     
     # 共有データベース接続
     try:
@@ -99,11 +99,11 @@ async def lifespan(app: FastAPI):
     # 管理者向け統計のカウンターを60秒ごとに Redis へ送る（docs/plans/admin_stats_plan_2026-12-06.md 10.2）
     await stats_collector.start_stats_flusher()
 
-    logger.info("Brawl Insights が起動しました (lifespan)。")
+    logger.info("Brawl Insights が起動しました (lifespan)")
     #* ---
     yield
     #* ---
-    logger.info("Brawl Insights 終了処理を開始します (lifespan)...")
+    logger.info("Brawl Insights 終了処理を開始します (lifespan)")
     
     #-await shutdown_scheduler() # スケジューラーをシャットダウンする
     
@@ -131,20 +131,20 @@ async def lifespan(app: FastAPI):
     await close_db_connection() # DBコネクションプールを閉じる
     try:
         await _meow_api_client.aclose() # アプリケーション終了時にAPIクライアントを閉じる
-        logger.info("MeowAPI クライアント接続を閉じました。")
+        logger.info("MeowAPI クライアント接続を閉じました")
     except Exception as e:
         logger.error(f"MeowAPI クライアントのクローズ中にエラーが発生しました: {e}", exc_info=True)
     try:
         await _bsinfo_api_client.aclose() # アプリケーション終了時にAPIクライアントを閉じる
-        logger.info("BSInfo API クライアント接続を閉じました。")
+        logger.info("BSInfo API クライアント接続を閉じました")
     except Exception as e:
         logger.error(f"BSInfo API クライアントのクローズ中にエラーが発生しました: {e}", exc_info=True)
     try:
         await _official_api_client.aclose() # アプリケーション終了時にAPIクライアントを閉じる
-        logger.info("公式API クライアント接続を閉じました。")
+        logger.info("公式API クライアント接続を閉じました")
     except Exception as e:
         logger.error(f"公式API クライアントのクローズ中にエラーが発生しました: {e}", exc_info=True)
-    logger.info("Brawl Insights が終了しました (lifespan)。")
+    logger.info("Brawl Insights が終了しました (lifespan)")
 
 
 #* /---*---*---*---*---*---*---*---*/
@@ -154,7 +154,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="Brawl Insights",
     description="ブロスタの戦績Webアプリ",
-    version="15.4.92",
+    version="15.4.94",
     lifespan=lifespan, # lifespan を指定
     docs_url=None,    # Swagger UI を無効化
     redoc_url=None    # ReDoc を無効化
@@ -218,7 +218,7 @@ async def robots_txt():
 
     if not robots_path.is_file():
         # ファイルが存在しない場合は404エラーを返す
-        logger.error(f"robots.txtファイルが見つかりません。パス: {robots_path}")
+        logger.error(f"robots.txtファイルが見つかりません (path={robots_path})")
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="robots.txt not found")
 
     # ファイルの内容を読み込んでプレーンテキストとして返す
@@ -234,7 +234,7 @@ async def service_worker():
     """プッシュ通知を受け取る Service Worker。更新がすぐ届くよう、ブラウザ・Cloudflare にキャッシュさせない。"""
     sw_path = Path(__file__).parent / "static" / "js" / "sw.js"
     if not sw_path.is_file():
-        logger.error(f"sw.jsファイルが見つかりません。パス: {sw_path}")
+        logger.error(f"sw.jsファイルが見つかりません (path={sw_path})")
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="sw.js not found")
     return Response(
         content=sw_path.read_text(encoding="utf-8"),
@@ -257,7 +257,7 @@ async def ads_txt():
 
     if not ads_path.is_file():
         # ファイルが存在しない場合は404エラーを返す
-        logger.error(f"ads.txtファイルが見つかりません。パス: {ads_path}")
+        logger.error(f"ads.txtファイルが見つかりません (path={ads_path})")
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="ads.txt not found")
 
     # ファイルの内容を読み込んでプレーンテキストとして返す
@@ -275,7 +275,7 @@ async def app_ads_txt():
 
     if not ads_path.is_file():
         # ファイルが存在しない場合は404エラーを返す
-        logger.error(f"app-ads.txtファイルが見つかりません。パス: {ads_path}")
+        logger.error(f"app-ads.txtファイルが見つかりません (path={ads_path})")
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="app-ads.txt not found")
 
     # ファイルの内容を読み込んでプレーンテキストとして返す
@@ -360,7 +360,7 @@ async def sitemap(request: Request, db: asyncpg.Connection = Depends(get_shared_
             static_paths.append(f"/ja/tools/brawler_guide/stats/{bid}")
             static_paths.append(f"/en/tools/brawler_guide/stats/{bid}")
     except Exception as e:
-        logger.warning(f"サイトマップ生成時にキャラクターID取得に失敗: {e}")
+        logger.warning(f"サイトマップ生成時のキャラクターID取得に失敗しました: {e}")
 
     # XMLコンテンツを生成
     urlset_content = ""
@@ -528,13 +528,13 @@ class LanguageRedirectMiddleware(BaseHTTPMiddleware):
             "/.well-known/",
         ]
         if path in excluded_exact_paths or any(path.startswith(prefix) for prefix in excluded_prefixes):
-            logger.debug(f"Path '{path}' is excluded from language redirection (static/docs).")
+            logger.debug(f"言語リダイレクト対象外パスです (static/docs): path={path}")
             return await call_next(request)
 
         # 2. 既に有効な言語コードで始まっているパスはそのまま処理
         lang_match = re.match(r"^/(ja|en)($|/.*)", path)
         if lang_match:
-            logger.debug(f"Path '{path}' already has a valid language code. Passing through.")
+            logger.debug(f"有効な言語コード付きパスのため通過します: path={path}")
             return await call_next(request)
         
         # 2b. (オプション) 無効な言語コードで始まっているパスはデフォルト言語にリダイレクト
@@ -575,12 +575,12 @@ class LanguageRedirectMiddleware(BaseHTTPMiddleware):
             new_path = f"/{preferred_lang}{path if path != '/' else ''}"
 
             redirect_url = request.url.replace(path=new_path)
-            logger.debug(f"Path '{path}' is a target for language redirection. Redirecting to '{redirect_url}'.")
+            logger.debug(f"言語リダイレクトを実行します: path={path} -> {redirect_url}")
             return RedirectResponse(url=str(redirect_url), status_code=status.HTTP_307_TEMPORARY_REDIRECT)
         else:
             # 6. 上記のいずれにも該当しないパスは、そのまま次の処理へ (または404)
             #    例えば、/api/v1/... や他のプレフィックスを持たないページなど
-            logger.debug(f"Path '{path}' is not targeted for language redirection. Passing through.")
+            logger.debug(f"言語リダイレクト対象外パスのため通過します: path={path}")
             return await call_next(request)
 
 class AccessLogMiddleware(BaseHTTPMiddleware):
@@ -716,7 +716,7 @@ class UserToStateMiddleware(BaseHTTPMiddleware):
                         request.session.clear()
 
             except ValueError: # user_id_str が整数に変換できない
-                logger.warning(f"UserToStateMiddleware: セッションのuser_id '{user_id_str}' が不正です。")
+                logger.warning(f"UserToStateMiddleware: セッションのuser_id '{user_id_str}' が不正です")
                 request.session.pop("user_id", None)
                 if "username" in request.session: request.session.pop("username", None)
             except Exception as e:
@@ -795,11 +795,11 @@ class UserToStateMiddleware(BaseHTTPMiddleware):
                             grant=lambda: current_user_for_state.claim_tokens(db=db_conn, claimed=5, reason="daily_login"),
                         )
                         if claim_status == main_account_reward_service.CLAIM_SUCCESS:
-                            logger.debug(f"ユーザー '{current_user_for_state.name}' にデイリー初回アクセストークンを5付与しました。")
+                            logger.debug(f"ユーザー '{current_user_for_state.name}' にデイリー初回アクセストークンを5付与しました")
                         elif claim_status == main_account_reward_service.CLAIM_MAIN_ACCOUNT_LIMIT:
-                            logger.debug(f"ユーザー '{current_user_for_state.name}' は同じタグ(メイン・サブ)の別アカウントで受け取り済みのため、デイリー初回アクセストークンを付与できません。")
+                            logger.debug(f"ユーザー '{current_user_for_state.name}' は同じタグ(メイン・サブ)の別アカウントで受け取り済みのため、デイリー初回アクセストークンを付与できません")
                         else:
-                            logger.debug(f"ユーザー '{current_user_for_state.name}' はトークン所持数が上限に達しているため、デイリー初回アクセストークンを付与できません。")
+                            logger.debug(f"ユーザー '{current_user_for_state.name}' はトークン所持数が上限に達しているため、デイリー初回アクセストークンを付与できません")
 
                     # チェック済みフラグをRedisにセット。UTCの深夜0時に失効させる。
                     now_utc = datetime.datetime.now(datetime.timezone.utc)
@@ -893,7 +893,7 @@ async def home(request: Request, lang: str, db: asyncpg.Connection | None = Depe
     try:
         announcements = await announcement_service.get_home_items(platform, lang)
     except DataBaseError as e:
-        logger.error(f"アナウンス一覧取得中にデータベースエラー: {e}", exc_info=True)
+        logger.error(f"お知らせ一覧の取得中にデータベースエラーが発生しました: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail="データベースエラー")
     
     current_login_user: User | None = getattr(request.state, "current_user", None)
@@ -1135,7 +1135,7 @@ async def custom_http_exception_handler(request: Request, exc: StarletteHTTPExce
             logger.debug(f"401エラー: ログインページへリダイレクト ({final_redirect_url})")
             return RedirectResponse(url=final_redirect_url, status_code=status.HTTP_303_SEE_OTHER)
         except Exception as e_url:
-            logger.error(f"ログインページへのリダイレクトURL生成に失敗: {e_url}")
+            logger.error(f"ログインページへのリダイレクトURL生成に失敗しました: {e_url}")
             try:
                 fallback_login_url = request.app.url_path_for("login_page", lang=lang)
                 return RedirectResponse(url=fallback_login_url, status_code=status.HTTP_303_SEE_OTHER)

@@ -45,7 +45,7 @@ def log_transient_redis_warning(message: str) -> None:
     if elapsed >= _TRANSIENT_LOG_INTERVAL:
         omitted = ""
         if _suppressed_transient_logs:
-            omitted = f"（直前 {elapsed:.0f}秒で {_suppressed_transient_logs}件を省略）"
+            omitted = f"（直前{elapsed:.0f}秒で{_suppressed_transient_logs}件省略）"
             _suppressed_transient_logs = 0
         logger.warning(f"{message}{omitted}")
         _last_transient_log_at = now
@@ -105,9 +105,9 @@ async def close_redis():
     if redis_pool:
         try:
             await asyncio.wait_for(redis_pool.close(), timeout=5.0)
-            logger.info("Redis接続プールを閉じました。")
+            logger.info("Redis接続プールを閉じました")
         except asyncio.TimeoutError:
-            logger.warning("Redis接続プールのクローズがタイムアウトしました。")
+            logger.warning("Redis接続プールのクローズがタイムアウトしました")
         except Exception as e:
             logger.error(f"Redis接続プールのクローズ中にエラーが発生しました: {e}", exc_info=True)
         finally:
@@ -119,7 +119,7 @@ def get_redis() -> Optional[redis.Redis]: # 型ヒントを修正
         # アプリケーション起動時に connect_redis が呼ばれているはずなので、
         # ここで None の場合は問題がある
         log_transient_redis_warning(
-            "Redis接続が利用できません。connect_redisが呼び出されていないか、再起動待ちです。"
+            "Redis接続が利用できません。connect_redisが未実行か再起動待ちです"
         )
     return redis_pool
 
@@ -194,7 +194,7 @@ async def update_cache_fields_keep_ttl(key: str, fields: dict[str, Any], *, retr
                 except WatchError:
                     continue
     except Exception as e:
-        _log_cache_error("のキャッシュの部分更新", e, key=key)
+        _log_cache_error("のキャッシュ部分更新", e, key=key)
     return False
 
 async def delete_cache(key: str):
@@ -229,7 +229,7 @@ async def adjust_cache_counter_if_exists(key: str, delta: int = 1, ttl: int | No
             await r.expire(key, ttl)
         return True
     except Exception as e:
-        _log_cache_error("カウンタ更新", e, key=key)
+        _log_cache_error("のカウンタ更新", e, key=key)
         return False
 
 async def clear_cache_by_prefix(prefix: str):
@@ -242,6 +242,6 @@ async def clear_cache_by_prefix(prefix: str):
         # 大量のキーがある場合はパフォーマンスに影響する可能性があるので注意
         async for key_bytes in r.scan_iter(match=f"{prefix}*"):
             await r.delete(key_bytes)
-        logger.info(f"プレフィックス '{prefix}' を持つキャッシュをクリアしました。")
+        logger.info(f"プレフィックス '{prefix}' のキャッシュをクリアしました")
     except Exception as e:
         _log_cache_error("のプレフィックスによるキャッシュクリア", e, prefix=prefix)

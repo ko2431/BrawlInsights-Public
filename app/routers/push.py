@@ -73,7 +73,7 @@ async def register_device(
             auth=payload.auth, lang=lang, app_version=request.state.app_client_version,
         )
     except asyncpg.PostgresError as e:
-        logger.error(f"プッシュ通知の端末の登録中にエラー (User ID: {current_user.id}): {e}", exc_info=True)
+        logger.error(f"プッシュ通知端末の登録中にエラーが発生しました (user_id={current_user.id}): {e}", exc_info=True)
         return _error(lang, status.HTTP_500_INTERNAL_SERVER_ERROR)
     return {"success": True}
 
@@ -89,7 +89,7 @@ async def remove_device(
     try:
         removed = await push_service.remove_device(db, payload.token)
     except asyncpg.PostgresError as e:
-        logger.error(f"プッシュ通知の端末の削除中にエラー (User ID: {current_user.id}): {e}", exc_info=True)
+        logger.error(f"プッシュ通知端末の削除中にエラーが発生しました (user_id={current_user.id}): {e}", exc_info=True)
         return _error(lang, status.HTTP_500_INTERNAL_SERVER_ERROR)
     return {"success": True, "removed": removed}
 
@@ -106,10 +106,10 @@ async def update_setting(
     try:
         await push_service.update_push_setting(db, current_user.id, payload.setting_key, payload.enabled)
     except asyncpg.PostgresError as e:
-        logger.error(f"プッシュ通知の設定の更新中にエラー (User ID: {current_user.id}): {e}", exc_info=True)
+        logger.error(f"プッシュ通知設定の更新中にエラーが発生しました (user_id={current_user.id}): {e}", exc_info=True)
         return _error(lang, status.HTTP_500_INTERNAL_SERVER_ERROR)
     logger.info(
-        f"{current_user.name} (ID: {current_user.id}) がプッシュ通知の設定 {payload.setting_key} を {payload.enabled} に変更しました。"
+        f"プッシュ通知設定を更新しました (user={current_user.name}, user_id={current_user.id}, key={payload.setting_key}, enabled={payload.enabled})"
     )
     return {"success": True, "message": "設定を更新しました。" if lang == "ja" else "Settings updated successfully."}
 

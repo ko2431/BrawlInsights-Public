@@ -79,7 +79,7 @@
     function setStep(ov, n) {
         ov.querySelectorAll('[data-acct-step]').forEach((s) => { s.hidden = +s.dataset.acctStep !== n; });
     }
-    const NET = T('通信できませんでした。もう一度お試しください', "Couldn't connect. Please try again");
+    const NET = T('通信に失敗しました。もう一度お試しください。', "Couldn't connect. Please try again.");
 
     // ---------------------------------------------------------------- ユーザー名
     (function () {
@@ -259,8 +259,8 @@
         function known(tag) {
             const i = ctx.accounts.findIndex((a) => a.tag === tag);
             if (i < 0) return null;
-            if (i === 0) return T('このプレイヤーは今のメインアカウントです', 'This player is already your main account');
-            if (ctx.asMain) return T('サブアカウントに登録済みです。「並び替え」で一番上に移すと、メインアカウントになります', 'Already a sub account. Move it to the top with “Reorder” to make it your main account');
+            if (i === 0) return T('このプレイヤーは現在のメインアカウントです', 'This player is already your main account');
+            if (ctx.asMain) return T('サブアカウントに登録済みです。「並び替え」で先頭に移動するとメインアカウントに設定されます。', 'Already a sub account. Move it to the top with “Reorder” to set it as your main account.');
             return T('このプレイヤーは登録済みです', 'This player is already registered');
         }
         const check = C.tag(input, update, { known });
@@ -275,7 +275,7 @@
             F.busy(next);
             const r = await verifier.start();
             F.idle(next);
-            if (!r.ok && !r.stale) check.fail(r.message || T('確認を始められませんでした。もう一度お試しください', "Couldn't start. Please try again"));
+            if (!r.ok && !r.stale) check.fail(r.message || T('確認を開始できませんでした。もう一度お試しください。', "Couldn't start. Please try again."));
             if (r.ok) verifier.setWho(check.player());
             update();
         });
@@ -289,8 +289,8 @@
                 const cur = (ctx.accounts[0] && ctx.accounts[0].name) || '';
                 note.hidden = !main;
                 note.textContent = !main ? '' : ctx.hasFreeSlot
-                    ? T(`今のメインアカウント「${cur}」は、サブアカウントに移動されます。`, `Your current main account, “${cur}”, will move to a sub account.`)
-                    : T(`空きスロットがないため、今のメインアカウント「${cur}」の登録は解除されます。`, `There are no empty slots, so your current main account, “${cur}”, will be unregistered.`);
+                    ? T(`現在のメインアカウント「${cur}」はサブアカウントに移動されます。`, `Your current main account, “${cur}”, will move to a sub account.`)
+                    : T(`空きスロットがないため、現在のメインアカウント「${cur}」の登録は解除されます。`, `There are no empty slots, so your current main account, “${cur}”, will be unregistered.`);
                 input.value = '';
                 verified = false;
                 verifier.reset();

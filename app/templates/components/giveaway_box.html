@@ -59,7 +59,7 @@
             </div>
             {% endif %}
             {% if box.reach is not none and box.entries < box.max %}
-            <span class="gva__reach">{{ ("残りの日数で、最大" ~ box.reach ~ "口まで応募できます。") if ja else ("With the days left, you can reach up to " ~ box.reach ~ " entries.") }}</span>
+            <span class="gva__reach">{{ ("残りの日数で最大" ~ box.reach ~ "口まで応募できます。") if ja else ("With the days left, you can reach up to " ~ box.reach ~ " entries.") }}</span>
             {% endif %}
         </div>
     </div>
@@ -78,9 +78,9 @@
     {% elif box.maxed %}
     <div class="gva__done">✓ {{ "上限まで応募済み" if ja else "All entries submitted" }}</div>
     {% elif box.all_done %}
-    <div class="gva__done">✓ {{ "応募できる分はすべて応募済み" if ja else "All available entries submitted" }}</div>
+    <div class="gva__done">✓ {{ "応募可能分はすべて応募済み" if ja else "All available entries submitted" }}</div>
     {% elif box.today_done %}
-    <div class="gva__done gva__done--sub">{{ "今日の分は応募済みです" if ja else "You've used today's entries" }}<small>{{ (box.next_open ~ "から追加で応募できます") if ja else ("More entries open at " ~ box.next_open) }}</small></div>
+    <div class="gva__done gva__done--sub">{{ "本日の分は応募済みです" if ja else "You've used today's entries" }}<small>{{ (box.next_open ~ "から追加で応募できます") if ja else ("More entries open at " ~ box.next_open) }}</small></div>
     {% else %}
     <div class="gva__actions">
         {% set one_disabled = box.short_tokens > 0 %}
@@ -94,12 +94,12 @@
         {% endif %}
     </div>
     {% if box.short_tokens %}
-    <p class="gva__note">{{ ("トークンが足りません（所持 " ~ "{:,}".format(box.tokens) ~ "トークン）。トークンの入手方法は「トークンとチケット」をご確認ください。") if ja else ("Not enough tokens (you have " ~ "{:,}".format(box.tokens) ~ "). See “Tokens” for ways to earn them.") }}</p>
+    <p class="gva__note">{{ ("トークンが不足しています（所持: " ~ "{:,}".format(box.tokens) ~ "トークン）。トークンの入手方法は「トークンとチケット」をご確認ください。") if ja else ("Not enough tokens (you have " ~ "{:,}".format(box.tokens) ~ "). See “Tokens” for ways to earn them.") }}</p>
     {% endif %}
     {# [この部分は公開用リポジトリでは非公開にされています] #}
     {% endif %}
     {% if box.shared and not counting %}
-    <p class="gva__note">{{ "同じプレイヤーを登録している別のアカウントで応募した分も、上限に数えています。" if ja else "Entries from other accounts that register the same player also count toward the limits." }}</p>
+    <p class="gva__note">{{ "同じプレイヤーを登録している別アカウントからの応募分も上限に含まれます。" if ja else "Entries from other accounts that register the same player also count toward the limits." }}</p>
     {% endif %}
     {% if box.message %}<p class="bca__claimed">✓ {{ box.message | safe }}</p>{% endif %}
     {% if live %}<p class="bca__error" x-show="message" x-text="message" x-cloak></p>{% endif %}

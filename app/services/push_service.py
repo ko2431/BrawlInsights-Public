@@ -63,9 +63,9 @@ async def enqueue(jobs: list[dict]) -> None:
             await pipe.execute()
     except Exception as e:
         if cache_module.is_transient_redis_error(e):
-            cache_module.log_transient_redis_warning(f"プッシュ通知を積めませんでした: {e}")
+            cache_module.log_transient_redis_warning(f"プッシュ通知のキュー追加に失敗しました: {e}")
         else:
-            warn(f"プッシュ通知を積めませんでした: {e}")
+            warn(f"プッシュ通知のキュー追加に失敗しました: {e}")
 
 
 async def enqueue_board(*, notification_id: int | None, recipient_user_id: int, notification_type: str,
@@ -113,9 +113,9 @@ async def reset_thread(user_id: int, thread_id: int) -> None:
         await redis.delete(group_key(user_id, rules.GROUP_THREAD, int(thread_id)))
     except Exception as e:
         if cache_module.is_transient_redis_error(e):
-            cache_module.log_transient_redis_warning(f"プッシュ通知のまとめを消せませんでした: {e}")
+            cache_module.log_transient_redis_warning(f"プッシュ通知のまとめ状態の削除に失敗しました: {e}")
         else:
-            warn(f"プッシュ通知のまとめを消せませんでした: {e}")
+            warn(f"プッシュ通知のまとめ状態の削除に失敗しました: {e}")
 
 
 # --- 端末 -------------------------------------------------------------------------------------

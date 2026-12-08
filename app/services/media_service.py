@@ -127,15 +127,15 @@ def process_image(data: bytes, *, max_side: int, variants: tuple[str, ...] = ())
     try:
         im = Image.open(io.BytesIO(data))
     except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
-        raise MediaError("not_image", "画像のファイルではありません。", "This file is not an image.")
+        raise MediaError("not_image", "画像ファイルではありません", "This file is not an image.")
     try:
         source_format = im.format
         if source_format not in ALLOWED_FORMATS:
-            raise MediaError("format", "JPEG・PNG・WebP・GIF の画像を選んでください。", "Please choose a JPEG, PNG, WebP or GIF image.")
+            raise MediaError("format", "JPEG・PNG・WebP・GIF形式の画像を選択してください", "Please select a JPEG, PNG, WebP, or GIF image.")
         if im.width * im.height > MAX_SOURCE_PIXELS:
-            raise MediaError("pixels", "画像が大きすぎます（4,000万画素まで）。", "The image is too large (up to 40 megapixels).")
+            raise MediaError("pixels", "画像サイズが大きすぎます（4,000万画素まで）", "The image is too large (up to 40 megapixels).")
         if getattr(im, "is_animated", False) and source_format != "MPO":
-            raise MediaError("animated", "動く画像（アニメーション）には対応していません。", "Animated images are not supported.")
+            raise MediaError("animated", "アニメーション画像には対応していません", "Animated images are not supported.")
         if source_format in ("JPEG", "MPO") and max(im.size) > max_side:
             # 大きい JPEG は縮めながら読む（速い。仕上がりの大きさより小さくはならない）
             ratio = max_side / max(im.size)
@@ -167,8 +167,8 @@ def process_image(data: bytes, *, max_side: int, variants: tuple[str, ...] = ())
     except MediaError:
         raise
     except Exception as e:
-        logger.info(f"画像の変換に失敗しました（{type(e).__name__}: {e}）")
-        raise MediaError("process", "画像を読み込めませんでした。別の画像で試してください。", "Could not read the image. Please try another one.")
+        logger.info(f"画像の変換に失敗しました ({type(e).__name__}: {e})")
+        raise MediaError("process", "画像を読み込めませんでした。別の画像でお試しください。", "Could not read the image. Please try another one.")
     finally:
         im.close()
 
@@ -177,13 +177,13 @@ def process_image(data: bytes, *, max_side: int, variants: tuple[str, ...] = ())
 def get_rule(kind: str) -> KindRule:
     rule = KINDS.get(kind)
     if rule is None:
-        raise MediaError("kind", "画像の種類が正しくありません。", "Invalid image type.")
+        raise MediaError("kind", "画像の種類が不正です", "Invalid image type.")
     return rule
 
 
 def check_permission(user: Any, rule: KindRule) -> None:
     if not user or (rule.perm is not None and not user.has_perm(rule.perm)):
-        raise MediaError("perm", "画像を上げる権限がありません。", "You don't have permission to upload images.", status=403)
+        raise MediaError("perm", "画像をアップロードする権限がありません", "You don't have permission to upload images.", status=403)
 
 
 async def consume_rate_limit(user_id: int, kind: str, rule: KindRule) -> None:
@@ -224,13 +224,13 @@ async def upload(db: asyncpg.Connection, *, kind: str, data: bytes, filename: st
     """画像を作り直して保存し、media に入れる。同じファイルを前に上げていれば、それを返す（rule.dedupe のとき）。"""
     rule = get_rule(kind)
     if not media_storage.is_enabled():
-        logger.warning(f"画像のアップロードを、保存しないサーバーで受けました（kind={kind}）。Nginx の設定を確認してください")
+        logger.warning(f"保存非対応サーバーで画像アップロードを受信しました (kind={kind})。Nginx設定を確認してください")
         raise MediaError(
-            "storage", "今は画像を上げられません。少し待ってからもう一度試してください。",
+            "storage", "現在画像をアップロードできません。少し待ってからもう一度お試しください。",
             "Images can't be uploaded right now. Please try again later.", status=503,
         )
     if len(data) > MAX_UPLOAD_BYTES:
-        raise MediaError("too_large", "画像は 10MB までです。", "Images must be 10 MB or smaller.", status=413)
+        raise MediaError("too_large", "画像サイズは10MB以下にしてください", "Images must be 10 MB or smaller.", status=413)
     sha256 = hashlib.sha256(data).hexdigest()
     existing = None
     if rule.dedupe:
@@ -264,8 +264,8 @@ async def upload(db: asyncpg.Connection, *, kind: str, data: bytes, filename: st
         await asyncio.to_thread(media_storage.delete_files, kind, key)
         raise
     logger.info(
-        f"画像をアップロードしました（kind={kind}, ID: {row['id']}, ユーザー ID: {user_id}, "
-        f"{processed.width}x{processed.height}, {len(data):,} → {len(processed.files['']):,} バイト）"
+        f"画像をアップロードしました (kind={kind}, id={row['id']}, user_id={user_id}, "
+        f"size={processed.width}x{processed.height}, bytes={len(data):,}->{len(processed.files['']):,})"
     )
     return {**to_item(row, lang=lang), "reused": False}
 

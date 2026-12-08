@@ -166,7 +166,7 @@
             F.busy(tagNext);
             const r = await verifier.start();
             F.idle(tagNext);
-            if (!r.ok && !r.stale) tagCheck.fail(r.message || T('確認を始められませんでした。もう一度お試しください', "Couldn't start. Please try again"));
+            if (!r.ok && !r.stale) tagCheck.fail(r.message || T('確認を開始できませんでした。もう一度お試しください。', "Couldn't start. Please try again."));
             if (r.ok) verifier.setWho(tagCheck.player());
             update();
         });
@@ -239,7 +239,7 @@
             F.busy(next);
             const r = await verifier.start();
             F.idle(next);
-            if (!r.ok && !r.stale) tagCheck.fail(r.message || T('確認を始められませんでした。もう一度お試しください', "Couldn't start. Please try again"));
+            if (!r.ok && !r.stale) tagCheck.fail(r.message || T('確認を開始できませんでした。もう一度お試しください。', "Couldn't start. Please try again."));
             if (r.ok) verifier.setWho(tagCheck.player());
             update();
         });
@@ -294,7 +294,7 @@
             if (status === 400) {
                 F.status(ast, { s: 'err', t: data.message || T('もう一度最初からお試しください', 'Please start over') });
             } else if (!ok) {
-                F.status(ast, { s: 'err', t: T('確認できませんでした。もう一度お試しください', "Couldn't check. Please try again") });
+                F.status(ast, { s: 'err', t: T('確認できませんでした。もう一度お試しください。', "Couldn't check. Please try again.") });
             } else {
                 F.status(ast, qOk ? { s: 'ok', t: T('正解', 'Correct') } : { s: 'err', t: T('答えが正しくありません', 'The answers are not correct') });
             }
@@ -339,7 +339,7 @@
                     const card = $('#auth-verify');
                     card.hidden = false;
                     card.classList.add('is-noicon');
-                    F.status(card.querySelector('.fk-status'), { s: 'err', t: r.message || T('確認を始められませんでした。ページを読み込み直してください', "Couldn't start. Please reload the page") });
+                    F.status(card.querySelector('.fk-status'), { s: 'err', t: r.message || T('確認を開始できませんでした。ページを再読み込みしてください。', "Couldn't start. Please reload the page.") });
                     card.querySelector('.fk-verify__btn').hidden = true;
                 }
             });

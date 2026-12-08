@@ -137,7 +137,7 @@ async def _cache_version() -> int:
         value = await r.get(CACHE_VERSION_KEY)
         return int(value) if value else 0
     except Exception as e:  # Redis が落ちていても表示は続ける（DB から読む）
-        logger.warning(f"お知らせのキャッシュの版の取得に失敗しました: {e}")
+        logger.warning(f"お知らせキャッシュのバージョン取得に失敗しました: {e}")
         return 0
 
 
@@ -149,7 +149,7 @@ async def bump_cache_version() -> None:
     try:
         await r.incr(CACHE_VERSION_KEY)
     except Exception as e:
-        logger.warning(f"お知らせのキャッシュの版の更新に失敗しました: {e}")
+        logger.warning(f"お知らせキャッシュのバージョン更新に失敗しました: {e}")
 
 
 async def _next_scheduled_ttl(db: asyncpg.Connection) -> int:
@@ -443,21 +443,21 @@ def clean_post_input(data: dict[str, Any]) -> dict[str, Any]:
     for key in ("show_web", "show_ios", "show_android", "show_ja", "show_en", "on_home", "listed"):
         out[key] = bool(data.get(key))
     if not (out["show_web"] or out["show_ios"] or out["show_android"]):
-        raise AnnouncementError("掲載する端末を1つ以上選んでください。")
+        raise AnnouncementError("掲載する端末を1つ以上選択してください。")
     if not (out["show_ja"] or out["show_en"]):
-        raise AnnouncementError("掲載する言語を1つ以上選んでください。")
+        raise AnnouncementError("掲載する言語を1つ以上選択してください。")
     for lang in LANGS:
         title = sanitize_title(data.get(f"title_{lang}") or "")
         body = sanitize_body(data.get(f"body_{lang}") or "")
         if len(html_to_text(title)) > TITLE_MAX_TEXT:
-            raise AnnouncementError(f"{'日本語' if lang == 'ja' else '英語'}のタイトルが長すぎます（{TITLE_MAX_TEXT}字まで）。")
+            raise AnnouncementError(f"{'日本語' if lang == 'ja' else '英語'}のタイトルが長すぎます（{TITLE_MAX_TEXT}文字まで）。")
         if len(body) > BODY_MAX_HTML:
             raise AnnouncementError(f"{'日本語' if lang == 'ja' else '英語'}の本文が長すぎます。")
         out[f"title_{lang}"] = title
         out[f"body_{lang}"] = "" if is_blank_body(body) else body
     published_at = data.get("published_at")
     if published_at is not None and not isinstance(published_at, datetime.datetime):
-        raise AnnouncementError("公開の日時が正しくありません。")
+        raise AnnouncementError("公開日時が正しくありません。")
     if status == "published":
         if published_at is None:
             published_at = datetime.datetime.now(datetime.timezone.utc)
@@ -465,9 +465,9 @@ def clean_post_input(data: dict[str, Any]) -> dict[str, Any]:
             if not out[f"show_{lang}"]:
                 continue
             if not html_to_text(out[f"title_{lang}"]):
-                raise AnnouncementError(f"{label}のタイトルを入力してください（{label}に掲載しないなら、言語のチェックを外してください）。")
+                raise AnnouncementError(f"{label}のタイトルを入力してください（{label}に掲載しない場合は言語のチェックを外してください）。")
             if not out[f"body_{lang}"]:
-                raise AnnouncementError(f"{label}の本文を入力してください（{label}に掲載しないなら、言語のチェックを外してください）。")
+                raise AnnouncementError(f"{label}の本文を入力してください（{label}に掲載しない場合は言語のチェックを外してください）。")
     out["published_at"] = published_at
     for key in ("source_type", "source_id", "source_role"):
         value = data.get(key)
@@ -511,7 +511,7 @@ async def save_post(
                     raise AnnouncementError("削除済みのお知らせは編集できません。先に復元してください。", code="deleted")
                 if expected_version is not None and current["version"] != expected_version:
                     raise AnnouncementError(
-                        "ほかの管理者がこのお知らせを先に保存しました。最新の内容を読み込んでから保存してください。",
+                        "他の管理者がこのお知らせを先に保存しました。最新の内容を読み込んでから保存してください。",
                         code="conflict",
                     )
                 changed = any(current[key] != values[key] for key in EDITABLE_FIELDS)
@@ -535,7 +535,7 @@ async def save_post(
     except asyncpg.PostgresError as e:
         raise DataBaseError(e) from e
     await bump_cache_version()
-    logger.info(f"お知らせ #{row['id']} を{'作成' if action == 'create' else '更新'}しました（版 {row['version']}）。")
+    logger.info(f"お知らせ #{row['id']} を{'作成' if action == 'create' else '更新'}しました (version={row['version']})")
     return {"row": dict(row), "changed": changed}
 
 
@@ -567,7 +567,7 @@ async def set_deleted(db: asyncpg.Connection, post_id: int, *, deleted: bool, us
     except asyncpg.PostgresError as e:
         raise DataBaseError(e) from e
     await bump_cache_version()
-    logger.info(f"お知らせ #{post_id} を{'削除' if deleted else '復元'}しました。")
+    logger.info(f"お知らせ #{post_id} を{'削除' if deleted else '復元'}しました")
     return dict(row)
 
 
@@ -643,7 +643,7 @@ def clean_template_input(data: dict[str, Any]) -> dict[str, Any]:
         if is_blank_body(out[f"body_{lang}"]):
             out[f"body_{lang}"] = ""
     if kind == "snippet" and not (out["body_ja"] or out["body_en"]):
-        raise AnnouncementError("部品の中身が空です。")
+        raise AnnouncementError("定型文の内容が空です。")
     return out
 
 

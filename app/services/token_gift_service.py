@@ -143,7 +143,7 @@ def _gift_error_messages(lang: str) -> dict[str, str]:
         return {
             "recipient_at_limit": "相手のトークンが所持上限に達しているため、トークンを贈ることができません。",
             "multi_account": "複数アカウントを作成してトークンを贈り合う自演行為は固く禁止されています。不正行為が発覚した場合、利用制限の対象となることがあります。",
-            "insufficient_tokens": "トークンが足りません。",
+            "insufficient_tokens": "トークンが不足しています。",
             "permission": "このチャットに参加する権限がありません。",
             "prohibit_posting": "現在投稿機能が制限されています。一時的なシステムの障害時、または利用規約に違反する投稿が確認された場合、投稿機能が制限されることがあります。",
             "blocked": "このユーザーにはトークンを贈ることができません。",
@@ -222,7 +222,7 @@ async def attach_token_gift_payloads(db: asyncpg.Connection, messages: list[Any]
             try:
                 main_account_name = await get_player_name(user.main_account, db)
             except Exception as e:
-                logger.debug(f"進呈先メインアカウント名の取得に失敗: user_id={recipient_id}, error={e}")
+                logger.debug(f"進呈先メインアカウント名の取得に失敗しました (user_id={recipient_id}): {e}")
         recipient_profiles[recipient_id] = {
             "user_name": user.name,
             "main_account_tag": user.main_account,
@@ -623,6 +623,6 @@ async def delete_token_gift_comment(
 
     await delete_cache(f"message:{message_id}")
     logger.info(
-        f"トークン進呈コメントを削除: gift_id={row['id']}, message_id={message_id}, actor={actor.id}"
+        f"トークン進呈コメントを削除しました (gift_id={row['id']}, message_id={message_id}, actor={actor.id})"
     )
     return row["thread_id"]

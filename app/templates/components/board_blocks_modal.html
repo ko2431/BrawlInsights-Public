@@ -17,21 +17,21 @@
         <div class="post-modal-body board-blocks-modal__body">
             <p class="board-blocks-modal__note">
                 {% if current_user %}
-                    {% if lang == "ja" %}このアカウントでブロックしたユーザーです。解除すると、そのユーザーの投稿やメッセージがまた表示されます。{% else %}Users blocked on this account. Unblocking shows their posts and messages again.{% endif %}
+                    {% if lang == "ja" %}このアカウントでブロックしたユーザーです。解除すると、そのユーザーの投稿やメッセージが再び表示されます。{% else %}Users blocked on this account. Unblocking shows their posts and messages again.{% endif %}
                 {% else %}
-                    {% if lang == "ja" %}ログインしていない間に、この端末でブロックしたユーザーです。解除すると、そのユーザーの投稿がまた表示されます。{% else %}Users blocked on this device while logged out. Unblocking shows their posts again.{% endif %}
+                    {% if lang == "ja" %}未ログイン状態でこの端末からブロックしたユーザーです。解除すると、そのユーザーの投稿が再び表示されます。{% else %}Users blocked on this device while logged out. Unblocking shows their posts again.{% endif %}
                 {% endif %}
             </p>
 
             {# 読み込み中 #}
             <div class="board-blocks-modal__status" x-show="isLoading">
                 <span class="board-blocks-modal__spinner" aria-hidden="true"></span>
-                <span>{% if lang == "ja" %}読み込み中...{% else %}Loading...{% endif %}</span>
+                <span>{% if lang == "ja" %}読み込み中…{% else %}Loading…{% endif %}</span>
             </div>
 
             {# 読み込みエラー #}
             <div class="board-blocks-modal__status board-blocks-modal__status--column" x-show="!isLoading && loadError" x-cloak>
-                <span>{% if lang == "ja" %}ブロック一覧を読み込めませんでした。{% else %}Could not load your block list.{% endif %}</span>
+                <span>{% if lang == "ja" %}ブロック一覧を読み込めませんでした{% else %}Could not load your block list{% endif %}</span>
                 <button type="button" class="button button--secondary button--small" @click="load()">{% if lang == "ja" %}再読み込み{% else %}Retry{% endif %}</button>
             </div>
 
@@ -67,20 +67,20 @@
 
             <div class="board-blocks-modal__more" x-show="!isLoading && hasMore" x-cloak>
                 <button type="button" class="button button--secondary button--small" :disabled="isLoadingMore" @click="load(true)"
-                        x-text="isLoadingMore ? '{% if lang == "ja" %}読み込み中...{% else %}Loading...{% endif %}' : '{% if lang == "ja" %}もっと見る{% else %}Show More{% endif %}'"></button>
+                        x-text="isLoadingMore ? '{% if lang == "ja" %}読み込み中…{% else %}Loading…{% endif %}' : '{% if lang == "ja" %}もっと見る{% else %}Show More{% endif %}'"></button>
             </div>
         </div>
         {# すべて解除 (押し間違いを防ぐため2回押しで実行) #}
         <footer class="board-blocks-modal__footer" x-show="!isLoading && !loadError && (activeCount > 0 || hasMore)" x-cloak>
             <p class="board-blocks-modal__footer-hint" :class="{ 'board-blocks-modal__footer-hint--visible': isConfirmingResetAll }">
-                {% if lang == "ja" %}もう一度押すと全員を解除します{% else %}Tap again to unblock everyone{% endif %}
+                {% if lang == "ja" %}もう一度押すと全員のブロックが解除されます{% else %}Tap again to unblock everyone{% endif %}
             </p>
             <button type="button" class="button button--small board-blocks-modal__reset-all"
                     :class="isConfirmingResetAll ? 'button--danger board-blocks-modal__reset-all--confirming' : 'button--secondary'"
                     :disabled="isResettingAll"
                     @click="requestResetAll()"
                     x-text="isResettingAll
-                        ? '{% if lang == "ja" %}解除中...{% else %}Removing...{% endif %}'
+                        ? '{% if lang == "ja" %}解除中…{% else %}Removing…{% endif %}'
                         : '{% if lang == "ja" %}すべて解除{% else %}Unblock All{% endif %}'">
             </button>
         </footer>

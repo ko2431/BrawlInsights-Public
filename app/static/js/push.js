@@ -16,8 +16,8 @@
     const SYNC_MS = 24 * 3600 * 1000;
     const LOGOUT_WAIT_MS = 1500;
     const SUGGEST_TEXT = {
-        tournament: ['試合の開始やチェックインの開始を、プッシュ通知で受け取れます。', 'Get push notifications when your match or check-in starts.'],
-        board: ['この投稿にメッセージが届いたら、プッシュ通知で受け取れます。', 'Get a push notification when someone messages on your post.'],
+        tournament: ['試合開始やチェックイン開始をプッシュ通知で受け取れます。', 'Get push notifications when your match or check-in starts.'],
+        board: ['この投稿にメッセージが届いた際、プッシュ通知で受け取れます。', 'Get a push notification when someone messages on your post.'],
     };
 
     function isApp() {
@@ -179,7 +179,7 @@
                 <p class="bi-toast-prompt__title"></p>
                 <p class="bi-toast-prompt__text"></p>
                 <div class="bi-toast-prompt__actions">
-                    <button type="button" class="bi-toast-prompt__btn" data-act="later">${ja ? 'あとで' : 'Not now'}</button>
+                    <button type="button" class="bi-toast-prompt__btn" data-act="later">${ja ? '後で' : 'Not now'}</button>
                     <button type="button" class="bi-toast-prompt__btn bi-toast-prompt__btn--primary" data-act="on">${ja ? 'オンにする' : 'Turn on'}</button>
                 </div>
             </div>`;
@@ -212,11 +212,11 @@
                 try { result = await enable(); } catch (err) { result = 'error'; }
                 if (result === 'on') {
                     showResult('ok', ja ? 'オンにしました' : 'Turned on',
-                        ja ? 'プッシュ通知をオンにしました。受け取る通知は、アカウントタブのオプションで設定できます。'
-                            : 'Push notifications are on. You can set what you get in Optional Settings on the Account tab.');
+                        ja ? 'プッシュ通知をオンにしました。受け取る通知はアカウントタブのオプションから設定できます。'
+                            : 'Push notifications are on. You can configure what you receive in Options on the Account tab.');
                 } else if (result === 'denied') {
                     showResult('ng', ja ? 'オンにできませんでした' : "Couldn't turn on",
-                        ja ? 'ブラウザで通知がブロックされています。ブラウザの設定で、このサイトの通知を許可してください。'
+                        ja ? 'ブラウザで通知がブロックされています。ブラウザの設定からこのサイトの通知を許可してください。'
                             : 'Notifications are blocked in your browser. Allow notifications for this site in your browser settings.');
                 } else if (result === 'off') {
                     snooze();
@@ -247,15 +247,15 @@
     window.biPushSettings = function (init) {
         // この端末で受け取れないとき・切り替えられないときの説明（スイッチの下に出し、押したときにも出す）
         const NOTE = {
-            denied: ['ブラウザで通知がブロックされています。ブラウザの設定で、このサイトの通知を許可すると受け取れます。', 'Notifications are blocked in your browser. Allow notifications for this site in your browser settings to receive them.'],
-            unsupported: ['このブラウザでは、プッシュ通知を受け取れません。', "This browser can't receive push notifications."],
+            denied: ['ブラウザで通知がブロックされています。ブラウザの設定からこのサイトの通知を許可すると受け取れます。', 'Notifications are blocked in your browser. Allow notifications for this site in your browser settings to receive them.'],
+            unsupported: ['このブラウザではプッシュ通知を受け取れません。', "This browser can't receive push notifications."],
             // アプリ版のプッシュ通知（15.3）が出たら、アプリを案内する（cfg.appReleased）
             ios_browser: cfg.appReleased
-                ? ['iPhone・iPadのブラウザでは、プッシュ通知を受け取れません。アプリ版なら、プッシュ通知を受け取れます。', "Push notifications aren't available in browsers on iPhone and iPad. Use the app to get push notifications."]
-                : ['iPhone・iPadのブラウザでは、プッシュ通知を受け取れません。', "Push notifications aren't available in browsers on iPhone and iPad."],
-            app_pending: ['アプリ版のプッシュ通知は、今後のアップデートで対応します。', 'Push notifications in the app are coming in a future update.'],
-            app_update: ['アプリを最新版に更新すると、プッシュ通知を受け取れます。', 'Update the app to the latest version to receive push notifications.'],
-            insecure: ['プッシュ通知は、HTTPSで開いたページでのみ使えます。', 'Push notifications are only available on pages opened over HTTPS.'],
+                ? ['iPhone・iPadのブラウザではプッシュ通知を受け取れません。アプリ版ではプッシュ通知を利用できます。', "Push notifications aren't available in browsers on iPhone and iPad. Use the app to get push notifications."]
+                : ['iPhone・iPadのブラウザではプッシュ通知を受け取れません。', "Push notifications aren't available in browsers on iPhone and iPad."],
+            app_pending: ['アプリ版のプッシュ通知は今後のアップデートで対応予定です。', 'Push notifications in the app are coming in a future update.'],
+            app_update: ['アプリを最新版に更新するとプッシュ通知を受け取れます。', 'Update the app to the latest version to receive push notifications.'],
+            insecure: ['プッシュ通知はHTTPSで開いたページでのみ利用できます。', 'Push notifications are only available on pages opened over HTTPS.'],
         };
         // 押せない項目を押したときの小さなお知らせ（NOTE は設定の下の注記にも出すので、こちらは別に持つ。改行の後は2行目）
         const NOTICE = {
@@ -263,9 +263,9 @@
             ios_browser: cfg.appReleased
                 ? ['iPhone・iPadのブラウザではプッシュ通知を受け取れません\nプッシュ通知はアプリ版で利用できます', "Push notifications aren't available in browsers on iPhone and iPad\nPush notifications are available in the app"]
                 : ['iPhone・iPadのブラウザではプッシュ通知を受け取れません', "Push notifications aren't available in browsers on iPhone and iPad"],
-            app_pending: ['アプリ版のプッシュ通知は今後のアップデートで対応します', 'Push notifications in the app are coming in a future update'],
+            app_pending: ['アプリ版のプッシュ通知は今後のアップデートで対応予定です', 'Push notifications in the app are coming in a future update'],
             app_update: ['アップデートが必要です\nアプリを更新するとプッシュ通知を設定できます', 'Update required\nUpdate the app to set up push notifications'],
-            insecure: ['プッシュ通知はHTTPSで開いたページでのみ使えます', 'Push notifications are only available on pages opened over HTTPS'],
+            insecure: ['プッシュ通知はHTTPSで開いたページでのみ利用できます', 'Push notifications are only available on pages opened over HTTPS'],
         };
         const DEVICE_OFF = ['設定するにはプッシュ通知をオンにしてください\n「この端末で受け取る」をオンにしてください', 'Turn on push notifications to change this\nTurn on "Receive on This Device"'];
         const SAVE_DELAY_MS = 500; // 続けて押したときは、止まってから最後の状態だけ保存する
