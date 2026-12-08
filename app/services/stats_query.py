@@ -10,6 +10,7 @@ from __future__ import annotations
 import datetime
 import hashlib
 import json
+import re
 from collections import defaultdict
 from typing import Any, Iterable
 
@@ -17,6 +18,7 @@ import asyncpg
 
 from app.core.cache import get_redis
 from app.core.logger import logger
+from app.db.db import acquire_shared_db
 from app.services import stats_registry
 from app.services.stats_collector import JST, LATENCY_BUCKETS_MS
 from app.services.stats_registry import Metric
@@ -26,8 +28,9 @@ CACHE_KEY = "stats:q:{}"
 OTHER_KEY = "(other)"
 TOTAL_KEY = "total"
 GRAINS = ("hour", "day", "week", "month")
-MAX_TOP = 30
+MAX_TOP = 100
 LATENCY_INF_MS = 10000  # 最後の幅（5秒超）の上端の目安
+_PERCENTILE_RE = re.compile(r"^p([1-9]\d?)$")
 
 
 class QueryError(ValueError):
@@ -91,7 +94,7 @@ async def _fetch(
     """(日 or 時間, 内訳の値の並び, 値, live を含むか) の一覧。"""
     for key in group_dims + tuple(k for k, _ in where):
         if key not in metric.dims:
-            raise QueryError(f"{metric.key} には内訳 {key} がありません")
+            raise QueryError(f"{metric.key}に内訳「{key}」はありません")
     if hourly:
         table, time_col = "stats_hourly", "hour"
         params: list[Any] = [
@@ -213,15 +216,24 @@ async def _base_series(
     """内訳の値（なしは total）→ 期間 → 値。"""
     hourly = grain == "hour"
     group_dims = (by,) if by else ()
-    rows = await _fetch(db, metric, start, end, hourly=hourly, group_dims=group_dims, where=where)
     if metric.kind == "cumulative":
-        # 日ごと・時間ごとの差にしてから期間にまとめる
+        # 期間初日・初時間の差分も算出できるよう、1日（時間粒度は前日分）前から取得して対象期間だけ残す
+        fetch_start = start - datetime.timedelta(days=1)
+        rows = await _fetch(db, metric, fetch_start, end, hourly=hourly, group_dims=group_dims, where=where)
         per_group: dict[tuple[str, ...], dict[Any, float]] = defaultdict(dict)
         live_of: dict[Any, bool] = {}
         for t, group, value, is_live in rows:
             per_group[group][t] = per_group[group].get(t, 0.0) + value
             live_of[t] = live_of.get(t, False) or is_live
-        rows = [(t, group, v, live_of.get(t, True)) for group, pts in per_group.items() for t, v in _to_daily_diffs(pts).items()]
+        cutoff = datetime.datetime.combine(start, datetime.time.min, tzinfo=JST) if hourly else start
+        rows = [
+            (t, group, v, live_of.get(t, True))
+            for group, pts in per_group.items()
+            for t, v in _to_daily_diffs(pts).items()
+            if t >= cutoff
+        ]
+    else:
+        rows = await _fetch(db, metric, start, end, hourly=hourly, group_dims=group_dims, where=where)
     groups, live = _bucket_points(rows, grain, hourly)
     out: dict[str, dict[Any, float]] = {}
     for group, periods in groups.items():
@@ -279,6 +291,12 @@ async def _latency_series(
     base = stats_registry.get(metric.derive["base"])
     group_key = metric.derive["by"]
     qs = [v for k, v in where if k == "q"] or (["p95"] if by else ["p50", "p95"])
+    parsed_qs: list[tuple[str, float]] = []
+    for q in qs:
+        m = _PERCENTILE_RE.match(q)
+        if not m:
+            raise QueryError(f"分位の指定が正しくありません: {q}")
+        parsed_qs.append((q, int(m.group(1)) / 100))
     other_where = tuple((k, v) for k, v in where if k != "q")
     hourly = grain == "hour"
     group_dims = ((group_key,) if by == group_key else ()) + ("bucket",)
@@ -295,10 +313,10 @@ async def _latency_series(
     names = sorted(counts, key=lambda n: weights[n], reverse=True)[:top] if by == group_key else [TOTAL_KEY]
     out: dict[str, dict[Any, float]] = {}
     for name in names:
-        for q in qs:
+        for q, q_val in parsed_qs:
             key = name if by == group_key else q
             for period, bucket_counts in counts[name].items():
-                value = _percentile(bucket_counts, int(q[1:]) / 100)
+                value = _percentile(bucket_counts, q_val)
                 if value is not None:
                     out.setdefault(key, {})[period] = value
     return out, live
@@ -339,14 +357,14 @@ async def series(
     if grain not in GRAINS:
         raise QueryError(f"粒度の指定が正しくありません: {grain}")
     if grain == "hour" and not metric.hourly:
-        raise QueryError(f"{metric_key} には1時間ごとの値がありません")
+        raise QueryError(f"{metric_key}には1時間ごとのデータがありません")
     if start > end:
-        raise QueryError("期間の始まりが終わりより後です")
+        raise QueryError("開始日は終了日以前を指定してください")
     top = max(1, min(int(top or 10), MAX_TOP))
     if by == "":
         by = None
     if by and by not in metric.dims:
-        raise QueryError(f"{metric_key} には内訳 {by} がありません")
+        raise QueryError(f"{metric_key}に内訳「{by}」はありません")
     if metric.total == "none" and not by and not where and metric.dims and not metric.derive:
         by = metric.dims[0]  # 足せない指標は、最初の内訳ごとに出す
 
@@ -401,24 +419,66 @@ def _cache_key(parts: dict[str, Any]) -> str:
     return CACHE_KEY.format(hashlib.sha1(json.dumps(parts, sort_keys=True, default=str).encode()).hexdigest())
 
 
-async def cached_series(db: asyncpg.Connection, metric_key: str, start, end, **kw) -> dict[str, Any]:
-    """series を60秒キャッシュする（同じ指定の読み直しで DB を読まない）。"""
+async def get_cached_series(metric_key: str, start, end, **kw) -> dict[str, Any] | None:
+    """Redisキャッシュから時系列を取得する（ミス時・Redis不可時は None）。"""
     key = _cache_key({"m": metric_key, "s": start, "e": end, **{k: v for k, v in kw.items()}})
     r = get_redis()
-    if r is not None:
-        try:
-            raw = await r.get(key)
-            if raw:
-                return json.loads(raw)
-        except Exception as e:
-            logger.warning(f"統計の時系列のキャッシュの読み込みに失敗しました: {e}")
-    result = await series(db, metric_key, start, end, **kw)
-    if r is not None:
-        try:
-            await r.set(key, json.dumps(result, ensure_ascii=False), ex=CACHE_TTL_SECONDS)
-        except Exception as e:
-            logger.warning(f"統計の時系列のキャッシュの書き込みに失敗しました: {e}")
+    if r is None:
+        return None
+    try:
+        raw = await r.get(key)
+        if raw:
+            return json.loads(raw)
+    except Exception as e:
+        logger.warning(f"統計時系列キャッシュの読み込みに失敗しました: {e}")
+    return None
+
+
+async def set_cached_series(result: dict[str, Any], metric_key: str, start, end, **kw) -> None:
+    """時系列をRedisに60秒キャッシュする。"""
+    key = _cache_key({"m": metric_key, "s": start, "e": end, **{k: v for k, v in kw.items()}})
+    r = get_redis()
+    if r is None:
+        return
+    try:
+        await r.set(key, json.dumps(result, ensure_ascii=False), ex=CACHE_TTL_SECONDS)
+    except Exception as e:
+        logger.warning(f"統計時系列キャッシュの書き込みに失敗しました: {e}")
+
+
+async def cached_series(db: asyncpg.Connection | None, metric_key: str, start, end, **kw) -> dict[str, Any]:
+    """series を60秒キャッシュする（キャッシュヒット時はDB接続を使用しない）。"""
+    cached = await get_cached_series(metric_key, start, end, **kw)
+    if cached is not None:
+        return cached
+    if db is None:
+        async with acquire_shared_db() as conn:
+            result = await series(conn, metric_key, start, end, **kw)
+    else:
+        result = await series(db, metric_key, start, end, **kw)
+    await set_cached_series(result, metric_key, start, end, **kw)
     return result
+
+
+async def cached_series_batch(
+    metric_keys: list[str], start, end, **kw
+) -> list[dict[str, Any]]:
+    """複数指標をキャッシュ優先で取得し、キャッシュミス分のみ1本のDB接続でまとめて取得する。"""
+    results: list[dict[str, Any] | None] = [None] * len(metric_keys)
+    misses: list[tuple[int, str]] = []
+    for idx, metric_key in enumerate(metric_keys):
+        cached = await get_cached_series(metric_key, start, end, **kw)
+        if cached is not None:
+            results[idx] = cached
+        else:
+            misses.append((idx, metric_key))
+    if misses:
+        async with acquire_shared_db() as conn:
+            for idx, metric_key in misses:
+                res = await series(conn, metric_key, start, end, **kw)
+                results[idx] = res
+                await set_cached_series(res, metric_key, start, end, **kw)
+    return [r for r in results if r is not None]
 
 
 def to_csv(results: list[dict[str, Any]]) -> str:
@@ -474,26 +534,30 @@ async def save_annotation(db: asyncpg.Connection, data: dict[str, Any], user_id:
     if kind not in ANNOTATION_KINDS:
         raise QueryError("種類の指定が正しくありません")
     if not title:
-        raise QueryError("題名を入力してください")
+        raise QueryError("タイトルを入力してください")
     if len(title) > 200 or (detail and len(detail) > 2000):
-        raise QueryError("題名は200文字、詳細は2000文字までです")
+        raise QueryError("タイトルは200文字、詳細は2000文字までです")
     start = _parse_jst_minute(data.get("start"))
     if start is None:
         raise QueryError("開始日時を入力してください")
     end = _parse_jst_minute(data.get("end"))
     if end is not None and end < start:
-        raise QueryError("終了日時は開始日時より後にしてください")
+        raise QueryError("終了日時は開始日時以降を指定してください")
     annotation_id = data.get("id")
-    if annotation_id:
+    if annotation_id is not None and annotation_id != "":
+        try:
+            aid = int(annotation_id)
+        except (TypeError, ValueError) as e:
+            raise QueryError("注釈IDの形式が正しくありません") from e
         row = await db.fetchrow(
             """
             UPDATE stats_annotations SET kind = $2, title = $3, detail = $4, start_at = $5, end_at = $6
             WHERE id = $1 AND source = 'manual' RETURNING id
             """,
-            int(annotation_id), kind, title, detail, start, end,
+            aid, kind, title, detail, start, end,
         )
         if row is None:
-            raise QueryError("編集できる注釈が見つかりません（自動で記録された注釈は編集できません）")
+            raise QueryError("編集可能な注釈が見つかりません（自動記録された注釈は編集できません）")
     else:
         row = await db.fetchrow(
             """
@@ -511,5 +575,5 @@ async def delete_annotation(db: asyncpg.Connection, annotation_id: int) -> dict[
         "DELETE FROM stats_annotations WHERE id = $1 AND source = 'manual' RETURNING id, kind, title", annotation_id
     )
     if row is None:
-        raise QueryError("削除できる注釈が見つかりません（自動で記録された注釈は削除できません）")
+        raise QueryError("削除可能な注釈が見つかりません（自動記録された注釈は削除できません）")
     return dict(row)

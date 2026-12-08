@@ -75,26 +75,30 @@ async def admin_stats_series(
     where: str | None = Query(None, description="key:value をカンマ区切りで"),
     top: int = Query(10),
     format: str = Query("json"),
-    db: asyncpg.Connection = Depends(get_shared_db),
 ):
     categories = stats_registry.visible_categories(request.state.current_user)
     keys = [k.strip() for k in metric.split(",") if k.strip()][:MAX_METRICS]
     try:
+        if not keys:
+            raise stats_query.QueryError("指標を指定してください")
+        if grain not in stats_query.GRAINS:
+            raise stats_query.QueryError(f"粒度の指定が正しくありません: {grain}")
         end = _parse_date(to, _today())
         start = _parse_date(from_, end - datetime.timedelta(days=DEFAULT_DAYS - 1))
-        if (end - start).days + 1 > MAX_DAYS.get(grain, 0):
-            raise stats_query.QueryError(f"期間が長すぎます（{grain} は {MAX_DAYS.get(grain, 0)}日まで）")
+        if start > end:
+            raise stats_query.QueryError("開始日は終了日以前を指定してください")
+        if (end - start).days + 1 > MAX_DAYS[grain]:
+            raise stats_query.QueryError(f"期間が長すぎます（{grain}は最大{MAX_DAYS[grain]}日間まで）")
         conditions = stats_query.parse_where(where)
-        results = []
         for key in keys:
             definition = stats_registry.get(key)
             if definition is None:
                 raise stats_query.QueryError(f"指標が見つかりません: {key}")
             if definition.category not in categories:
                 return _error(f"この指標を閲覧する権限がありません: {key}", 403)
-            results.append(await stats_query.cached_series(
-                db, key, start, end, grain=grain, by=by or None, where=conditions, top=top,
-            ))
+        results = await stats_query.cached_series_batch(
+            keys, start, end, grain=grain, by=by or None, where=conditions, top=top,
+        )
     except stats_query.QueryError as e:
         return _error(str(e))
     if format == "csv":
@@ -144,9 +148,12 @@ async def admin_stats_annotation_delete(
 ):
     user = request.state.current_user
     try:
-        deleted = await stats_query.delete_annotation(db, int(payload.get("id") or 0))
-    except (stats_query.QueryError, ValueError) as e:
-        return _error(str(e))
+        raw_id = payload.get("id")
+        if raw_id is None or raw_id == "":
+            raise stats_query.QueryError("注釈IDを指定してください")
+        deleted = await stats_query.delete_annotation(db, int(raw_id))
+    except (stats_query.QueryError, ValueError, TypeError) as e:
+        return _error(str(e) if isinstance(e, stats_query.QueryError) else "注釈IDの形式が正しくありません")
     await record_admin_audit(
         db, user, "stats.annotation.delete", summary=f"統計の注釈を削除しました: {deleted['title']}",
         target_type="stats_annotation", target_id=deleted["id"], payload=deleted, ip=get_remote_ip(request),

@@ -762,3 +762,60 @@ async def test_manual_annotations_can_be_saved_and_deleted(test_db_pool):
         await stats_query.delete_annotation(conn, saved["id"])
         assert await conn.fetchval("SELECT count(*) FROM stats_annotations WHERE source = 'manual'") == 0
         await _clear_stats_tables(conn)
+
+
+def test_registry_tabs_match_categories():
+    from app.services import stats_registry
+
+    tab_cat = {key: cat for key, _, cat in stats_registry.TABS}
+    for m in stats_registry.METRICS.values():
+        assert tab_cat[m.tab] == m.category, f"{m.key}: tab={m.tab}({tab_cat[m.tab]}) != category={m.category}"
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_cumulative_first_day_diff_and_input_validation(test_db_pool):
+    from app.services import stats_query
+
+    d = lambda i: QDAY + datetime.timedelta(days=i)  # noqa: E731
+    async with test_db_pool.acquire() as conn:
+        await _clear_stats_tables(conn)
+        for i in range(4):
+            await stats_collector.set_daily(conn, d(i), [
+                ("db.xact_commit_total", {}, 100 * (i + 1)),
+                ("req.server", "bucket=50;server=Parent", 10),
+            ])
+        # d(0) に前日データがあるので、d(1)〜d(3) 指定時は初日 d(1) も欠損せず差分 100 が出る
+        r = await stats_query.series(conn, "db.xact_commit_total", d(1), d(3))
+        assert [p[1] for p in r["series"][0]["points"]] == [100, 100, 100]
+        # 不正な分位指定は 500 ではなく QueryError
+        for bad_q in ("abc", "p0", "p100", "p999"):
+            with pytest.raises(stats_query.QueryError):
+                await stats_query.series(conn, "calc.latency", d(0), d(1), where=(("q", bad_q),))
+        # 不正な注釈IDは QueryError
+        with pytest.raises(stats_query.QueryError):
+            await stats_query.save_annotation(conn, {"id": "not-an-int", "kind": "outage", "title": "x", "start": "2099-05-01T12:00"}, None)
+        await _clear_stats_tables(conn)
+
+
+async def test_cached_series_batch_skips_db_on_full_cache_hit(monkeypatch):
+    from app.services import stats_query
+
+    sample = {"metric": "users.total", "series": []}
+    store: dict[str, str] = {}
+
+    class CacheRedis:
+        async def get(self, key):
+            return store.get(key)
+
+        async def set(self, key, val, ex=None):
+            store[key] = val
+
+    monkeypatch.setattr(stats_query, "get_redis", lambda: CacheRedis())
+    await stats_query.set_cached_series(sample, "users.total", QDAY, QDAY, grain="day", by=None, where=(), top=10)
+
+    def fail_acquire():
+        raise AssertionError("キャッシュヒット時はDB接続を取得してはいけない")
+
+    monkeypatch.setattr(stats_query, "acquire_shared_db", fail_acquire)
+    results = await stats_query.cached_series_batch(["users.total"], QDAY, QDAY, grain="day", by=None, where=(), top=10)
+    assert results == [sample]

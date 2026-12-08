@@ -1,7 +1,6 @@
 // 管理者向けの統計データ（templates/admin/stats.html・css/pages/admin_stats.css。docs/plans/admin_stats_plan_2026-12-06.md 14章）。
 // 数字は /admin/api/stats/catalog（定義の一覧）・series（時系列）・annotations（注釈）から読む。
-// タブごとのカードは TAB_CARDS に並べる。定義の一覧にあってここに無い指標は、タブの最後に汎用のカードで出す。
-// 見た目は 14.6 の決定（概要はタイル＋大きく動いたもの＋注釈、注釈はグラフの縦の線、内訳は積み上げ、計測前は薄い帯）。
+// タブごとのカードは TAB_CARDS に並べる。定義の一覧にあってここに無い指標（hidden を除く）は、タブの最後に汎用のカードで出す。
 (function () {
     'use strict';
     const root = document.getElementById('adminStats');
@@ -9,8 +8,10 @@
 
     const API = { catalog: root.dataset.catalog, series: root.dataset.series, notes: root.dataset.annotations, noteSave: root.dataset.annotationSave, noteDelete: root.dataset.annotationDelete };
     const PREF_KEY = 'bi_admin_stats_prefs';
-    const FIRST_DAY = '2025-05-23';  // usage_stats の最初の日（最も古い記録）
+    const FIRST_DAY = '2025-05-23';  // 旧統計データの最初の日（最も古い記録）
     const DAY_MS = 86400000;
+    const MAX_BATCH_METRICS = 12;
+    const MAX_CONCURRENT_REQUESTS = 4;
     const CHART_FONT = "-apple-system, BlinkMacSystemFont, 'Hiragino Kaku Gothic ProN', 'Segoe UI', 'Yu Gothic UI', 'Meiryo', Roboto, 'Noto Sans JP', sans-serif";
     const PALETTE = ['#5b7fd6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#6250d6', '#e34948', '#4cc9f0', '#8bc34a', '#b07cd8', '#d98e5f', '#5fd8b0'];
     const OTHER_COLOR = '#b9b9b9';
@@ -19,15 +20,11 @@
         release: ['リリース', '#5b7fd6'], campaign: ['企画', '#eda100'], tournament: ['大会', '#1baf7a'], outage: ['障害', '#e34948'],
         game_update: ['ブロスタ', '#6250d6'], notice: ['お知らせ', '#4cc9f0'], config: ['設定', '#8d6e63'], deploy: ['デプロイ', '#9a9a9a'], other: ['その他', '#b07cd8'],
     };
-    // 注釈を足すときの種類の名前（一覧の札より長く書く）
-    const KIND_NAMES = { game_update: 'ブロスタのアップデート', outage: '障害', config: '設定の変更', notice: 'お知らせ・告知', campaign: '企画', tournament: '大会', release: 'リリース', deploy: 'デプロイ', other: 'その他' };
+    const KIND_NAMES = { game_update: 'ブロスタアップデート', outage: '障害', config: '設定変更', notice: 'お知らせ・告知', campaign: '企画', tournament: '大会', release: 'リリース', deploy: 'デプロイ', other: 'その他' };
     const RANGES = [[7, '7日'], [30, '30日'], [90, '90日'], [365, '1年'], ['all', '全期間']];
-    const HOURLY_MAX_RANGE = 7;  // 1時間ごとは7日まで（API は31日まで読めるが、点が多すぎて読みにくい）
+    const HOURLY_MAX_RANGE = 7;
 
     // ---------- タブごとのカード ----------
-    // line: 1つの指標の推移（by: 選べる内訳。initialBy: 最初に選ぶ内訳。fixedBy: 合計を出さない。only: 決まった内訳だけ。where: 絞り込み）
-    // multi: 複数の指標を1つのグラフに / pair: 発行と消費（入りと出の棒と差し引きの線） / dist: 最新の日の分布
-    // tiles: 概要の数字 / movers: 大きく動いたもの / notes: 注釈の一覧
     const TILES = [
         { metric: 'users.dau' }, { metric: 'users.new' }, { metric: 'req.count', where: 'bot:0', label: 'リクエスト（ボットを除く）' },
         { metric: 'board.posts' }, { metric: 'board.messages' }, { metric: 'image.jobs' }, { metric: 'campaign.minigame_plays' },
@@ -48,25 +45,24 @@
             L('calc.dau_mau'),
             L('users.new', { by: ['lang'] }),
             L('users.total', { by: ['lang'] }),
-            MULTI('active', '30日以内に来た人', '人', [{ metric: 'users.active30' }, { metric: 'users.active30_delete_ads', label: 'うち広告削除' }]),
+            MULTI('active', '過去30日間のアクティブユーザー', '人', [{ metric: 'users.active30' }, { metric: 'users.active30_delete_ads', label: 'うち広告削除' }]),
             L('user.register', { by: ['platform', 'lang'] }),
             L('user.login', { by: ['platform', 'lang'] }),
             L('users.pv_total'),
             { type: 'dist', metric: 'users.bookmarks' }, { type: 'dist', metric: 'users.history' },
             { type: 'dist', metric: 'users.bookmark_limit' }, { type: 'dist', metric: 'users.history_limit' },
             { type: 'dist', metric: 'users.sub_accounts' }, { type: 'dist', metric: 'users.club_bookmarks' },
-            MULTI('limits', '上限に達している人', '人', [{ metric: 'users.bookmarks_at_limit' }, { metric: 'users.history_at_limit' }]),
+            MULTI('limits', '上限到達ユーザー', '人', [{ metric: 'users.bookmarks_at_limit' }, { metric: 'users.history_at_limit' }]),
             { type: 'dist', metric: 'users.tutorial_done', sort: 'value' },
             { type: 'dist', metric: 'users.setting_on', sort: 'value', span: 2 },
             L('push.devices', { by: ['platform'] }), L('push.users', { by: ['platform'] }),
         ],
         access: [
             L('req.count', { by: ['platform', 'auth', 'bot', 'lang'], span: 2 }),
-            L('req.count', { key: 'access:routes', title: 'リクエストの多いページ（ボットを除く）', where: 'bot:0', by: ['route'], initialBy: 'route', fixedBy: true, top: 10, span: 2 }),
+            L('req.count', { key: 'access:routes', title: 'リクエスト上位ページ（ボットを除く）', where: 'bot:0', by: ['route'], initialBy: 'route', fixedBy: true, top: 10, span: 2 }),
             L('req.country', { where: 'bot:0', title: '国・地域（ボットを除く）', by: ['country'], initialBy: 'country', top: 8 }),
             L('req.app_version', { by: ['version', 'platform'], initialBy: 'version', top: 8 }),
             L('search.count', { by: ['result', 'kind', 'opt'], initialBy: 'result' }),
-            L('req.blocked', { by: ['reason', 'bot'], initialBy: 'reason' }),
         ],
         features: [
             L('image.jobs', { by: ['type', 'platform', 'ticket', 'status', 'lang'], span: 2 }),
@@ -80,7 +76,7 @@
             L('feature.retention_months', { by: ['pay'] }),
             L('reward.claim', { by: ['key'], initialBy: 'key', top: 10, span: 2 }),
             L('push.send', { by: ['kind', 'result', 'platform'], initialBy: 'result' }),
-            MULTI('announcement_push', 'お知らせのプッシュ', '通', [{ metric: 'push.announcement_sent', label: '送信' }, { metric: 'push.announcement_failed', label: '失敗' }, { metric: 'push.announcement_gone', label: '無効な端末' }]),
+            MULTI('announcement_push', 'お知らせプッシュ配信数', '通', [{ metric: 'push.announcement_sent', label: '送信' }, { metric: 'push.announcement_failed', label: '失敗' }, { metric: 'push.announcement_gone', label: '無効端末' }]),
             L('media.uploads', { by: ['kind'] }),
             L('account.player_events', { by: ['action'], initialBy: 'action' }),
         ],
@@ -92,35 +88,35 @@
             L('board.messages', { by: ['thread', 'kind'] }),
             L('board.chatters'),
             MULTI('reactions', 'リアクション・いいね・リポスト', '件', [{ metric: 'board.reactions' }, { metric: 'board.votes' }, { metric: 'board.reposts' }]),
-            MULTI('gifts', 'トークンのギフト', '', [{ metric: 'board.gifts', label: '回数' }, { metric: 'board.gift_givers', label: '贈った人' }]),
+            MULTI('gifts', 'トークンギフト', '', [{ metric: 'board.gifts', label: '回数' }, { metric: 'board.gift_givers', label: '送付ユーザー' }]),
             L('moderation.reports', { by: ['category', 'target'] }),
             MULTI('moderation', 'ブロック・ペナルティ', '件', [{ metric: 'moderation.blocks' }, { metric: 'moderation.penalties' }]),
             L('feedback.new', { by: ['type', 'platform'] }),
-            MULTI('board_totals', '投稿・メッセージの累計', '件', [{ metric: 'board.posts_total' }, { metric: 'board.messages_total' }]),
+            MULTI('board_totals', '投稿・メッセージ累計', '件', [{ metric: 'board.posts_total' }, { metric: 'board.messages_total' }]),
         ],
         campaigns: [
             L('campaign.minigame_plays', { by: ['method'] }),
             L('minigame.play', { by: ['via', 'method'], initialBy: 'via' }),
-            MULTI('minigame_people', 'ミニゲームをプレイした人・ボーナス', '', [{ metric: 'campaign.minigame_players' }, { metric: 'campaign.minigame_bonus' }]),
-            MULTI('giveaway', '事前応募型の応募', '', [{ metric: 'campaign.giveaway_entries', label: '口数' }, { metric: 'campaign.giveaway_entrants', label: '応募した人' }]),
+            MULTI('minigame_people', 'ミニゲームプレイユーザー・ボーナス', '', [{ metric: 'campaign.minigame_players' }, { metric: 'campaign.minigame_bonus' }]),
+            MULTI('giveaway', '事前応募型の応募', '', [{ metric: 'campaign.giveaway_entries', label: '口数' }, { metric: 'campaign.giveaway_entrants', label: '応募ユーザー' }]),
             L('campaign.reward_link_claims', { by: ['source'] }),
             MULTI('tournaments', '大会の作成・公開・終了・中止', '件', [{ metric: 'tournament.created', label: '作成' }, { metric: 'tournament.published', label: '公開' }, { metric: 'tournament.finished', label: '終了' }, { metric: 'tournament.cancelled', label: '中止' }], { span: 2 }),
-            MULTI('tournament_entries', '大会のエントリー・チェックイン', '件', [{ metric: 'tournament.entries' }, { metric: 'tournament.checkins' }]),
-            L('tournament.tokens', { by: ['kind'], initialBy: 'kind' }),
+            MULTI('tournament_entries', '大会エントリー・チェックイン', '件', [{ metric: 'tournament.entries' }, { metric: 'tournament.checkins' }]),
         ],
         economy: [
-            { type: 'pair', key: 'tokens', title: 'トークンの発行と消費', in: 'token.in', out: 'token.out', unit: 'トークン', span: 2 },
+            { type: 'pair', key: 'tokens', title: 'トークン発行・消費', in: 'token.in', out: 'token.out', unit: 'トークン', span: 2 },
             L('token.in', { by: ['reason'], initialBy: 'reason', top: 10 }),
             L('token.out', { by: ['reason'], initialBy: 'reason', top: 10 }),
-            { type: 'pair', key: 'tickets', title: 'チケットの発行と消費', in: 'ticket.in', out: 'ticket.out', unit: '枚' },
-            { type: 'pair', key: 'elixirs', title: 'エリクサーの発行と消費', in: 'elixir.in', out: 'elixir.out', unit: 'エリクサー' },
-            L('economy.balance', { key: 'economy:token_balance', title: 'トークンの残高の合計', where: 'currency:token' }),
+            { type: 'pair', key: 'tickets', title: 'チケット発行・消費', in: 'ticket.in', out: 'ticket.out', unit: '枚' },
+            { type: 'pair', key: 'elixirs', title: 'エリクサー発行・消費', in: 'elixir.in', out: 'elixir.out', unit: 'エリクサー' },
+            L('economy.balance', { key: 'economy:token_balance', title: 'トークン残高合計', where: 'currency:token' }),
             L('economy.holders', { by: ['currency'], initialBy: 'currency', fixedBy: true }),
-            MULTI('token_percentiles', 'トークンの残高（30日以内に来た人）', 'トークン', [{ metric: 'economy.balance_p50', where: 'currency:token', label: '中央値' }, { metric: 'economy.balance_p90', where: 'currency:token', label: '90パーセンタイル' }]),
-            L('economy.at_limit', { where: 'currency:token', title: 'トークンが上限の人' }),
-            L('economy.balance', { key: 'economy:other_balance', title: 'チケット・エリクサーの残高の合計', by: ['currency'], initialBy: 'currency', fixedBy: true, only: ['ticket', 'elixir'] }),
+            MULTI('token_percentiles', 'トークン残高（過去30日間のアクティブユーザー）', 'トークン', [{ metric: 'economy.balance_p50', where: 'currency:token', label: '中央値' }, { metric: 'economy.balance_p90', where: 'currency:token', label: '90パーセンタイル' }]),
+            L('economy.at_limit', { where: 'currency:token', title: 'トークン上限到達ユーザー' }),
+            L('economy.balance', { key: 'economy:other_balance', title: 'チケット・エリクサー残高合計', by: ['currency'], initialBy: 'currency', fixedBy: true, only: ['ticket', 'elixir'] }),
+            L('tournament.tokens', { by: ['kind'], initialBy: 'kind' }),
             L('board.gift_tokens'), L('board.gift_fees'), L('board.repost_tokens'),
-            MULTI('campaign_tokens', '企画に使われたトークン', 'トークン', [{ metric: 'campaign.minigame_tokens', label: 'ミニゲーム' }, { metric: 'campaign.giveaway_tokens', label: '事前応募型' }, { metric: 'campaign.minigame_bonus_tokens', label: 'ミニゲームのボーナス' }]),
+            MULTI('campaign_tokens', '企画関連トークン', 'トークン', [{ metric: 'campaign.minigame_tokens', label: 'ミニゲーム消費' }, { metric: 'campaign.giveaway_tokens', label: '事前応募型消費' }, { metric: 'campaign.minigame_bonus_tokens', label: 'ミニゲームボーナス' }]),
             L('campaign.minigame_tickets'),
         ],
         revenue: [
@@ -133,30 +129,31 @@
         collection: [
             L('player_update.n', { by: ['group'], initialBy: 'group', span: 2 }),
             L('player_update.new_battles', { by: ['group'], initialBy: 'group' }),
-            MULTI('found', '新しいバトルの見つかり方', '人', [{ metric: 'player_update.new_none' }, { metric: 'player_update.new_some' }, { metric: 'player_update.new_all' }]),
-            MULTI('stages', 'プレイヤーアップデートの段', '人', [{ metric: 'player_update.stage1' }, { metric: 'player_update.stage2' }, { metric: 'player_update.stage3' }]),
+            MULTI('found', '新規バトルの検出状況', '人', [{ metric: 'player_update.new_none' }, { metric: 'player_update.new_some' }, { metric: 'player_update.new_all' }]),
+            MULTI('stages', 'プレイヤーアップデートの段階', '人', [{ metric: 'player_update.stage1' }, { metric: 'player_update.stage2' }, { metric: 'player_update.stage3' }]),
             L('player_update.due'), L('player_update.errors', { by: ['group'] }),
             L('battles.saved', { by: ['type', 'mode'], initialBy: 'type', span: 2 }),
             L('api.call', { by: ['provider', 'result', 'endpoint'], initialBy: 'provider' }),
             L('calc.api_latency', { by: ['provider'] }),
             L('player.discovered', { by: ['source'] }),
             MULTI('players', 'プレイヤー数', '人', [{ metric: 'players.total' }, { metric: 'players.viewed' }, { metric: 'players.auto_acquire' }]),
-            MULTI('players_other', '無効・非アクティブのプレイヤー', '人', [{ metric: 'players.invalid' }, { metric: 'players.inactive' }]),
-            MULTI('rows', 'ログ・バトルの数', '件', [{ metric: 'player_logs.total' }, { metric: 'battles.total_estimate' }]),
+            MULTI('players_other', '無効・非アクティブプレイヤー', '人', [{ metric: 'players.invalid' }, { metric: 'players.inactive' }]),
+            MULTI('rows', 'ログ・バトル数', '件', [{ metric: 'player_logs.total' }, { metric: 'battles.total_estimate' }]),
             L('clubs.total'),
         ],
         system: [
             L('calc.latency', { by: ['server'], span: 2 }),
             L('calc.error_rate'),
             L('req.error', { by: ['status', 'route'], initialBy: 'status' }),
+            L('req.blocked', { by: ['reason', 'bot'], initialBy: 'reason' }),
             L('calc.route_latency', { by: ['route'], initialBy: 'route', fixedBy: true, top: 10, span: 2 }),
             L('host.load5', BY_SERVER), L('host.mem_available_bytes', BY_SERVER), L('host.swap_free_bytes', BY_SERVER), L('host.disk_used_bytes', BY_SERVER),
             L('db.size_bytes'), L('db.connections_by_state', { by: ['state'], initialBy: 'state' }),
-            MULTI('db_xact', 'DB のコミット・ロールバック（日ごとの差）', '回', [{ metric: 'db.xact_commit_total' }, { metric: 'db.xact_rollback_total' }]),
+            MULTI('db_xact', 'DBコミット・ロールバック（日次差分）', '回', [{ metric: 'db.xact_commit_total' }, { metric: 'db.xact_rollback_total' }]),
             L('db.temp_bytes_total'),
-            MULTI('redis_memory', 'Redis のメモリ', 'バイト', [{ metric: 'redis.used_memory' }, { metric: 'redis.used_memory_rss' }]),
+            MULTI('redis_memory', 'Redisメモリ', 'バイト', [{ metric: 'redis.used_memory' }, { metric: 'redis.used_memory_rss' }]),
             L('redis.keys'),
-            MULTI('redis_hits', 'Redis のヒット・ミス（日ごとの差）', '回', [{ metric: 'redis.keyspace_hits_total' }, { metric: 'redis.keyspace_misses_total' }]),
+            MULTI('redis_hits', 'Redisヒット・ミス（日次差分）', '回', [{ metric: 'redis.keyspace_hits_total' }, { metric: 'redis.keyspace_misses_total' }]),
             L('worker.runs', { by: ['status', 'task'], initialBy: 'status' }),
             L('worker.seconds', { by: ['task'], initialBy: 'task', top: 10, span: 2 }),
             { type: 'dist', metric: 'db.table_bytes', sort: 'value', span: 2 },
@@ -165,10 +162,10 @@
 
     // ---------- 状態 ----------
     const readJson = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
-    const writeJson = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 記憶できなくても操作はできる */ } };
+    const writeJson = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 保存不可でも続行 */ } };
     const S = Object.assign({ tab: 'overview', range: 30, grain: 'auto', compare: false, by: {}, kinds: { deploy: false } }, readJson(PREF_KEY, {}));
     const save = () => writeJson(PREF_KEY, S);
-    let CAT = null;          // 定義の一覧
+    let CAT = null;
     let charts = [];
     let renderSeq = 0;
     const seriesCache = new Map();
@@ -184,14 +181,13 @@
         return opts;
     }
     function period() {
-        // 1時間ごとは今日の途中まで、ほかは昨日まで（今日は途中なので）
-        const hourly = S.grain === 'hour' && hourlyAllowed();
+        // 概要タブは常に昨日までの日次集計、それ以外は1時間ごと選択時のみ今日まで
+        const hourly = S.tab !== 'overview' && S.grain === 'hour' && hourlyAllowed();
         const to = hourly ? jstToday() : addDays(jstToday(), -1);
         const from = S.range === 'all' ? FIRST_DAY : addDays(to, -(S.range - 1));
-        const grain = hourly ? 'hour' : S.grain !== 'auto' && S.grain !== 'hour' ? S.grain : (S.range === 'all' ? 'month' : S.range >= 365 ? 'week' : 'day');
+        const grain = S.tab === 'overview' ? 'day' : hourly ? 'hour' : S.grain !== 'auto' && S.grain !== 'hour' ? S.grain : (S.range === 'all' ? 'month' : S.range >= 365 ? 'week' : 'day');
         return { from, to, grain, days: daysBetween(from, to) + 1 };
     }
-    // その指標で使える粒度（1時間ごとの記録が無い指標は、昨日までの日ごと）
     function grainFor(m, P) {
         if (P.grain === 'hour' && !(m && m.hourly)) return { grain: 'day', from: addDays(P.from, -1), to: addDays(P.to, -1), fallback: true };
         return { grain: P.grain, from: P.from, to: P.to, fallback: false };
@@ -208,7 +204,7 @@
             return nf(x, x < 10 ? 2 : 1) + u[i];
         }
         if (unit === '秒' || unit === '分' || unit === 'ミリ秒') return nf(v, Math.abs(v) < 10 ? 2 : Math.abs(v) < 100 ? 1 : 0) + unit;
-        if (compact && Math.abs(v) >= 100000) return nf(v / 10000, Math.abs(v) >= 10000000 ? 0 : 1) + '万' + (unit || '');
+        if (compact && Math.abs(v) >= 10000) return nf(v / 10000, Math.abs(v) >= 1000000 ? 0 : 1) + '万' + (unit || '');
         return nf(v, Math.abs(v) < 10 && v % 1 ? 2 : 0) + (unit || '');
     }
     function axisLabel(p, grain) {
@@ -219,26 +215,92 @@
     const grainWord = { hour: '1時間ごと', day: '日ごと', week: '週ごと', month: '月ごと' };
     const metricOf = (key) => (CAT && CAT.metrics[key]) || null;
 
-    // ---------- 読み込み ----------
+    // ---------- 読み込み（バッチ統合＋同時接続制限） ----------
+    let activeRequests = 0;
+    const reqQueue = [];
+    function runLimited(fn) {
+        return new Promise((resolve, reject) => {
+            const run = () => {
+                activeRequests++;
+                Promise.resolve().then(fn).then(resolve, reject).finally(() => {
+                    activeRequests--;
+                    if (reqQueue.length) reqQueue.shift()();
+                });
+            };
+            if (activeRequests < MAX_CONCURRENT_REQUESTS) run();
+            else reqQueue.push(run);
+        });
+    }
     async function getJson(url, opts) {
         const res = await fetch(url, Object.assign({ headers: { Accept: 'application/json' }, credentials: 'same-origin' }, opts || {}));
         const data = await res.json().catch(() => ({}));
         if (!res.ok || data.success === false) throw new Error(data.message || `読み込みに失敗しました（${res.status}）`);
         return data;
     }
-    function fetchSeries(q) {
-        const params = new URLSearchParams({ metric: q.metric, from: q.from, to: q.to, grain: q.grain || 'day' });
-        if (q.by) params.set('by', q.by);
-        if (q.where) params.set('where', q.where);
-        if (q.top) params.set('top', q.top);
-        const url = `${API.series}?${params}`;
-        if (!seriesCache.has(url)) seriesCache.set(url, getJson(url).then((d) => d.results[0]).catch((e) => { seriesCache.delete(url); throw e; }));
-        return seriesCache.get(url);
+
+    const pendingBatches = new Map();
+    let batchScheduled = false;
+    function seriesCacheKey(q) {
+        return JSON.stringify([q.metric, q.from, q.to, q.grain || 'day', q.by || '', q.where || '', q.top || '']);
     }
+    function flushBatches() {
+        batchScheduled = false;
+        const groups = Array.from(pendingBatches.values());
+        pendingBatches.clear();
+        for (const group of groups) {
+            for (let i = 0; i < group.items.length; i += MAX_BATCH_METRICS) {
+                const chunk = group.items.slice(i, i + MAX_BATCH_METRICS);
+                const params = new URLSearchParams({
+                    metric: chunk.map((x) => x.metric).join(','),
+                    from: group.from, to: group.to, grain: group.grain,
+                });
+                if (group.by) params.set('by', group.by);
+                if (group.where) params.set('where', group.where);
+                if (group.top) params.set('top', group.top);
+                const url = `${API.series}?${params}`;
+                runLimited(() => getJson(url)).then((data) => {
+                    const byMetric = new Map((data.results || []).map((r) => [r.metric, r]));
+                    chunk.forEach((item) => {
+                        const r = byMetric.get(item.metric);
+                        if (r) item.resolve(r);
+                        else {
+                            seriesCache.delete(item.cacheKey);
+                            item.reject(new Error(`指標が見つかりません: ${item.metric}`));
+                        }
+                    });
+                }).catch((err) => {
+                    chunk.forEach((item) => {
+                        seriesCache.delete(item.cacheKey);
+                        item.reject(err);
+                    });
+                });
+            }
+        }
+    }
+    function fetchSeries(q) {
+        const key = seriesCacheKey(q);
+        if (seriesCache.has(key)) return seriesCache.get(key);
+        const groupKey = JSON.stringify([q.from, q.to, q.grain || 'day', q.by || '', q.where || '', q.top || '']);
+        const promise = new Promise((resolve, reject) => {
+            if (!pendingBatches.has(groupKey)) {
+                pendingBatches.set(groupKey, { from: q.from, to: q.to, grain: q.grain || 'day', by: q.by || '', where: q.where || '', top: q.top || '', items: [] });
+            }
+            pendingBatches.get(groupKey).items.push({ metric: q.metric, cacheKey: key, resolve, reject });
+            if (!batchScheduled) {
+                batchScheduled = true;
+                queueMicrotask(flushBatches);
+            }
+        });
+        seriesCache.set(key, promise);
+        return promise;
+    }
+
     let notesCache = null;
     function fetchNotes(from, to) {
         const key = `${from}|${to}`;
-        if (!notesCache || notesCache.key !== key) notesCache = { key, p: getJson(`${API.notes}?from=${from}&to=${to}`).then((d) => d.annotations) };
+        if (!notesCache || notesCache.key !== key) {
+            notesCache = { key, p: runLimited(() => getJson(`${API.notes}?from=${from}&to=${to}`)).then((d) => d.annotations).catch((e) => { notesCache = null; throw e; }) };
+        }
         return notesCache.p;
     }
     const visibleNotes = (notes) => notes.filter((n) => S.kinds[n.kind] !== false);
@@ -260,11 +322,18 @@
     document.addEventListener('focusout', hideTip);
     window.addEventListener('scroll', hideTip, { passive: true });
 
-    // ---------- グラフの共通の部品 ----------
+    // ---------- グラフ共通部品 ----------
     function theme() {
         const cs = getComputedStyle(root);
         const v = (n) => cs.getPropertyValue(n).trim();
-        return { card: v('--as-card') || '#fff', mut: v('--color-777') || '#777', grid: v('--color-eee') || '#eee', band: v('--as-band') || 'rgba(0,0,0,.05)', accent: v('--as-accent') || '#5b7fd6' };
+        return {
+            card: v('--as-card') || '#fff',
+            mut: v('--color-777') || '#777',
+            legend: v('--as-legend') || '#555',
+            grid: v('--color-eee') || '#eee',
+            band: v('--as-band') || 'rgba(0,0,0,.05)',
+            accent: v('--as-accent') || '#5b7fd6',
+        };
     }
     function baseOptions(th, unit) {
         return {
@@ -283,14 +352,13 @@
             },
         };
     }
-    const legendOn = { display: true, position: 'bottom', labels: { boxWidth: 8, boxHeight: 8, usePointStyle: true, pointStyle: 'circle', font: { size: 11 }, padding: 10 } };
+    const legendOn = (th) => ({ display: true, position: 'bottom', labels: { color: th.legend, boxWidth: 8, boxHeight: 8, usePointStyle: true, pointStyle: 'circle', font: { size: 11 }, padding: 10 } });
     function grainEnd(p, grain) {
         const d = p.slice(0, 10);
         if (grain === 'week') return addDays(d, 6);
         if (grain === 'month') { const y = Number(d.slice(0, 4)), m = Number(d.slice(5, 7)); return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); }
         return d;
     }
-    // 計測前の薄い帯と、注釈の縦の線（バトル履歴のシーズンの線と同じ見せ方）
     function overlayPlugin(periods, notes, first, grain) {
         const cut = (s) => (grain === 'hour' ? s.slice(0, 13) : s.slice(0, 10));
         const indexOf = (stamp) => {
@@ -330,10 +398,9 @@
             },
         };
     }
-    // 吹き出しの見出しに、その期間に始まった注釈も出す
     function tipTitle(p, grain, notes) {
         if (!p) return '';
-        const head = grain === 'week' ? `${p} の週` : grain === 'month' ? p.slice(0, 7) : grain === 'hour' ? p.replace('T', ' ') : p;
+        const head = grain === 'week' ? `${p}の週` : grain === 'month' ? p.slice(0, 7) : grain === 'hour' ? p.replace('T', ' ') : p;
         const start = grain === 'hour' ? p.slice(0, 13) : p.slice(0, 10);
         const end = grain === 'hour' ? start : grainEnd(p, grain);
         const hits = (notes || []).filter((n) => { const s = grain === 'hour' ? n.start.slice(0, 13) : n.start.slice(0, 10); return s >= start && s <= end; });
@@ -343,7 +410,7 @@
     // ---------- カードの外枠 ----------
     function helpText(m) {
         if (!m) return '';
-        return [m.desc, m.since ? `記録の開始: ${m.since}` : '', m.note ? `注意: ${m.note}` : '', m.unit ? `単位: ${m.unit}` : ''].filter(Boolean).join('\n');
+        return [m.desc, m.since ? `記録開始: ${m.since}` : '', m.note ? `注意: ${m.note}` : '', m.unit ? `単位: ${m.unit}` : ''].filter(Boolean).join('\n');
     }
     function cardHtml(spec, title, help) {
         return `<section class="as-card${spec.span === 2 ? ' as-span2' : ''}" data-key="${esc(spec.key)}">
@@ -351,7 +418,7 @@
             <div class="as-card__tools"></div></div><div class="as-card__body"><p class="as-empty">読み込み中…</p></div></section>`;
     }
     const seg = (name, value, opts, small) => `<span class="as-seg${small ? ' as-seg--s' : ''}" data-seg="${name}">${opts.map(([v, l]) => `<button type="button" data-v="${esc(v)}"${String(v) === String(value) ? ' class="is-on"' : ''}>${esc(l)}</button>`).join('')}</span>`;
-    const copyBtn = '<button type="button" class="as-copy" data-act="copy" data-tip="このカードの数字と定義が Markdown でコピーされます">AI用にコピー</button>';
+    const copyBtn = '<button type="button" class="as-copy" data-act="copy" data-tip="このカードの数値と定義がMarkdown形式でコピーされます">AI用にコピー</button>';
 
     function mount(el, config) {
         if (!window.Chart || !el) return null;
@@ -364,7 +431,6 @@
         charts = charts.filter((c) => { if (card.contains(c.canvas)) { c.destroy(); return false; } return true; });
     }
 
-    // 期間の値（件数は合計、状態は最後の値、ほかは平均）
     function periodValue(kind, values) {
         const vs = values.filter((v) => v != null);
         if (!vs.length) return null;
@@ -372,45 +438,48 @@
         if (kind === 'snapshot') return vs[vs.length - 1];
         return vs.reduce((s, v) => s + v, 0) / vs.length;
     }
-    const valueWord = (kind) => (kind === 'flow' || kind === 'cumulative' ? '期間の合計' : kind === 'snapshot' ? '最新' : '期間の平均');
+    const valueWord = (kind) => (kind === 'flow' || kind === 'cumulative' ? '期間合計' : kind === 'snapshot' ? '最新' : '期間平均');
     function deltaHtml(now, prev, unit) {
-        if (now == null || prev == null || prev === 0) return '<span class="as-delta is-flat">前の期間 —</span>';
+        if (now == null || prev == null || prev === 0) return '<span class="as-delta is-flat">前期間 —</span>';
         const r = (now - prev) / Math.abs(prev) * 100;
         const cls = Math.abs(r) < 0.5 ? 'is-flat' : r > 0 ? 'is-up' : 'is-down';
-        return `<span class="as-delta ${cls}" data-tip="前の期間: ${esc(fmt(prev, unit))}">${r > 0 ? '+' : ''}${nf(r, 1)}%</span>`;
+        return `<span class="as-delta ${cls}" data-tip="前期間: ${esc(fmt(prev, unit))}">${r > 0 ? '+' : ''}${nf(r, 1)}%</span>`;
     }
     const fallbackNote = (g) => (g.fallback ? '<p class="as-card__note">1時間ごとの記録がない指標のため、昨日までの日ごとの値を表示しています</p>' : '');
+    const allLabelOf = (m) => ((m.kind === 'flow' || m.kind === 'cumulative') && !m.derived ? '合計' : '全体');
 
     // ---------- 推移のカード ----------
     async function renderLine(card, spec, seq) {
         const m = metricOf(spec.metric);
         if (!m) { card.remove(); return; }
+        const cardSeq = (card._seq = (card._seq || 0) + 1);
         const P = period();
         const G = grainFor(m, P);
         const byOpts = (spec.by || []).filter((d) => m.dims.some((x) => x.key === d));
         const saved = Object.prototype.hasOwnProperty.call(S.by, spec.key) ? S.by[spec.key] : (spec.initialBy || '');
         const by = byOpts.includes(saved) || (saved === '' && !spec.fixedBy) ? saved : (spec.initialBy || '');
         const dimLabel = (k) => (m.dims.find((x) => x.key === k) || {}).label || k;
-        const segOpts = [...(spec.fixedBy ? [] : [['', '合計']]), ...byOpts.map((k) => [k, dimLabel(k)])];
+        const segOpts = [...(spec.fixedBy ? [] : [['', allLabelOf(m)]]), ...byOpts.map((k) => [k, dimLabel(k)])];
         card.querySelector('.as-card__tools').innerHTML = (segOpts.length > 1 ? seg('by', by, segOpts, true) : '') + copyBtn;
         const body = card.querySelector('.as-card__body');
 
+        const canCompare = S.compare && S.range !== 'all' && !by;
         const [main, prev, notes] = await Promise.all([
             fetchSeries({ metric: m.key, from: G.from, to: G.to, grain: G.grain, by, where: spec.where, top: spec.top || 8 }),
-            S.compare && !by ? fetchSeries({ metric: m.key, from: addDays(G.from, -P.days), to: addDays(G.from, -1), grain: G.grain, where: spec.where }) : null,
+            canCompare ? fetchSeries({ metric: m.key, from: addDays(G.from, -P.days), to: addDays(G.from, -1), grain: G.grain, where: spec.where }) : null,
             fetchNotes(P.from, P.to),
         ]);
-        if (seq !== renderSeq) return;
-        if (spec.only && by) main.series = spec.only.map((k) => main.series.find((x) => x.key === k)).filter(Boolean);  // 決まった内訳だけ（この順で）
-        card._data = { spec, metric: m, main };
-        const periods = main.series.length ? main.series[0].points.map((p) => p[0]) : [];
-        const hasData = main.series.some((s) => s.points.some((p) => p[1] != null));
+        if (seq !== renderSeq || cardSeq !== card._seq) return;
+        const series = spec.only && by ? spec.only.map((k) => main.series.find((x) => x.key === k)).filter(Boolean) : main.series;
+        card._data = { spec, metric: m, main: { ...main, series }, period: G };
+        const periods = series.length ? series[0].points.map((p) => p[0]) : [];
+        const hasData = series.some((s) => s.points.some((p) => p[1] != null));
         destroyIn(card);
         if (!hasData) {
-            body.innerHTML = `<p class="as-empty">この期間の記録はありません${main.first ? `（${esc(main.first)} から記録）` : m.since ? `（${esc(m.since)}）` : ''}</p>`;
+            body.innerHTML = `<p class="as-empty">この期間の記録はありません${main.first ? `（${esc(main.first)}から記録）` : m.since ? `（${esc(m.since)}）` : ''}</p>`;
             return;
         }
-        const totalSeries = main.series.length === 1 && main.series[0].key === 'total' ? main.series[0] : null;
+        const totalSeries = series.length === 1 && series[0].key === 'total' ? series[0] : null;
         const now = totalSeries ? periodValue(m.kind, totalSeries.points.map((p) => p[1])) : null;
         const prevNow = prev && prev.series[0] ? periodValue(m.kind, prev.series[0].points.map((p) => p[1])) : null;
         const nowHtml = totalSeries ? `<div class="as-card__now"><b>${fmt(now, m.unit)}</b><span class="as-card__cap">${valueWord(m.kind)}</span>${prev ? deltaHtml(now, prevNow, m.unit) : ''}</div>` : '';
@@ -418,12 +487,11 @@
         body.innerHTML = `${nowHtml}<div class="as-chart${spec.span === 2 ? ' as-chart--l' : ''}"><canvas></canvas></div>${fallbackNote(G)}`;
 
         const th = theme();
-        // 積み上げるのは足せる指標だけ（通貨ごとの残高など、合計が出せないものは線を並べる）
         const additive = ['flow', 'snapshot', 'cumulative'].includes(m.kind) && !m.derived && m.total !== 'none';
-        const stacked = !!by && additive && main.series.length > 1;
+        const stacked = !!by && additive && series.length > 1;
         const useBars = m.kind === 'flow' && periods.length <= 45;
-        const datasets = main.series.map((s, i) => {
-            const single = main.series.length === 1;
+        const datasets = series.map((s, i) => {
+            const single = series.length === 1;
             const color = s.key === '(other)' ? OTHER_COLOR : (single ? th.accent : PALETTE[i % PALETTE.length]);
             const base = { label: s.label, data: s.points.map((p) => p[1]), borderColor: color, backgroundColor: color, spanGaps: false };
             if (useBars) return { ...base, type: 'bar', borderRadius: 3, maxBarThickness: 26, stack: stacked ? 's' : undefined, backgroundColor: single ? color + 'cc' : color };
@@ -433,11 +501,11 @@
         });
         if (prev && prev.series[0]) {
             const pv = prev.series[0].points.map((p) => p[1]);
-            datasets.push({ type: 'line', label: '前の期間', data: periods.map((_, i) => (i < pv.length ? pv[i] : null)), borderColor: th.mut, borderDash: [4, 4], borderWidth: 1.5, pointRadius: 0, fill: false, tension: 0.25 });
+            datasets.push({ type: 'line', label: '前期間', data: periods.map((_, i) => (i < pv.length ? pv[i] : null)), borderColor: th.mut, borderDash: [4, 4], borderWidth: 1.5, pointRadius: 0, fill: false, tension: 0.25 });
         }
         const o = baseOptions(th, m.unit);
         if (stacked) { o.scales.x.stacked = true; o.scales.y.stacked = true; }
-        if (datasets.length > 1) o.plugins.legend = legendOn;
+        if (datasets.length > 1) o.plugins.legend = legendOn(th);
         o.plugins.tooltip.callbacks.title = (items) => (items.length ? tipTitle(periods[items[0].dataIndex], G.grain, vnotes) : '');
         mount(body.querySelector('canvas'), { type: useBars ? 'bar' : 'line', data: { labels: periods.map((p) => axisLabel(p, G.grain)), datasets }, options: o, plugins: [overlayPlugin(periods, vnotes, main.first, G.grain)] });
     }
@@ -447,7 +515,6 @@
         const items = spec.metrics.filter((x) => metricOf(x.metric));
         if (!items.length) { card.remove(); return; }
         const P = period();
-        // 1つでも1時間ごとの記録が無い指標があれば、そろえて日ごとにする
         const G = items.every((x) => metricOf(x.metric).hourly) ? grainFor(metricOf(items[0].metric), P) : grainFor(null, P);
         card.querySelector('.as-card__tools').innerHTML = copyBtn;
         const body = card.querySelector('.as-card__body');
@@ -456,8 +523,9 @@
             fetchNotes(P.from, P.to),
         ]);
         if (seq !== renderSeq) return;
-        card._data = { spec, multi: results, labels: items.map((x) => x.label || metricOf(x.metric).label) };
-        const periods = results[0].series.length ? results[0].series[0].points.map((p) => p[0]) : [];
+        card._data = { spec, multi: results, labels: items.map((x) => x.label || metricOf(x.metric).label), period: G };
+        const firstPopulated = results.find((r) => r.series && r.series.length);
+        const periods = firstPopulated ? firstPopulated.series[0].points.map((p) => p[0]) : [];
         destroyIn(card);
         if (!results.some((r) => r.series.some((s) => s.points.some((p) => p[1] != null)))) {
             const since = metricOf(items[0].metric).since;
@@ -470,15 +538,16 @@
         const th = theme();
         const datasets = results.map((r, i) => {
             const color = PALETTE[i % PALETTE.length];
-            return { label: card._data.labels[i], data: r.series[0] ? r.series[0].points.map((p) => p[1]) : [], borderColor: color, backgroundColor: color, tension: 0.25, borderWidth: 2, pointRadius: periods.length <= 31 ? 2 : 0, fill: false };
+            const pts = r.series[0] ? r.series[0].points.map((p) => p[1]) : periods.map(() => null);
+            return { label: card._data.labels[i], data: pts, borderColor: color, backgroundColor: color, tension: 0.25, borderWidth: 2, pointRadius: periods.length <= 31 ? 2 : 0, fill: false };
         });
         const o = baseOptions(th, spec.unit || metricOf(items[0].metric).unit);
-        o.plugins.legend = legendOn;
+        o.plugins.legend = legendOn(th);
         o.plugins.tooltip.callbacks.title = (it) => (it.length ? tipTitle(periods[it[0].dataIndex], G.grain, vnotes) : '');
         mount(body.querySelector('canvas'), { type: 'line', data: { labels: periods.map((p) => axisLabel(p, G.grain)), datasets }, options: o, plugins: [overlayPlugin(periods, vnotes, firsts[0], G.grain)] });
     }
 
-    // ---------- 発行と消費のカード（入りを上、出を下の棒に、差し引きを線に） ----------
+    // ---------- 発行と消費のカード ----------
     async function renderPair(card, spec, seq) {
         const mi = metricOf(spec.in), mo = metricOf(spec.out);
         if (!mi || !mo) { card.remove(); return; }
@@ -492,26 +561,29 @@
             fetchNotes(P.from, P.to),
         ]);
         if (seq !== renderSeq) return;
-        card._data = { spec, multi: [ri, ro], labels: [mi.label, mo.label] };
+        card._data = { spec, multi: [ri, ro], labels: [mi.label, mo.label], period: G };
         destroyIn(card);
         const pi = ri.series[0] ? ri.series[0].points : [], po = ro.series[0] ? ro.series[0].points : [];
         if (!pi.some((p) => p[1] != null) && !po.some((p) => p[1] != null)) {
-            body.innerHTML = `<p class="as-empty">この期間の記録はありません（${esc(mi.since || '')}）</p>`;
+            body.innerHTML = `<p class="as-empty">この期間の記録はありません${mi.since ? `（${esc(mi.since)}）` : ''}</p>`;
             return;
         }
-        const periods = pi.map((p) => p[0]);
-        const vin = pi.map((p) => p[1]), vout = po.map((p) => p[1]);
+        const basePts = pi.length ? pi : po;
+        const periods = basePts.map((p) => p[0]);
+        const vin = pi.length ? pi.map((p) => p[1]) : periods.map(() => null);
+        const vout = po.length ? po.map((p) => p[1]) : periods.map(() => null);
         const sumIn = vin.reduce((s, v) => s + (v || 0), 0), sumOut = vout.reduce((s, v) => s + (v || 0), 0);
         const net = sumIn - sumOut;
-        body.innerHTML = `<div class="as-card__now as-card__now--pair"><span class="as-card__cap">発行</span><b>${fmt(sumIn, '')}</b><span class="as-card__cap">消費</span><b>${fmt(sumOut, '')}</b><span class="as-card__cap">差し引き</span><b>${(net > 0 ? '+' : '') + fmt(net, '')}</b><span class="as-card__cap">${esc(spec.unit)}・期間の合計</span></div><div class="as-chart${spec.span === 2 ? ' as-chart--l' : ''}"><canvas></canvas></div>${fallbackNote(G)}`;
+        body.innerHTML = `<div class="as-card__now as-card__now--pair"><span class="as-card__cap">発行</span><b>${fmt(sumIn, '')}</b><span class="as-card__cap">消費</span><b>${fmt(sumOut, '')}</b><span class="as-card__cap">差し引き</span><b>${(net > 0 ? '+' : '') + fmt(net, '')}</b><span class="as-card__cap">${esc(spec.unit)}・期間合計</span></div><div class="as-chart${spec.span === 2 ? ' as-chart--l' : ''}"><canvas></canvas></div>${fallbackNote(G)}`;
         const th = theme();
         const vnotes = visibleNotes(notes);
         const o = baseOptions(th, spec.unit);
-        o.plugins.legend = legendOn;
+        o.plugins.legend = legendOn(th);
         o.scales.x.stacked = true;
         o.scales.y.beginAtZero = false;
         o.plugins.tooltip.callbacks.label = (it) => `${it.dataset.label}: ${fmt(it.dataset.label === '差し引き' ? it.parsed.y : Math.abs(it.parsed.y), spec.unit)}`;
         o.plugins.tooltip.callbacks.title = (it) => (it.length ? tipTitle(periods[it[0].dataIndex], G.grain, vnotes) : '');
+        const firsts = [ri.first, ro.first].filter(Boolean).sort();
         mount(body.querySelector('canvas'), {
             type: 'bar',
             data: {
@@ -522,12 +594,11 @@
                     { type: 'line', label: '差し引き', data: vin.map((v, i) => (v == null && vout[i] == null ? null : (v || 0) - (vout[i] || 0))), borderColor: th.accent, backgroundColor: th.accent, borderWidth: 2, pointRadius: 0, tension: 0.25 },
                 ],
             },
-            options: o, plugins: [overlayPlugin(periods, vnotes, ri.first, G.grain)],
+            options: o, plugins: [overlayPlugin(periods, vnotes, firsts[0], G.grain)],
         });
     }
 
-    // ---------- 分布のカード（最新の日） ----------
-    // 数の内訳で種類が多いときは、幅でまとめる（0〜5・6〜10・11〜20・21〜50・51〜100・101以上）
+    // ---------- 分布のカード（最新日） ----------
     const BUCKETS = [[0, 0], [1, 1], [2, 2], [3, 3], [4, 4], [5, 5], [6, 10], [11, 20], [21, 50], [51, 100], [101, Infinity]];
     function bucketRows(rows) {
         const numeric = rows.every((r) => /^\d+$/.test(r.key));
@@ -543,19 +614,34 @@
         card.querySelector('.as-card__tools').innerHTML = copyBtn;
         const body = card.querySelector('.as-card__body');
         const to = lastFullDay(period());
-        const res = await fetchSeries({ metric: m.key, from: addDays(to, -6), to, grain: 'day', by: m.dims[0].key, top: 30 });
+        const res = await fetchSeries({ metric: m.key, from: addDays(to, -6), to, grain: 'day', by: m.dims[0].key, top: 100 });
         if (seq !== renderSeq) return;
-        card._data = { spec, metric: m, main: res };
-        let rows = res.series.map((s) => { const pts = s.points.filter((p) => p[1] != null); return { label: s.label, key: s.key, v: pts.length ? pts[pts.length - 1][1] : 0, day: pts.length ? pts[pts.length - 1][0] : null }; })
-            .filter((r) => r.key !== '(other)');
+        // まず全系列から最新日を確定し、その日の値だけを採用する（過去日に消えた項目を混ぜない）
+        let latestDay = null;
+        for (const s of res.series) {
+            for (const p of s.points) {
+                if (p[1] != null && (!latestDay || p[0] > latestDay)) latestDay = p[0];
+            }
+        }
+        let rows = [];
+        if (latestDay) {
+            rows = res.series
+                .filter((s) => s.key !== '(other)')
+                .map((s) => {
+                    const pt = s.points.find((p) => p[0] === latestDay && p[1] != null);
+                    return pt ? { label: s.label, key: s.key, v: pt[1] } : null;
+                })
+                .filter(Boolean);
+        }
+        card._data = { spec, metric: m, main: res, distDay: latestDay, distRows: rows };
         if (!rows.length) { body.innerHTML = `<p class="as-empty">記録がありません${m.since ? `（${esc(m.since)}）` : ''}</p>`; return; }
-        const day = rows.map((r) => r.day).filter(Boolean).sort().pop();
         if (spec.sort === 'value') rows.sort((a, b) => b.v - a.v);
         else rows.sort((a, b) => (Number(a.key) - Number(b.key)) || String(a.key).localeCompare(String(b.key)));
         rows = bucketRows(rows) || rows;
+        card._data.distRows = rows;
         const max = Math.max(...rows.map((r) => r.v)) || 1;
         const total = rows.reduce((s, r) => s + r.v, 0) || 1;
-        body.innerHTML = `<p class="as-card__cap">${esc(day || '')} 時点${m.desc ? ' / ' + esc(m.desc) : ''}</p><ul class="as-bars">${rows.slice(0, 24).map((r) => `<li><span data-tip="${esc(r.label)}">${esc(r.label)}</span><i style="width:${(r.v / max * 100).toFixed(1)}%"></i><b data-tip="${nf(r.v / total * 100, 1)}%">${esc(fmt(r.v, m.unit === 'バイト' ? 'バイト' : ''))}</b></li>`).join('')}</ul>`;
+        body.innerHTML = `<p class="as-card__cap">${esc(latestDay || '')}時点${m.desc ? ' / ' + esc(m.desc) : ''}</p><ul class="as-bars">${rows.slice(0, 24).map((r) => `<li><span data-tip="${esc(r.label)}">${esc(r.label)}</span><i style="width:${(r.v / max * 100).toFixed(1)}%"></i><b data-tip="${nf(r.v / total * 100, 1)}%">${esc(fmt(r.v, m.unit === 'バイト' ? 'バイト' : ''))}</b></li>`).join('')}</ul>`;
     }
 
     // ---------- 概要 ----------
@@ -569,23 +655,29 @@
         const th = theme();
         const to = lastFullDay(P);
         const from = addDays(to, -(P.days - 1));
+        const withPrev = S.range !== 'all';
+        const fetchFrom = withPrev ? addDays(from, -P.days) : from;
         await Promise.all(tiles.map(async (t, i) => {
             const m = metricOf(t.metric);
-            let res;
-            try { res = await fetchSeries({ metric: t.metric, from: addDays(from, -P.days), to, grain: 'day', where: t.where }); } catch (e) { return; }
-            if (seq !== renderSeq) return;
             const el = body.querySelector(`[data-tile="${i}"]`);
+            let res;
+            try { res = await fetchSeries({ metric: t.metric, from: fetchFrom, to, grain: 'day', where: t.where }); } catch (e) {
+                if (seq === renderSeq && el) el.querySelector('.as-tile__value').textContent = '—';
+                return;
+            }
+            if (seq !== renderSeq) return;
             const pts = res.series[0] ? res.series[0].points : [];
-            const cur = pts.slice(-P.days), prev = pts.slice(0, pts.length - P.days);
+            const cur = withPrev ? pts.slice(-P.days) : pts;
+            const prev = withPrev ? pts.slice(0, Math.max(0, pts.length - P.days)) : [];
             const now = periodValue(m.kind, cur.map((p) => p[1]));
-            const before = periodValue(m.kind, prev.map((p) => p[1]));
+            const before = withPrev ? periodValue(m.kind, prev.map((p) => p[1])) : null;
             const partial = res.first && res.first > from;
-            // 数と単位を分け、単位は小さく出す（スマホの幅でも折り返さないように）
             const plainUnit = m.unit && !['%', 'バイト', '秒', '分', 'ミリ秒'].includes(m.unit);
             const num = now != null && Math.abs(now) >= 10000 ? nf(now / 10000, Math.abs(now) >= 1000000 ? 0 : 1) + '万' : fmt(now, '', false);
             const valueEl = el.querySelector('.as-tile__value');
             valueEl.innerHTML = plainUnit ? `${esc(num)}<small>${esc(m.unit)}</small>` : esc(fmt(now, m.unit, true));
-            el.querySelector('.as-tile__foot').innerHTML = (partial ? `<span class="as-card__cap">${esc(res.first.slice(5).replace('-', '/'))}〜</span>` : deltaHtml(now, before, m.unit)) + `<span class="as-card__cap">${valueWord(m.kind)}</span>`;
+            const footLeft = !withPrev ? '' : (partial ? `<span class="as-card__cap">${esc(res.first.slice(5).replace('-', '/'))}〜</span>` : deltaHtml(now, before, m.unit));
+            el.querySelector('.as-tile__foot').innerHTML = footLeft + `<span class="as-card__cap">${valueWord(m.kind)}</span>`;
             el.dataset.tip = [plainUnit && now != null && Math.abs(now) >= 10000 ? fmt(now, m.unit) : '', helpText(m)].filter(Boolean).join('\n');
             el.dataset.tab = m.tab;
             mount(el.querySelector('canvas'), {
@@ -602,21 +694,21 @@
         const rows = (await Promise.all(list.map(async (k) => {
             try {
                 const res = await fetchSeries({ metric: k, from, to, grain: 'day' });
-                if (!res.first || res.first > from) return null;  // 5週間の記録がないものは比べない
+                if (!res.first || res.first > from || !res.series || !res.series[0]) return null;
                 const vals = res.series[0].points.map((p) => p[1] || 0);
                 const recent = vals.slice(-7), base = vals.slice(0, 28);
                 const a = recent.reduce((s, v) => s + v, 0) / 7, b = base.reduce((s, v) => s + v, 0) / 28;
-                if (!b || Math.max(a, b) < 3) return null;  // 1日の平均が小さいものは、少しの差で大きく動いて見えるので外す
+                if (!b || Math.max(a, b) < 3) return null;
                 const m = metricOf(k);
                 return { key: k, label: m.label, unit: m.unit, tab: m.tab, a, b, r: (a - b) / b * 100 };
             } catch (e) { return null; }
         }))).filter((r) => r && Math.abs(r.r) >= 10).sort((x, y) => Math.abs(y.r) - Math.abs(x.r)).slice(0, 8);
         if (seq !== renderSeq) return;
-        card._data = { spec, movers: rows };
+        card._data = { spec, movers: rows, moversTo: to };
         card.querySelector('.as-card__tools').innerHTML = copyBtn;
         body.innerHTML = rows.length
-            ? `<p class="as-card__cap">${esc(to.replace(/-/g, '/'))} までの7日の1日平均と、その前の4週間の1日平均（±10%以上・1日平均3以上）</p><ul class="as-movers">${rows.map((r) => `<li data-tab="${esc(r.tab)}"><span class="as-movers__name">${esc(r.label)}</span><span class="as-movers__vals">${fmt(r.b, '')} → ${fmt(r.a, '')}</span>${deltaHtml(r.a, r.b, '')}</li>`).join('')}</ul>`
-            : '<p class="as-empty">大きく動いたものはありません</p>';
+            ? `<p class="as-card__cap">${esc(to.replace(/-/g, '/'))}までの7日間と直前4週間の1日平均を比較（±10%以上・1日平均3以上）</p><ul class="as-movers">${rows.map((r) => `<li data-tab="${esc(r.tab)}"><span class="as-movers__name">${esc(r.label)}</span><span class="as-movers__vals">${fmt(r.b, '')} → ${fmt(r.a, '')}</span>${deltaHtml(r.a, r.b, r.unit)}</li>`).join('')}</ul>`
+            : '<p class="as-empty">大きく変動した指標はありません</p>';
     }
 
     // ---------- 注釈 ----------
@@ -625,10 +717,12 @@
         const kinds = Object.entries(KIND_NAMES).map(([k, label]) => `<option value="${k}"${(n ? n.kind : 'game_update') === k ? ' selected' : ''}>${label}</option>`).join('');
         const now = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 16);
         return `<form class="as-form" data-note-form${n ? ` data-id="${n.id}"` : ''}>
-            <div class="as-form__row"><label>種類<select name="kind">${kinds}</select></label>
-            <label>開始<input type="datetime-local" name="start" required value="${esc(n ? toLocalInput(n.start) : now)}"></label>
-            <label>終了（任意）<input type="datetime-local" name="end" value="${esc(n ? toLocalInput(n.end) : '')}"></label></div>
-            <label class="as-form__wide">題名<input type="text" name="title" maxlength="200" required value="${esc(n ? n.title : '')}" placeholder="例: ブロスタのアップデート（新キャラ追加）"></label>
+            <label>種類<select name="kind">${kinds}</select></label>
+            <div class="as-form__row">
+                <label>開始<input type="datetime-local" name="start" required value="${esc(n ? toLocalInput(n.start) : now)}"></label>
+                <label>終了（任意）<input type="datetime-local" name="end" value="${esc(n ? toLocalInput(n.end) : '')}"></label>
+            </div>
+            <label class="as-form__wide">タイトル<input type="text" name="title" maxlength="200" required value="${esc(n ? n.title : '')}" placeholder="例: ブロスタアップデート（新キャラ追加）"></label>
             <label class="as-form__wide">詳細（任意）<textarea name="detail" rows="2" maxlength="2000">${esc(n ? n.detail || '' : '')}</textarea></label>
             <div class="as-form__actions">${n ? '<button type="button" class="as-copy as-form__danger" data-act="note-delete">削除</button>' : ''}<span class="as-form__msg" aria-live="polite"></span>
             <button type="button" class="as-copy" data-act="note-cancel">キャンセル</button><button type="submit" class="as-btn">${n ? '保存' : '追加'}</button></div></form>`;
@@ -638,7 +732,7 @@
         const body = card.querySelector('.as-card__body');
         const notes = await fetchNotes(P.from, P.to);
         if (seq !== renderSeq) return;
-        card._data = { spec, notes };
+        card._data = { spec, notes, period: P };
         const counts = {};
         notes.forEach((n) => { counts[n.kind] = (counts[n.kind] || 0) + 1; });
         const kinds = Object.keys(KINDS).filter((k) => counts[k]);
@@ -650,7 +744,7 @@
             const edit = CAT.canAnnotate && n.source === 'manual' ? `<button type="button" class="as-note-edit" data-act="note-edit" data-id="${n.id}">編集</button>` : '';
             return `<li><time>${esc(n.start.slice(5, 10).replace('-', '/'))}${n.end ? '〜' + esc(n.end.slice(5, 10).replace('-', '/')) : ''}</time><span><span class="as-kind" style="background:${color}">${label}</span>${esc(n.title)}${n.detail ? ` <button type="button" class="as-help" data-tip="${esc(n.detail)}" aria-label="詳細">i</button>` : ''}${edit}</span></li>`;
         };
-        body.innerHTML = `<div data-note-slot></div>${chips}<p class="as-card__note">チェックを外した種類はグラフの線にも表示されません</p><ul class="as-notes">${shown.map(row).join('') || '<li><span></span><span>この期間の注釈はありません</span></li>'}</ul>`;
+        body.innerHTML = `<div data-note-slot></div>${chips}<p class="as-card__note">非表示にした種類はグラフの縦線にも表示されません</p><ul class="as-notes">${shown.map(row).join('') || '<li><span></span><span>この期間の注釈はありません</span></li>'}</ul>`;
     }
     async function postJson(url, data) {
         return getJson(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(data) });
@@ -678,7 +772,7 @@
 
     // ---------- 定義の一覧にあってカードの無い指標（タブの最後に汎用のカードで出す） ----------
     function genericCards(tab, used) {
-        return Object.values(CAT.metrics).filter((m) => m.tab === tab && !used.has(m.key)).map((m) => {
+        return Object.values(CAT.metrics).filter((m) => m.tab === tab && !m.hidden && !used.has(m.key)).map((m) => {
             const dims = m.dims.map((d) => d.key);
             if (dims[0] === 'n') return { type: 'dist', metric: m.key };
             if (m.derived && dims[0] === 'q') return L(m.key, { by: dims.slice(1) });
@@ -710,12 +804,12 @@
         charts = [];
         renderControls();
         const P = period();
-        root.querySelector('[data-ctl="label"]').textContent = `${P.from.replace(/-/g, '/')} 〜 ${P.to.replace(/-/g, '/')}（${grainWord[P.grain]}）`;
+        root.querySelector('[data-ctl="label"]').textContent = `${P.from.replace(/-/g, '/')}〜${P.to.replace(/-/g, '/')}（${grainWord[P.grain]}）`;
         const body = root.querySelector('.as-body');
         const cards = cardsOf(S.tab).filter((c) => !c.metric || metricOf(c.metric));
         body.innerHTML = `<div class="as-grid">${cards.map((c) => {
             const m = c.metric ? metricOf(c.metric) : null;
-            const title = c.title || (m ? m.label : c.type === 'movers' ? '大きく動いたもの' : c.type === 'notes' ? '注釈（いつ何があったか）' : '');
+            const title = c.title || (m ? m.label : c.type === 'movers' ? '変動が大きい指標' : c.type === 'notes' ? '注釈' : '');
             const help = m ? helpText(m) : c.type === 'pair' ? helpText(metricOf(c.in)) : '';
             return cardHtml(c, title, help);
         }).join('')}</div>`;
@@ -723,15 +817,17 @@
     }
     function renderTabs() {
         const nav = root.querySelector('.as-tabs');
-        // 白い札（.gtabs__pill）は glass_tabs.js が持っているので残し、タブのボタンだけ入れ替える
         nav.querySelectorAll('.gtab').forEach((b) => b.remove());
-        nav.insertAdjacentHTML('beforeend', CAT.tabs.map((t) => `<button type="button" class="gtab${t.key === S.tab ? ' is-active' : ''}" data-tab="${t.key}">${esc(t.label)}</button>`).join(''));
+        nav.insertAdjacentHTML('beforeend', CAT.tabs.map((t) => `<button type="button" class="gtab${t.key === S.tab ? ' is-active' : ''}" data-tab="${esc(t.key)}">${esc(t.label)}</button>`).join(''));
         if (window.biGlassTabs) window.biGlassTabs.refresh();
     }
     function renderControls() {
         if (S.grain === 'hour' && !hourlyAllowed()) S.grain = 'auto';
         root.querySelector('[data-ctl="range"]').outerHTML = seg('range', S.range, RANGES).replace('class="as-seg"', 'class="as-seg" data-ctl="range"');
         root.querySelector('[data-ctl="grain"]').outerHTML = seg('grain', S.grain, grainOptions()).replace('class="as-seg"', 'class="as-seg" data-ctl="grain"');
+        const isOverview = S.tab === 'overview';
+        root.querySelector('[data-ctl="grain"]').hidden = isOverview;
+        root.querySelector('[data-ctl="compare-wrap"]').hidden = isOverview || S.range === 'all';
         root.querySelector('[data-ctl="compare"]').checked = !!S.compare;
     }
     function setTab(tab) {
@@ -748,18 +844,33 @@
     function cardMarkdown(card) {
         const d = card._data;
         if (!d) return '';
-        const P = period();
+        const P = d.period || period();
         const lines = [];
         const title = card.querySelector('.as-card__title').textContent;
-        lines.push(`### ${title}`, `- 期間: ${P.from}〜${P.to}（${grainWord[P.grain]}）。日付は JST。値の出どころ: live＝毎日の記録 / db＝DB から後で集計 / fill＝記録の開始後で発生しなかった期間`);
-        const def = (m) => { if (m) lines.push(`- ${m.key}: ${m.desc || m.label}（単位: ${m.unit || 'なし'}・種類: ${m.kind}）${m.since ? ' 記録の開始: ' + m.since : ''}${m.note ? ' 注意: ' + m.note : ''}`); };
+        lines.push(`### ${title}`);
+        if (d.distDay) {
+            lines.push(`- 時点: ${d.distDay}（JST）`);
+        } else if (d.moversTo) {
+            lines.push(`- 対象: ${d.moversTo}までの7日間と直前4週間の1日平均比較（JST）`);
+        } else {
+            lines.push(`- 期間: ${P.from}〜${P.to}（${grainWord[P.grain]}）。日付基準はJST。データ種別: live＝日次/毎時集計 / db＝DB集計 / fill＝記録開始後の0件補完`);
+        }
+        const def = (m) => { if (m) lines.push(`- ${m.key}: ${m.desc || m.label}（単位: ${m.unit || 'なし'}・種類: ${m.kind}）${m.since ? ' 記録開始: ' + m.since : ''}${m.note ? ' 注意: ' + m.note : ''}`); };
         const table = (series, labels) => {
-            if (!series.length) return;
-            const periods = series[0].points.map((p) => p[0]);
+            const firstPop = series.find((s) => s.points && s.points.length);
+            if (!firstPop) return;
+            const periods = firstPop.points.map((p) => p[0]);
             lines.push('', `| 期間 | ${labels.join(' | ')} |`, `|---|${labels.map(() => '---').join('|')}|`);
-            periods.forEach((p, i) => { const row = series.map((s) => (s.points[i] && s.points[i][1] != null ? s.points[i][1] : '')); if (row.some((v) => v !== '')) lines.push(`| ${p} | ${row.join(' | ')} |`); });
+            periods.forEach((p, i) => {
+                const row = series.map((s) => (s.points && s.points[i] && s.points[i][1] != null ? s.points[i][1] : ''));
+                if (row.some((v) => v !== '')) lines.push(`| ${p} | ${row.join(' | ')} |`);
+            });
         };
-        if (d.multi) {
+        if (d.distRows) {
+            def(d.metric);
+            lines.push('', '| 項目 | 値 |', '|---|---|');
+            d.distRows.forEach((r) => lines.push(`| ${r.label} | ${r.v} |`));
+        } else if (d.multi) {
             (d.spec.metrics || [{ metric: d.spec.in }, { metric: d.spec.out }]).forEach((x) => def(metricOf(x.metric)));
             table(d.multi.map((r) => r.series[0] || { points: [] }), d.labels);
         } else if (d.main) {
@@ -767,7 +878,7 @@
             if (d.main.by || d.main.where.length) lines.push(`- 内訳: ${d.main.by || 'なし'}${d.main.where.length ? '・絞り込み: ' + d.main.where.map((w) => w.join('=')).join(',') : ''}`);
             table(d.main.series, d.main.series.map((s) => s.label));
         } else if (d.movers) {
-            lines.push('', '| 指標 | 前の4週間の1日平均 | 直近7日の1日平均 | 変化 |', '|---|---|---|---|');
+            lines.push('', '| 指標 | 直前4週間の1日平均 | 直近7日間の1日平均 | 変化 |', '|---|---|---|---|');
             d.movers.forEach((r) => lines.push(`| ${r.label} (${r.key}) | ${r.b.toFixed(1)} | ${r.a.toFixed(1)} | ${r.r.toFixed(1)}% |`));
         } else if (d.notes) {
             visibleNotes(d.notes).forEach((n) => lines.push(`- ${n.start}${n.end ? '〜' + n.end : ''} [${n.kind}] ${n.title}${n.detail ? ' — ' + n.detail.replace(/\n/g, ' ') : ''}`));
@@ -802,11 +913,16 @@
         const card = act.closest('.as-card');
         if (act.dataset.act === 'copy') {
             const text = cardMarkdown(card);
-            if (!text || !navigator.clipboard) return;
+            if (!text) return;
+            const onError = () => {
+                act.textContent = 'コピーに失敗しました';
+                setTimeout(() => { act.textContent = 'AI用にコピー'; }, 1800);
+            };
+            if (!navigator.clipboard || !navigator.clipboard.writeText) { onError(); return; }
             navigator.clipboard.writeText(text).then(() => {
                 act.classList.add('is-done'); act.textContent = 'コピーしました';
                 setTimeout(() => { act.classList.remove('is-done'); act.textContent = 'AI用にコピー'; }, 1600);
-            });
+            }).catch(onError);
         } else if (act.dataset.act === 'note-add' || act.dataset.act === 'note-edit') {
             const note = act.dataset.id ? (card._data.notes || []).find((n) => String(n.id) === act.dataset.id) : null;
             const slot = card.querySelector('[data-note-slot]');
@@ -827,7 +943,7 @@
     });
     root.querySelector('[data-ctl="compare"]').addEventListener('change', (e) => { S.compare = e.target.checked; save(); render(); });
 
-    // ---------- 始める ----------
+    // ---------- 開始 ----------
     getJson(API.catalog).then((cat) => {
         CAT = { tabs: cat.tabs, metrics: Object.fromEntries(cat.metrics.map((m) => [m.key, m])), canAnnotate: !!cat.can_annotate };
         if (!CAT.tabs.some((t) => t.key === S.tab)) S.tab = 'overview';
@@ -835,7 +951,7 @@
         render();
     }).catch((e) => { root.querySelector('.as-body').innerHTML = `<p class="as-empty">${esc(e.message)}</p>`; });
 
-    // ダークモードを切り替えたら色を合わせ直す
+    // ダークモード切替時にグラフ配色を再描画
     let wasDark = document.documentElement.classList.contains('dark');
     new MutationObserver(() => {
         const dark = document.documentElement.classList.contains('dark');

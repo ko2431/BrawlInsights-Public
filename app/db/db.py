@@ -227,6 +227,18 @@ async def get_shared_db() -> AsyncGenerator[asyncpg.Connection, None]:
         await pool.release(connection)
 
 
+@asynccontextmanager
+async def acquire_shared_db() -> AsyncGenerator[asyncpg.Connection, None]:
+    """
+    キャッシュミス時など、リクエスト処理内で必要なときだけDBコネクションを取得するためのコンテキストマネージャ。
+    """
+    pool, connection = await _acquire_from_pool(timeout=settings.DB_POOL_ACQUIRE_TIMEOUT)
+    try:
+        yield connection
+    finally:
+        await pool.release(connection)
+
+
 async def get_shared_db_if_logged_in(request: Request) -> AsyncGenerator[asyncpg.Connection | None, None]:
     """ログイン中のリクエストにだけDBコネクションを渡す。未ログインなら None で、接続を確保しない。
 

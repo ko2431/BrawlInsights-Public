@@ -5,11 +5,13 @@
 .as, .as-tip {
     --as-accent: #5b7fd6; --as-accent-soft: rgba(91, 127, 214, .14);
     --as-up: #1fa863; --as-down: #e5534b; --as-track: rgba(0, 0, 0, .065); --as-mut: var(--color-777);
+    --as-legend: #555;
     --as-card: var(--bg-fdfdfd); --as-line: var(--color-ddd); --as-band: rgba(0, 0, 0, .045);
 }
 .dark .as, .dark .as-tip {
     --as-accent: #7797e6; --as-accent-soft: rgba(119, 151, 230, .2);
     --as-up: #2dbb74; --as-down: #ec6a62; --as-track: rgba(255, 255, 255, .085);
+    --as-legend: #bbb;
     --as-card: #1c1c1c; --as-band: rgba(255, 255, 255, .05);
 }
 .as-page { max-width: 1180px; }
@@ -84,6 +86,7 @@
 /* --- 注釈 --- */
 .as-notes { margin: 0; padding: 0; list-style: none; max-height: 340px; overflow-y: auto; }
 .as-notes li { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 8px; padding: 6px 2px; border-top: 1px solid var(--as-line); font-size: 12.5px; line-height: 1.45; }
+@media (min-width: 640px) { .as-notes li { grid-template-columns: 96px minmax(0, 1fr); } }
 .as-notes li:first-child { border-top: 0; }
 .as-notes time { color: var(--as-mut); font-variant-numeric: tabular-nums; }
 .as-kind { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 6px; font-size: 10.5px; font-weight: 700; line-height: 1.6; color: #fff; vertical-align: 1px; }
@@ -103,7 +106,7 @@
 .as-btn:active { transform: scale(.97); }
 .as-form { display: grid; gap: 8px; margin: 0 0 10px; padding: 10px; border-radius: 12px; background: var(--as-track); }
 .as-form label { display: grid; gap: 3px; font-size: 11.5px; color: var(--color-555); }
-.as-form__row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.as-form__row { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 8px; }
 .as-form input, .as-form select, .as-form textarea { width: 100%; min-width: 0; box-sizing: border-box; padding: 6px 8px; border: 1px solid var(--as-line); border-radius: 8px; background: var(--bg-main); color: var(--color-111); font: inherit; font-size: 13px; }
 .as-form textarea { resize: vertical; line-height: 1.5; }
 .as-form__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
