@@ -1003,7 +1003,7 @@ async def load_actor_card(db: asyncpg.Connection, actor_user_id: int) -> tuple[s
         try:
             icon_path = "/" + get_icon_path(await get_player_icon_from_db(user.main_account, db))
         except Exception as e:
-            logger.debug(f"画面内の通知の顔を取れませんでした (user_id={actor_user_id}): {e}")
+            logger.debug(f"画面内通知のアイコン取得に失敗しました (user_id={actor_user_id}): {e}")
     return user.name, icon_path
 
 
@@ -1026,7 +1026,7 @@ async def _load_actor_profiles(
                 from app.services.brawl_service import get_player_name
                 main_account_name = await get_player_name(main_account_tag, db)
             except Exception as e:
-                logger.debug(f"通知用アクター情報取得失敗 (user_id={actor_id}): {e}")
+                logger.debug(f"通知用アクター情報の取得に失敗しました (user_id={actor_id}): {e}")
         profiles[actor_id] = {
             "user_id": actor_id,
             "user_name": user.name,

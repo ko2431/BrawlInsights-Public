@@ -124,7 +124,7 @@ async def _attach_fragment_notification_badge(
             )
         except Exception as e:
             logger.error(
-                f"掲示板 fragment での通知バッジ取得中にエラー (User: {user.name}): {e}",
+                f"掲示板フラグメントの通知バッジ取得中にエラーが発生しました (user={user.name}): {e}",
                 exc_info=True,
             )
 
@@ -156,7 +156,7 @@ async def _mark_thread_notifications_read(
                 unacked_penalty_count=penalty_count,
             )
     except DataBaseError as e:
-        logger.error(f"スレッドの通知の既読処理中にDBエラー (User ID: {user.id}, Thread ID: {thread_id}): {e}", exc_info=True)
+        logger.error(f"スレッド通知の既読処理中にDBエラーが発生しました (user_id={user.id}, thread_id={thread_id}): {e}", exc_info=True)
 
 
 def get_ip(request: Request) -> str:
@@ -189,7 +189,7 @@ async def _find_chat_focus_fallback(
             f"SELECT id FROM messages WHERE {visible} AND id > $2 ORDER BY id ASC LIMIT 1", *args,
         )
     except asyncpg.PostgresError as e:
-        logger.warning(f"削除済みメッセージの代わりに示すメッセージの取得に失敗: thread_id={thread_id}, error={e}")
+        logger.warning(f"削除済みメッセージの代替フォーカス先取得に失敗しました (thread_id={thread_id}): {e}")
         return None, "none"
     if after_id:
         return after_id, "after"
@@ -467,15 +467,15 @@ class ConnectionManager:
         """メッセージをRedisチャネルに発行(Publish)する"""
         # cache_module.redis_pool を参照
         if cache_module.redis_pool is None:
-            logger.error("Redis接続が利用できないため、ブロードキャストをスキップします。")
+            logger.error("Redis接続が利用できないためブロードキャストをスキップします")
             return
         try:
             await cache_module.redis_pool.publish(self.channel(thread_id), json.dumps(message))
         except Exception as e:
             if cache_module.is_transient_redis_error(e):
-                cache_module.log_transient_redis_warning(f"チャットの配信に失敗しました (スレッド: {thread_id}): {e}")
+                cache_module.log_transient_redis_warning(f"チャットの配信に失敗しました (thread_id={thread_id}): {e}")
             else:
-                logger.error(f"チャットの配信に失敗しました (スレッド: {thread_id}): {e}", exc_info=True)
+                logger.error(f"チャットの配信に失敗しました (thread_id={thread_id}): {e}", exc_info=True)
 
 manager = ConnectionManager()
 
@@ -601,9 +601,9 @@ async def _fetch_team_board_posts(
         try:
             main_account = await get_player_from_db(user.main_account, db)
         except BrawlStarsAPIError as e:
-            logger.debug(f"{user.name}のメインアカウントのプレイヤーデータ取得中にAPIエラーが発生しました: {e}。スキップします。", exc_info=True)
+            logger.debug(f"メインアカウントのプレイヤーデータ取得中にAPIエラーが発生したためスキップします (user={user.name}): {e}", exc_info=True)
         except Exception as e:
-            logger.debug(f"{user.name}のメインアカウントのプレイヤーデータ取得中にその他のエラーが発生しました: {e}", exc_info=True)
+            logger.debug(f"メインアカウントのプレイヤーデータ取得中にエラーが発生しました (user={user.name}): {e}", exc_info=True)
 
     blocker_user_id = user.id if user else None
     blocker_anonymous_id = request.cookies.get("brawlanonid") if not user else None
@@ -696,9 +696,9 @@ async def team_recruitment_board_fragment(
         try:
             main_account = await get_player_from_db(user.main_account, db)
         except BrawlStarsAPIError as e:
-            logger.debug(f"{user.name}のメインアカウントのプレイヤーデータ取得中にAPIエラーが発生しました: {e}。スキップします。", exc_info=True)
+            logger.debug(f"メインアカウントのプレイヤーデータ取得中にAPIエラーが発生したためスキップします (user={user.name}): {e}", exc_info=True)
         except Exception as e:
-            logger.debug(f"{user.name}のメインアカウントのプレイヤーデータ取得中にその他のエラーが発生しました: {e}", exc_info=True)
+            logger.debug(f"メインアカウントのプレイヤーデータ取得中にエラーが発生しました (user={user.name}): {e}", exc_info=True)
 
     # 旧フィルター値の互換（参加可能のみ・今すぐ／後から募集のみ）
     filter, recruit, only_joinable = _normalize_team_board_filter(filter, recruit, only_joinable)
@@ -758,7 +758,7 @@ async def team_recruitment_board_fragment(
         response = templates.TemplateResponse(template_name, context)
         return _board_live_finish(response, after_id=after_id if live else None, total=total_posts, fetched=fetched_count)
     except Exception as render_err:
-        logger.error(f"Template rendering error: {render_err}", exc_info=True)
+        logger.error(f"テンプレートのレンダリング中にエラーが発生しました: {render_err}", exc_info=True)
         raise HTTPException(status_code=500, detail="Error rendering page") from render_err
 
 
@@ -783,9 +783,9 @@ async def team_recruitment_board(
         try:
             main_account = await get_player_from_db(user.main_account, db)
         except BrawlStarsAPIError as e:
-            logger.debug(f"{user.name}のメインアカウントのプレイヤーデータ取得中にAPIエラーが発生しました: {e}。スキップします。", exc_info=True)
+            logger.debug(f"メインアカウントのプレイヤーデータ取得中にAPIエラーが発生したためスキップします (user={user.name}): {e}", exc_info=True)
         except Exception as e:
-            logger.debug(f"{user.name}のメインアカウントのプレイヤーデータ取得中にその他のエラーが発生しました: {e}", exc_info=True)
+            logger.debug(f"メインアカウントのプレイヤーデータ取得中にエラーが発生しました (user={user.name}): {e}", exc_info=True)
 
     is_permitted_to_post, cooldown_seconds = await check_post_permitted(db, "team", ip=get_ip(request), user_id=user.id if user else None)
 
@@ -819,7 +819,7 @@ async def team_recruitment_board(
     try:
         return templates.TemplateResponse("recruitment_board/team.html", context)
     except Exception as render_err:
-        logger.error(f"Template rendering error: {render_err}", exc_info=True)
+        logger.error(f"テンプレートのレンダリング中にエラーが発生しました: {render_err}", exc_info=True)
         raise HTTPException(status_code=500, detail="Error rendering page") from render_err
 
 
@@ -853,9 +853,9 @@ async def _fetch_recruitment_board_posts(
         try:
             main_account = await get_player_from_db(user.main_account, db)
         except BrawlStarsAPIError as e:
-            logger.debug(f"{user.name}のメインアカウントのプレイヤーデータ取得中にAPIエラーが発生しました: {e}。スキップします。", exc_info=True)
+            logger.debug(f"メインアカウントのプレイヤーデータ取得中にAPIエラーが発生したためスキップします (user={user.name}): {e}", exc_info=True)
         except Exception as e:
-            logger.debug(f"{user.name}のメインアカウントのプレイヤーデータ取得中にその他のエラーが発生しました: {e}", exc_info=True)
+            logger.debug(f"メインアカウントのプレイヤーデータ取得中にエラーが発生しました (user={user.name}): {e}", exc_info=True)
 
     blocker_user_id = user.id if user else None
     blocker_anonymous_id = request.cookies.get("brawlanonid") if not user else None
@@ -941,9 +941,9 @@ async def friend_recruitment_board_fragment(
         try:
             main_account = await get_player_from_db(user.main_account, db)
         except BrawlStarsAPIError as e:
-            logger.debug(f"{user.name}のメインアカウントのプレイヤーデータ取得中にAPIエラーが発生しました: {e}。スキップします。", exc_info=True)
+            logger.debug(f"メインアカウントのプレイヤーデータ取得中にAPIエラーが発生したためスキップします (user={user.name}): {e}", exc_info=True)
         except Exception as e:
-            logger.debug(f"{user.name}のメインアカウントのプレイヤーデータ取得中にその他のエラーが発生しました: {e}", exc_info=True)
+            logger.debug(f"メインアカウントのプレイヤーデータ取得中にエラーが発生しました (user={user.name}): {e}", exc_info=True)
 
     # 旧フィルター値の互換
     if filter == "only_can_participate":
@@ -1000,7 +1000,7 @@ async def friend_recruitment_board_fragment(
         response = templates.TemplateResponse(template_name, context)
         return _board_live_finish(response, after_id=after_id if live else None, total=total_posts, fetched=fetched_count)
     except Exception as render_err:
-        logger.error(f"Template rendering error: {render_err}", exc_info=True)
+        logger.error(f"テンプレートのレンダリング中にエラーが発生しました: {render_err}", exc_info=True)
         raise HTTPException(status_code=500, detail="Error rendering page") from render_err
 
 
@@ -1022,9 +1022,9 @@ async def friend_recruitment_board(
         try:
             main_account = await get_player_from_db(user.main_account, db)
         except BrawlStarsAPIError as e:
-            logger.debug(f"{user.name}のメインアカウントのプレイヤーデータ取得中にAPIエラーが発生しました: {e}。スキップします。", exc_info=True)
+            logger.debug(f"メインアカウントのプレイヤーデータ取得中にAPIエラーが発生したためスキップします (user={user.name}): {e}", exc_info=True)
         except Exception as e:
-            logger.debug(f"{user.name}のメインアカウントのプレイヤーデータ取得中にその他のエラーが発生しました: {e}", exc_info=True)
+            logger.debug(f"メインアカウントのプレイヤーデータ取得中にエラーが発生しました (user={user.name}): {e}", exc_info=True)
 
     # 旧フィルター値の互換
     if filter == "only_can_participate":
@@ -1054,7 +1054,7 @@ async def friend_recruitment_board(
     try:
         return templates.TemplateResponse("recruitment_board/friend.html", context)
     except Exception as render_err:
-        logger.error(f"Template rendering error: {render_err}", exc_info=True)
+        logger.error(f"テンプレートのレンダリング中にエラーが発生しました: {render_err}", exc_info=True)
         raise HTTPException(status_code=500, detail="Error rendering page") from render_err
 
 
@@ -1082,9 +1082,9 @@ async def club_recruitment_board_fragment(
         try:
             main_account = await get_player_from_db(user.main_account, db)
         except BrawlStarsAPIError as e:
-            logger.debug(f"{user.name}のメインアカウントのプレイヤーデータ取得中にAPIエラーが発生しました: {e}。スキップします。", exc_info=True)
+            logger.debug(f"メインアカウントのプレイヤーデータ取得中にAPIエラーが発生したためスキップします (user={user.name}): {e}", exc_info=True)
         except Exception as e:
-            logger.debug(f"{user.name}のメインアカウントのプレイヤーデータ取得中にその他のエラーが発生しました: {e}", exc_info=True)
+            logger.debug(f"メインアカウントのプレイヤーデータ取得中にエラーが発生しました (user={user.name}): {e}", exc_info=True)
 
     # 旧フィルター値の互換
     if filter == "only_can_participate":
@@ -1141,7 +1141,7 @@ async def club_recruitment_board_fragment(
         response = templates.TemplateResponse(template_name, context)
         return _board_live_finish(response, after_id=after_id if live else None, total=total_posts, fetched=fetched_count)
     except Exception as render_err:
-        logger.error(f"Template rendering error: {render_err}", exc_info=True)
+        logger.error(f"テンプレートのレンダリング中にエラーが発生しました: {render_err}", exc_info=True)
         raise HTTPException(status_code=500, detail="Error rendering page") from render_err
 
 
@@ -1163,9 +1163,9 @@ async def club_recruitment_board(
         try:
             main_account = await get_player_from_db(user.main_account, db)
         except BrawlStarsAPIError as e:
-            logger.debug(f"{user.name}のメインアカウントのプレイヤーデータ取得中にAPIエラーが発生しました: {e}。スキップします。", exc_info=True)
+            logger.debug(f"メインアカウントのプレイヤーデータ取得中にAPIエラーが発生したためスキップします (user={user.name}): {e}", exc_info=True)
         except Exception as e:
-            logger.debug(f"{user.name}のメインアカウントのプレイヤーデータ取得中にその他のエラーが発生しました: {e}", exc_info=True)
+            logger.debug(f"メインアカウントのプレイヤーデータ取得中にエラーが発生しました (user={user.name}): {e}", exc_info=True)
 
     # 旧フィルター値の互換
     if filter == "only_can_participate":
@@ -1195,7 +1195,7 @@ async def club_recruitment_board(
     try:
         return templates.TemplateResponse("recruitment_board/club.html", context)
     except Exception as render_err:
-        logger.error(f"Template rendering error: {render_err}", exc_info=True)
+        logger.error(f"テンプレートのレンダリング中にエラーが発生しました: {render_err}", exc_info=True)
         raise HTTPException(status_code=500, detail="Error rendering page") from render_err
 
 
@@ -1448,9 +1448,9 @@ async def general_board_fragment(
         try:
             main_account = await get_player_from_db(user.main_account, db)
         except BrawlStarsAPIError as e:
-            logger.debug(f"{user.name}のメインアカウントのプレイヤーデータ取得中にAPIエラーが発生しました: {e}。スキップします。", exc_info=True)
+            logger.debug(f"メインアカウントのプレイヤーデータ取得中にAPIエラーが発生したためスキップします (user={user.name}): {e}", exc_info=True)
         except Exception as e:
-            logger.debug(f"{user.name}のメインアカウントのプレイヤーデータ取得中にその他のエラーが発生しました: {e}", exc_info=True)
+            logger.debug(f"メインアカウントのプレイヤーデータ取得中にエラーが発生しました (user={user.name}): {e}", exc_info=True)
 
     tab, filter, _, _, _ = _normalize_general_board_query(filter, tab)
     search = parse_general_board_search(q)
@@ -1507,7 +1507,7 @@ async def general_board_fragment(
         response = templates.TemplateResponse(template_name, context)
         return _board_live_finish(response, after_id=after_id if live else None, total=total_posts, fetched=fetched_count)
     except Exception as render_err:
-        logger.error(f"Template rendering error: {render_err}", exc_info=True)
+        logger.error(f"テンプレートのレンダリング中にエラーが発生しました: {render_err}", exc_info=True)
         raise HTTPException(status_code=500, detail="Error rendering page") from render_err
 
 
@@ -1531,9 +1531,9 @@ async def general_board(
         try:
             main_account = await get_player_from_db(user.main_account, db)
         except BrawlStarsAPIError as e:
-            logger.debug(f"{user.name}のメインアカウントのプレイヤーデータ取得中にAPIエラーが発生しました: {e}。スキップします。", exc_info=True)
+            logger.debug(f"メインアカウントのプレイヤーデータ取得中にAPIエラーが発生したためスキップします (user={user.name}): {e}", exc_info=True)
         except Exception as e:
-            logger.debug(f"{user.name}のメインアカウントのプレイヤーデータ取得中にその他のエラーが発生しました: {e}", exc_info=True)
+            logger.debug(f"メインアカウントのプレイヤーデータ取得中にエラーが発生しました (user={user.name}): {e}", exc_info=True)
 
     # 投稿が許可されているか確認
     is_permitted_to_post, cooldown_seconds = await check_post_permitted(db, "general", ip = get_ip(request), user_id = user.id if user else None)
@@ -1563,7 +1563,7 @@ async def general_board(
     try:
         return templates.TemplateResponse("recruitment_board/general.html", context)
     except Exception as render_err:
-        logger.error(f"Template rendering error: {render_err}", exc_info=True)
+        logger.error(f"テンプレートのレンダリング中にエラーが発生しました: {render_err}", exc_info=True)
         raise HTTPException(status_code=500, detail="Error rendering page")
 
 
@@ -1644,7 +1644,7 @@ async def theme_board_fragment(
     try:
         return templates.TemplateResponse("recruitment_board/fragments/theme_posts_fragment.html", context)
     except Exception as render_err:
-        logger.error(f"Template rendering error: {render_err}", exc_info=True)
+        logger.error(f"テンプレートのレンダリング中にエラーが発生しました: {render_err}", exc_info=True)
         raise HTTPException(status_code=500, detail="Error rendering page") from render_err
 
 
@@ -1671,7 +1671,7 @@ async def theme_board(
     try:
         return templates.TemplateResponse("recruitment_board/theme.html", context)
     except Exception as render_err:
-        logger.error(f"Template rendering error: {render_err}", exc_info=True)
+        logger.error(f"テンプレートのレンダリング中にエラーが発生しました: {render_err}", exc_info=True)
         raise HTTPException(status_code=500, detail="Error rendering page")
 
 
@@ -2013,7 +2013,7 @@ async def chat_thread(
     try:
         return templates.TemplateResponse("recruitment_board/chat.html", context)
     except Exception as render_err: # テンプレートレンダリングエラーも捕捉
-        logger.error(f"Template rendering error: {render_err}", exc_info=True)
+        logger.error(f"テンプレートのレンダリング中にエラーが発生しました: {render_err}", exc_info=True)
         raise HTTPException(status_code=500, detail="Error rendering page")
 
 
@@ -2232,7 +2232,7 @@ async def notifications_fragment(
     try:
         return templates.TemplateResponse(template_name, context)
     except Exception as render_err:
-        logger.error(f"Template rendering error: {render_err}", exc_info=True)
+        logger.error(f"テンプレートのレンダリング中にエラーが発生しました: {render_err}", exc_info=True)
         raise HTTPException(status_code=500, detail="Error rendering page") from render_err
 
 
@@ -2653,7 +2653,7 @@ async def websocket_endpoint(
             except WebSocketDisconnect:
                 break # ループを抜けてfinallyへ
             except json.JSONDecodeError:
-                logger.warning(f"不正なJSONデータを受信しました。")
+                logger.warning("不正なJSONデータを受信しました")
                 continue
             except RuntimeError as e:
                 if "WebSocket is not connected" in str(e):
@@ -2712,10 +2712,10 @@ async def board_live_websocket(websocket: WebSocket):
     except WebSocketDisconnect:
         pass
     except RuntimeError as e:
-        logger.debug(f"掲示板の一覧のWebSocketが閉じられました: {e}")
+        logger.debug(f"掲示板一覧のWebSocketが閉じられました: {e}")
     except Exception as e:
         # 文字でないフレーム（KeyError）など。クライアントからは何も送らない決まりなので、閉じるだけ
-        logger.debug(f"掲示板の一覧のWebSocketを閉じました: {type(e).__name__}: {e}")
+        logger.debug(f"掲示板一覧のWebSocketを閉じました ({type(e).__name__}): {e}")
     finally:
         await realtime_hub.leave(websocket)
 

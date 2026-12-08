@@ -43,7 +43,7 @@ async def notify_websocket(websocket: WebSocket, lang: str):
                 # [この部分は公開用リポジトリでは非公開にされています]
     except Exception as e:
         failed = True
-        logger.warning(f"画面内の通知のWebSocketの初期化に失敗しました: {e}")
+        logger.warning(f"画面内通知のWebSocket初期化に失敗しました: {e}")
     if failed or not channels:
         # DB の混雑などの一時的な失敗は 1011（クライアントは間をあけてつなぎ直す）。1008 はログインしていないときだけ（つなぎ直さない）
         await websocket.close(code=status.WS_1011_INTERNAL_ERROR if failed else status.WS_1008_POLICY_VIOLATION)
@@ -69,10 +69,10 @@ async def notify_websocket(websocket: WebSocket, lang: str):
     except WebSocketDisconnect:
         pass
     except RuntimeError as e:
-        logger.debug(f"画面内の通知のWebSocketが閉じられました: {e}")
+        logger.debug(f"画面内通知のWebSocketが閉じられました: {e}")
     except Exception as e:
         # 文字でないフレーム（KeyError）など。閉じるだけ
-        logger.debug(f"画面内の通知のWebSocketを閉じました: {type(e).__name__}: {e}")
+        logger.debug(f"画面内通知のWebSocketを閉じました ({type(e).__name__}): {e}")
     finally:
         await realtime_hub.leave(websocket)
         if visible:

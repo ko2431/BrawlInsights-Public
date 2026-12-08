@@ -646,7 +646,7 @@
         const btn = (contentRoot || page).querySelector('.board-load-more');
         if (!btn) return;
         btn.classList.add('is-error');
-        btn.textContent = T('読み込めませんでした。もう一度読み込む', 'Couldn’t load. Try again');
+        btn.textContent = T('読み込めませんでした。再読み込み', 'Couldn’t load. Try again');
     }
 
     // ------------------------------------------------------------ 新着のボタンとカードの出し入れ（できごとは board_live.js から）

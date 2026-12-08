@@ -74,7 +74,7 @@
                     : `You can repost once every 30 minutes\nYou can repost again in ${wait}`;
             default:
                 return ja
-                    ? `トークンが足りないためリポストできません\n（必要: ${state.cost}・所持: ${state.tokens}）`
+                    ? `トークンが不足しているためリポストできません\n（必要: ${state.cost}・所持: ${state.tokens}）`
                     : `Not enough tokens to repost\n(Needed: ${state.cost}, you have: ${state.tokens})`;
         }
     }
@@ -97,7 +97,7 @@
         }
         const after = state.tokens - state.cost;
         const message = lang === 'ja'
-            ? `${state.cost}トークン消費して、この投稿をリポストしますか？\n投稿が「最新」のタイムラインに掲載されます。\n(トークン数: ${state.tokens} → ${after})`
+            ? `${state.cost}トークン消費して、この投稿をリポストしますか？\n投稿が「最新」のタイムラインに掲載されます。\n（トークン数: ${state.tokens} → ${after}）`
             : `Spend ${state.cost} tokens to repost this post?\nIt will be shown at the top of the "Latest" timeline.\n(Tokens: ${state.tokens} → ${after})`;
         if (!confirm(message)) return null;
 

@@ -52,7 +52,7 @@
         {% endif %}
             <div class="notification-target__container{% if notification.gift_tier %} notification-target__container--gift-{{ notification.gift_tier }}{% endif %}">
                 {% if notification.target_is_empty %}
-                <p class="notification-target__text notification-target__text--empty">{% if lang == 'ja' %}(コメントなし){% else %}(No comment){% endif %}</p>
+                <p class="notification-target__text notification-target__text--empty">{% if lang == 'ja' %}（コメントなし）{% else %}(No comment){% endif %}</p>
                 {% else %}
                 <p class="notification-target__text">{{ notification.target_text }}</p>
                 {% endif %}

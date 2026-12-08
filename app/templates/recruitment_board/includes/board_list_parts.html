@@ -61,8 +61,8 @@
 <div class="board-state" role="alert">
     <img class="board-state__icon" src="{{ url_for('static', path='/images/ui/warning.png') }}" alt="">
     <p class="board-state__title">{% if is_notifications %}{% if lang == "ja" %}通知を読み込めませんでした{% else %}Couldn’t load notifications{% endif %}{% else %}{% if lang == "ja" %}投稿を読み込めませんでした{% else %}Couldn’t load posts{% endif %}{% endif %}</p>
-    <p class="board-state__text">{% if lang == "ja" %}通信の状態を確かめて、もう一度お試しください。{% else %}Check your connection and try again.{% endif %}</p>
+    <p class="board-state__text">{% if lang == "ja" %}通信状況を確認して、もう一度お試しください。{% else %}Check your connection and try again.{% endif %}</p>
     {# x-if の中からは $refs が届かないので、読み直しは board_shell.js が受け持つ #}
-    <button type="button" class="board-state__btn" data-board-retry>{% if lang == "ja" %}もう一度読み込む{% else %}Try again{% endif %}</button>
+    <button type="button" class="board-state__btn" data-board-retry>{% if lang == "ja" %}再読み込み{% else %}Try again{% endif %}</button>
 </div>
 {%- endmacro %}

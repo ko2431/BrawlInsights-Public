@@ -333,12 +333,12 @@
 
     function placeholderForTab(tab, lang) {
         if (tab === 'brawlers') {
-            return lang === 'ja' ? 'キャラクターの名前で探す' : 'Search brawlers';
+            return lang === 'ja' ? 'キャラクター名で検索' : 'Search brawlers';
         }
         if (tab === 'maps') {
-            return lang === 'ja' ? 'マップ・モードの名前で探す' : 'Search maps or modes';
+            return lang === 'ja' ? 'マップ・モード名で検索' : 'Search maps or modes';
         }
-        return lang === 'ja' ? '掲示板の名前で探す' : 'Search boards';
+        return lang === 'ja' ? '掲示板名で検索' : 'Search boards';
     }
 
     function injectFragmentScripts(container) {

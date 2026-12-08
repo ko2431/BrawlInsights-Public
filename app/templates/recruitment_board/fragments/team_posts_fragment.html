@@ -20,11 +20,11 @@
     {% include "recruitment_board/fragments/includes/board_load_more.html" %}
     {% elif filter == "only_own_posts" %}
     {# postsが空リスト="only_own_posts"の場合は自分の投稿がまだない場合に発生 #}
-    {{ board_state('ui/battlelog.png', '自分の投稿はまだありません' if lang == 'ja' else 'No posts yet', '投稿すると、ここに表示されます。' if lang == 'ja' else 'Your posts will appear here.') }}
+    {{ board_state('ui/battlelog.png', '自分の投稿はまだありません' if lang == 'ja' else 'No posts yet', '投稿するとここに表示されます。' if lang == 'ja' else 'Your posts will appear here.') }}
     {% elif filter == "only_participated_threads" %}
     {{ board_state('ui/comment.png', 'チャットに参加した投稿はまだありません' if lang == 'ja' else 'No joined posts yet', 'チャットに参加した投稿がここに表示されます。' if lang == 'ja' else 'Posts you join in chat will appear here.') }}
     {% elif only_joinable %}
-    {{ board_state('ui/starrdrop.png', '参加可能な募集はいまありません' if lang == 'ja' else 'No joinable posts right now', '「参加可能な募集のみ」を外すと、すべての募集が表示されます。' if lang == 'ja' else 'Turn off "Joinable only" to see all posts.') }}
+    {{ board_state('ui/starrdrop.png', '現在、参加可能な募集はありません' if lang == 'ja' else 'No joinable posts right now', '「参加可能な募集のみ」を外すとすべての募集が表示されます。' if lang == 'ja' else 'Turn off "Joinable only" to see all posts.') }}
     {% else %}
     {# postsが空リストの場合 #}
     {{ board_state('ui/starrdrop.png', '投稿はまだありません' if lang == 'ja' else 'No posts yet', '投稿ボタンから募集を投稿できます。' if lang == 'ja' else 'Use the Post button to recruit.') }}

@@ -52,8 +52,8 @@
                        class="form-input"
                        maxlength="50"
                        enterkeyhint="search"
-                       placeholder="{% if tab == 'brawlers' %}{% if lang == 'ja' %}キャラクターの名前で探す{% else %}Search brawlers{% endif %}{% elif tab == 'maps' %}{% if lang == 'ja' %}マップ・モードの名前で探す{% else %}Search maps or modes{% endif %}{% else %}{% if lang == 'ja' %}掲示板の名前で探す{% else %}Search boards{% endif %}{% endif %}"
-                       aria-label="{% if lang == 'ja' %}掲示板を探す{% else %}Search boards{% endif %}"
+                       placeholder="{% if tab == 'brawlers' %}{% if lang == 'ja' %}キャラクター名で検索{% else %}Search brawlers{% endif %}{% elif tab == 'maps' %}{% if lang == 'ja' %}マップ・モード名で検索{% else %}Search maps or modes{% endif %}{% else %}{% if lang == 'ja' %}掲示板名で検索{% else %}Search boards{% endif %}{% endif %}"
+                       aria-label="{% if lang == 'ja' %}掲示板を検索{% else %}Search boards{% endif %}"
                        autocomplete="off">
                 <button type="button" id="themeSearchClear" class="gfilters__clear" aria-label="{% if lang == 'ja' %}検索を解除{% else %}Clear search{% endif %}"></button>
             </form>

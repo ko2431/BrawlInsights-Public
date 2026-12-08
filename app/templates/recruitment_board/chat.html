@@ -244,7 +244,7 @@
             {% if is_theme_post %}
                 <p>{% if lang == "ja" %}ユーザーのアイコンをタップすると、その人の<b>メインアカウント</b>のプロフィールを見ることができます。{% else %}When you tap a user's icon, you can view that person's <b>main account</b> profile.{% endif %}</p>
             {% elif current_user and current_user.id == post.host_id and post.link and post.chat_permission_level > 20 %}
-                <p>{% if lang == "ja" %}ユーザーのアイコンをタップすると、その人の<b>メインアカウント</b>のプロフィールを見ることができます。<br>また、ユーザーのアイコンをタップして<b>リンククリックを個別に許可</b>を選択すると、この募集の条件にかかわらず、その人にリンククリックをできるようにさせることが可能です。{% else %}When you tap a user's icon, you can view that person's <b>main account</b> profile.<br>Additionally, by tapping the user's icon and selecting <b>Individually Allow Link Clicks</b>, you can enable link clicking for that person regardless of the conditions of this recruitment.{% endif %}</p>
+                <p>{% if lang == "ja" %}ユーザーのアイコンをタップすると、その人の<b>メインアカウント</b>のプロフィールを見ることができます。<br>また、ユーザーのアイコンをタップして<b>リンククリックを個別に許可</b>を選択すると、この募集の条件にかかわらず、そのユーザーのリンククリックを許可できます。{% else %}When you tap a user's icon, you can view that person's <b>main account</b> profile.<br>Additionally, by tapping the user's icon and selecting <b>Individually Allow Link Clicks</b>, you can enable link clicking for that person regardless of the conditions of this recruitment.{% endif %}</p>
             {% else %}
                 <p>{% if lang == "ja" %}ユーザーのアイコンをタップすると、その人の<b>メインアカウント</b>のプロフィールを見ることができます。<br>ここでブロスタの招待リンクなどを共有することも可能です。{% else %}When you tap a user's icon, you can view that person's <b>main account</b> profile. You can also share the invitation link here.{% endif %}</p>
             {% endif %}
@@ -336,7 +336,7 @@ No email address is required to create an account.{% endif %}">{% if lang == "ja
             {% endif %}
         </div>
         <div id="older-messages-loader" class="older-messages-loader" hidden aria-hidden="true">
-            <span class="older-messages-loader__text">{% if lang == "ja" %}読み込み中...{% else %}Loading...{% endif %}</span>
+            <span class="older-messages-loader__text">{% if lang == "ja" %}読み込み中…{% else %}Loading...{% endif %}</span>
         </div>
         {% macro token_gift_user_name(user_id, user_name, main_tag, main_name, is_blocked) -%}
             {%- if is_blocked -%}
@@ -435,7 +435,7 @@ No email address is required to create an account.{% endif %}">{% if lang == "ja
         </div>
         <div class="chat-reply-bar__right">
             <span class="chat-reply-bar__separator" aria-hidden="true"></span>
-            <button type="button" id="reply-bar-cancel" class="chat-reply-bar__cancel" aria-label="{% if lang == 'ja' %}リプライをやめる{% else %}Cancel reply{% endif %}">
+            <button type="button" id="reply-bar-cancel" class="chat-reply-bar__cancel" aria-label="{% if lang == 'ja' %}リプライをキャンセル{% else %}Cancel reply{% endif %}">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                     <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
                 </svg>
@@ -450,14 +450,14 @@ No email address is required to create an account.{% endif %}">{% if lang == "ja
         <button type="button" id="chat-focus-notice" class="chat-focus-notice" hidden></button>
         {# 入力中ユーザー表示エリア #}
         <div id="typing-indicator" class="typing-indicator">
-            <p><b>ユーザー名</b>が入力中...</p>
+            <p><b>ユーザー名</b>が入力中…</p>
         </div>
 
         {% if is_permitted_to_chat %}
             {# メンションの候補（「@」のあとの文字で絞り込む。タップ・Enter・Tab で入れる） #}
             {% if current_user %}<div id="mention-pop" class="chat-mention-pop" role="listbox" hidden></div>{% endif %}
             <form id="chat-form" class="chat-input__form">
-                <textarea id="chat-input" class="chat-input__textarea" rows="1" placeholder="{% if lang == 'ja' %}メッセージを送信...{% else %}Send a message...{% endif %}"></textarea>
+                <textarea id="chat-input" class="chat-input__textarea" rows="1" placeholder="{% if lang == 'ja' %}メッセージを送信…{% else %}Send a message...{% endif %}"></textarea>
                 <button type="submit" id="send-button" class="chat-input__send-button" disabled>
                     <img src="{{ url_for('static', path='/images/ui/send.svg') }}" alt="Send">
                 </button>
@@ -529,7 +529,7 @@ No email address is required to create an account.{% endif %}">{% if lang == "ja
             </div>
             <div class="post-modal-section">
                 <p class="post-modal-section-title">{% if lang == "ja" %}詳細{% else %}Details{% endif %}</p>
-                <textarea id="report-text-form" class="form-input post-modal-section-form-input" rows="3" placeholder="{% if lang == 'ja' %}詳細を入力 (任意){% else %}Enter details (optional){% endif %}"></textarea>
+                <textarea id="report-text-form" class="form-input post-modal-section-form-input" rows="3" placeholder="{% if lang == 'ja' %}詳細を入力（任意）{% else %}Enter details (optional){% endif %}"></textarea>
             </div>
         </div>
     </div>
@@ -544,7 +544,7 @@ No email address is required to create an account.{% endif %}">{% if lang == "ja
         </header>
         <div class="post-modal-body">
             <div class="post-modal-section">
-                <p class="post-modal-section-title">{% if lang == "ja" %}贈る量を選ぶ{% else %}Choose amount{% endif %}</p>
+                <p class="post-modal-section-title">{% if lang == "ja" %}贈る量を選択{% else %}Choose amount{% endif %}</p>
                 <p class="info-block__text post-modal-section-description" id="token-gift-modal-description"></p>
                 <div class="filters__container post-modal-conditions">
                     <form method="get" class="filter-form post-modal-conditions-filter-form" onsubmit="return false;">
@@ -557,7 +557,7 @@ No email address is required to create an account.{% endif %}">{% if lang == "ja
             </div>
             <div class="post-modal-section">
                 <p class="post-modal-section-title">{% if lang == "ja" %}コメント{% else %}Comment{% endif %}</p>
-                <textarea id="token-gift-comment-input" class="form-input post-modal-section-form-input" rows="3" maxlength="{{ token_gift_comment_max_length }}" placeholder="{% if lang == 'ja' %}コメントを入力 (任意){% else %}Enter a comment (optional){% endif %}"></textarea>
+                <textarea id="token-gift-comment-input" class="form-input post-modal-section-form-input" rows="3" maxlength="{{ token_gift_comment_max_length }}" placeholder="{% if lang == 'ja' %}コメントを入力（任意）{% else %}Enter a comment (optional){% endif %}"></textarea>
             </div>
         </div>
     </div>
@@ -960,10 +960,10 @@ No email address is required to create an account.{% endif %}">{% if lang == "ja
                     if (userCount === 1) {
                         // 1人の場合
                         const userName = Object.values(typingUsers)[0];
-                        text = lang === 'ja' ? `<b>${userName}</b>が入力中...` : `<b>${userName}</b> is typing...`;
+                        text = lang === 'ja' ? `<b>${userName}</b>が入力中…` : `<b>${userName}</b> is typing...`;
                     } else {
                         // 複数人の場合
-                        text = lang === 'ja' ? '<b>複数人</b>が入力中...' : '<b>Multiple people</b> are typing...';
+                        text = lang === 'ja' ? '<b>複数人</b>が入力中…' : '<b>Multiple people</b> are typing...';
                     }
                     indicatorParagraph.innerHTML = text;
                     // 表示クラスを追加
@@ -3065,7 +3065,7 @@ No email address is required to create an account.{% endif %}">{% if lang == "ja
                 }
                 const hostLabel = lang === 'ja' ? 'スレッド主' : 'OP';
                 const composing = window.BIMentions.isCompositionPending(textarea);
-                const hint = composing ? `<div class="chat-mention-pop__hint" role="presentation">${lang === 'ja' ? '変換を確定すると候補を選べます' : 'Confirm the current text to select a mention'}</div>` : '';
+                const hint = composing ? `<div class="chat-mention-pop__hint" role="presentation">${lang === 'ja' ? '変換を確定すると候補を選択できます' : 'Confirm the current text to select a mention'}</div>` : '';
                 mentionPop.innerHTML = hint + mentionState.items.map((c, i) => `
                     <button type="button" class="chat-mention-pop__item${!composing && i === mentionState.index ? ' is-active' : ''}" role="option" aria-disabled="${composing}" data-index="${i}">
                         <img src="${escapeHtml(c.icon || defaultPlayerIconPath)}" alt="" onerror="this.onerror=null;this.src='${defaultPlayerIconPath}';">
@@ -3470,16 +3470,16 @@ No email address is required to create an account.{% endif %}">{% if lang == "ja
                 if (targetMode === 'default') {
                     const limit = state.recent_limit;
                     return lang === 'ja'
-                        ? `通知を直近のメッセージのみに戻しますか？\n自分がメッセージを送った後、他のユーザーからの${limit}件目のメッセージまで通知を行います。`
+                        ? `通知を直近のメッセージのみに戻しますか？\n自分がメッセージを送った後、他のユーザーからの${limit}件目のメッセージまで通知されます。`
                         : `Only notify recent messages?\nAfter you send a message, you will be notified of up to ${limit} messages from other users.`;
                 }
                 if (state.is_theme && state.default_on) {
                     return lang === 'ja'
-                        ? 'このスレッドのすべての新着メッセージを通知しますか？\nスレッドに新たなメッセージが来るたびに、通知を行います。'
+                        ? 'このスレッドのすべての新着メッセージを通知しますか？\nスレッドに新しいメッセージが送信されるたびに通知されます。'
                         : 'Notify all new messages in this thread?\nYou will be notified every time a new message is posted.';
                 }
                 return lang === 'ja'
-                    ? 'このスレッドの通知をオンにしますか？\nスレッドに新たなメッセージが来た際に、通知を行います。'
+                    ? 'このスレッドの通知をオンにしますか？\nスレッドに新しいメッセージが送信された際に通知されます。'
                     : 'Turn on notifications for this thread?\nYou will be notified when new messages are posted in this thread.';
             }
 

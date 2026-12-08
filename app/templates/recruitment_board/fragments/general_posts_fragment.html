@@ -15,8 +15,8 @@
     {# フィルターで表示するカテゴリーを1つも選んでいないとき（general_board.js がボタンで「すべて表示」に戻す） #}
     <div class="board-state">
         <img class="board-state__icon" src="{{ url_for('static', path='/images/ui/warning.png') }}" alt="">
-        <p class="board-state__title">{% if lang == "ja" %}表示するカテゴリーが選ばれていません{% else %}No categories selected{% endif %}</p>
-        <p class="board-state__text">{% if lang == "ja" %}フィルターから、表示するカテゴリーを1つ以上選んでください。{% else %}Choose at least one category in the filter.{% endif %}</p>
+        <p class="board-state__title">{% if lang == "ja" %}表示するカテゴリーが選択されていません{% else %}No categories selected{% endif %}</p>
+        <p class="board-state__text">{% if lang == "ja" %}フィルターから表示するカテゴリーを1つ以上選択してください。{% else %}Choose at least one category in the filter.{% endif %}</p>
         <button type="button" class="board-state__btn" data-board-filter-all>{% if lang == "ja" %}すべて表示に戻す{% else %}Show all{% endif %}</button>
     </div>
     {% elif posts %}
@@ -43,12 +43,12 @@
     {% elif search_mode %}
     {{ board_state('ui/search.png', '見つかりませんでした' if lang == 'ja' else 'No matches', ('「' ~ q ~ '」を含む投稿はありませんでした。') if lang == 'ja' else ('No posts matched "' ~ q ~ '".')) }}
     {% elif tab == "own" %}
-    {{ board_state('ui/battlelog.png', '自分の投稿はまだありません' if lang == 'ja' else 'No posts yet', '投稿すると、ここに表示されます。' if lang == 'ja' else 'Your posts will appear here.') }}
+    {{ board_state('ui/battlelog.png', '自分の投稿はまだありません' if lang == 'ja' else 'No posts yet', '投稿するとここに表示されます。' if lang == 'ja' else 'Your posts will appear here.') }}
     {% elif tab == "liked" %}
     {{ board_state('ui/thumbs_up.png', 'いいねした投稿はまだありません' if lang == 'ja' else 'No liked posts yet', '投稿にいいねすると、いつでも見返したりチャットしたりできます。' if lang == 'ja' else 'Like posts to revisit them and chat anytime.') }}
     {% elif tab == "participated" %}
     {{ board_state('ui/comment.png', 'チャットに参加した投稿はまだありません' if lang == 'ja' else 'No joined posts yet', 'チャットに参加した投稿がここに表示されます。' if lang == 'ja' else 'Posts you join in chat will appear here.') }}
     {% else %}
-    {{ board_state('ui/refresh.png', '投稿はまだありません' if lang == 'ja' else 'No posts yet', '投稿ボタンから、最初の投稿ができます。' if lang == 'ja' else 'Use the Post button to be the first to post.') }}
+    {{ board_state('ui/refresh.png', '投稿はまだありません' if lang == 'ja' else 'No posts yet', '投稿ボタンから投稿を作成できます。' if lang == 'ja' else 'Use the Post button to be the first to post.') }}
     {% endif %}
 </div>

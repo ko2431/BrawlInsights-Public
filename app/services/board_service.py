@@ -358,7 +358,7 @@ async def get_hostclub(db: asyncpg.Connection, tag: str) -> HostClub:
             await asyncio.sleep(0.1) # API使用前に少し待機(連続使用対策)
         club_data = await get_club(tag, db, use_long_cache=True)
     except BrawlStarsAPIError:
-        logger.debug(f"ホストクラブ {tag} のAPI取得に失敗したため、DBの情報のみで表示します。")
+        logger.debug(f"ホストクラブのAPI取得に失敗したためDBの情報のみで表示します (tag={tag})")
     
     hostclub: HostClub = await HostClub.from_db(result, club_data, db)
     # API成功時は長期キャッシュ。失敗時は短くしてメンテ明け後にすぐ取り直す。
@@ -596,7 +596,7 @@ class Post:
         except asyncpg.PostgresError as e:
             raise DataBaseError(e) from e
         await delete_cache(cache_key)
-        logger.info(f"ID: {self.id} ({self.type})の投稿を削除しました")
+        logger.info(f"投稿を削除しました (post_id={self.id}, type={self.type})")
 
     async def close(self, db: asyncpg.Connection) -> None:
         """チーム募集をクローズする。キャッシュをクリアする。"""
@@ -608,7 +608,7 @@ class Post:
             raise DataBaseError(e) from e
         self.is_closed = True
         await delete_cache(cache_key)
-        logger.info(f"ID: {self.id} ({self.type})の投稿をクローズしました")
+        logger.info(f"投稿をクローズしました (post_id={self.id}, type={self.type})")
 
     async def reopen(self, db: asyncpg.Connection) -> None:
         """チーム募集のクローズを解除する。以降の自動クローズ対象外にする。"""
@@ -621,7 +621,7 @@ class Post:
         self.is_closed = False
         self.auto_close_exempt = True
         await delete_cache(cache_key)
-        logger.info(f"ID: {self.id} ({self.type})の投稿を再開しました")
+        logger.info(f"投稿を再開しました (post_id={self.id}, type={self.type})")
     
     async def add_permitted_id(self, db: asyncpg.Connection, permitted_id: int) -> bool:
         """新しい許可IDを追加する。編集後、キャッシュがクリアされる。
@@ -649,7 +649,7 @@ class Post:
             raise DataBaseError(e) from e
         if result.endswith("UPDATE 1"):
             await delete_cache(cache_key)
-            logger.info(f"ID: {self.id} ({self.type})の投稿に、新しい許可ID({permitted_id})を追加しました")
+            logger.info(f"投稿に許可IDを追加しました (post_id={self.id}, type={self.type}, permitted_id={permitted_id})")
             return True
         else:
             return False
@@ -684,7 +684,7 @@ class Post:
             raise DataBaseError(e) from e
         if result.endswith("UPDATE 1"):
             await delete_cache(cache_key)
-            logger.info(f"ID: {self.id} ({self.type})の投稿から、許可ID({permitted_id})を削除しました")
+            logger.info(f"投稿から許可IDを削除しました (post_id={self.id}, type={self.type}, permitted_id={permitted_id})")
             return True
         else:
             return False
@@ -715,7 +715,7 @@ class Post:
             raise DataBaseError(e) from e
         if result.endswith("UPDATE 1"):
             await delete_cache(cache_key)
-            logger.info(f"ID: {self.id} ({self.type})の投稿に、新しい禁止ID({prohibited_id})を追加しました")
+            logger.info(f"投稿に禁止IDを追加しました (post_id={self.id}, type={self.type}, prohibited_id={prohibited_id})")
             return True
         else:
             return False
@@ -750,7 +750,7 @@ class Post:
             raise DataBaseError(e) from e
         if result.endswith("UPDATE 1"):
             await delete_cache(cache_key)
-            logger.info(f"ID: {self.id} ({self.type})の投稿から、禁止ID({prohibited_id})を削除しました")
+            logger.info(f"投稿から禁止IDを削除しました (post_id={self.id}, type={self.type}, prohibited_id={prohibited_id})")
             return True
         else:
             return False
@@ -1479,7 +1479,7 @@ async def _get_trending_general_archive(
             "merge_items": [[post_id, score] for post_id, score in ranked[:cfg.archive_merge_limit]],
         }
         await set_cache(meta_key, meta, ttl=ttl)
-        logger.info(f"なんでも掲示板の話題アーカイブを再計算しました: key={filter_key} 件数={len(post_ids)} 所要={elapsed:.2f}秒")
+        logger.info(f"なんでも掲示板の話題アーカイブを再計算しました (key={filter_key}, count={len(post_ids)}, elapsed={elapsed:.2f}s)")
         return meta
     finally:
         try:
@@ -1770,7 +1770,7 @@ class Message:
         except asyncpg.PostgresError as e:
             raise DataBaseError(e) from e
         await delete_cache(cache_key)
-        logger.info(f"メッセージ {self.message} (ID: {self.id}, スレッド: {self.thread_id})を削除しました")
+        logger.info(f"メッセージを削除しました (message_id={self.id}, thread_id={self.thread_id}): {self.message}")
         
     @property
     def ago_ja(self) -> str:
@@ -2126,7 +2126,7 @@ class Reaction:
         except asyncpg.PostgresError as e:
             raise DataBaseError(e) from e
         if result.startswith("DELETE 1"):
-            logger.info(f"{self.user_name} ({self.user_id})がリアクション {self.emoji} (ID: {self.id}, メッセージ: {self.message_id})を削除しました")
+            logger.info(f"リアクションを削除しました (user={self.user_name}, user_id={self.user_id}, reaction_id={self.id}, message_id={self.message_id}, emoji={self.emoji})")
             # [この部分は公開用リポジトリでは非公開にされています]
 
 async def add_reaction(db: asyncpg.Connection, message_id: int, user_id: int, emoji: str) -> int:
@@ -2223,7 +2223,7 @@ class Report:
             raise DataBaseError(e) from e
             
         self.is_checked = True
-        logger.info(f"ID: {self.id}の通報をチェック済みにしました")
+        logger.info(f"通報をチェック済みにしました (report_id={self.id})")
         return True
     
     async def uncheck(self, db: asyncpg.Connection) -> bool:
@@ -2248,7 +2248,7 @@ class Report:
             raise DataBaseError(e) from e
             
         self.is_checked = False
-        logger.info(f"ID: {self.id}の通報のチェックを外しました")
+        logger.info(f"通報のチェックを外しました (report_id={self.id})")
         return True
 
 async def get_report(db: asyncpg.Connection, id: int) -> Report:
@@ -2269,7 +2269,7 @@ async def get_report(db: asyncpg.Connection, id: int) -> Report:
     try:
         result = await db.fetchrow(query, id)
     except asyncpg.PostgresError as e:
-        logger.error(f"通報(ID: {id})の取得中にエラー({e})が発生しました", exc_info=True)
+        logger.error(f"通報の取得中にエラーが発生しました (report_id={id}): {e}", exc_info=True)
         raise DataBaseError(e) from e
 
     return Report(result) if result else None

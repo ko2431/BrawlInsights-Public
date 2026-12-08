@@ -119,7 +119,7 @@
 
         <div class="post-modal-body">
             <div id="use-last-post-section" class="use-last-post-section" style="display: none;">
-                <p>{% if lang == "ja" %}直近の投稿内容を再利用する...{% else %}Reuse content from last post...{% endif %}</p>
+                <p>{% if lang == "ja" %}直近の投稿内容を再利用する…{% else %}Reuse content from last post...{% endif %}</p>
             </div>
             {% if platform != 'web' and not current_user %}
             <div id="agree-to-terms-section" class="agree-to-terms-section" style="display: none;"> {# JSで表示制御 #}
@@ -192,7 +192,7 @@
                 {# 現行のバージョンでは、ログイン済み:chat_permission_level=30、未ログイン:chat_permission_level=0で固定とするため、選択メニューは設けず説明のみ書いておく。 #}
                 <p class="post-modal-section-title">{% if lang == "ja" %}チャットスレッド{% else %}Chat Thread{% endif %}</p>
                 {% if current_user %}
-                <p class="info-block__text post-modal-section-description">{% if lang == "ja" %}この募集を投稿すると、<b>チャットスレッド</b>が設置され、参加してもらう前の確認や、ゲーム内でチャットミュートの人とのやりとりに使うことができます。<br>なお、条件設定で選んだ<b>条件</b>を満たしていない人でも、チャット画面から個別に許可することで、参加できるようにさせることが可能ですので、ご活用ください。<br>チャット時、あなたのユーザー名である<b>"{{ current_user.name }}"</b>が名前として表示されます。{% if "@" in current_user.name %}メールアドレス等の個人情報をユーザー名に設定している場合は、<b>アカウント</b>タブからユーザー名の変更をお願いします。{% endif %}{% else %}When you post this recruitment, a <b>chat thread</b> will be created. You can use it for confirmation before joining the club or to communicate with players who have muted chat in-game.<br>Even if someone does not meet the <b>conditions</b> set above, you can individually permit them to apply from the chat screen.<br>Your username, <b>"{{ current_user.name }}"</b>, will be displayed in the chat. {% if "@" in current_user.name %}If your username contains personal information such as an email address, please change it from the <b>Account</b> tab.{% endif %}{% endif %}</p>
+                <p class="info-block__text post-modal-section-description">{% if lang == "ja" %}この募集を投稿すると、<b>チャットスレッド</b>が設置され、参加してもらう前の確認や、ゲーム内でチャットミュートの人とのやりとりに使うことができます。<br>設定した<b>条件</b>を満たしていない場合でも、チャット画面から個別に許可できます。<br>チャット時、あなたのユーザー名である<b>"{{ current_user.name }}"</b>が名前として表示されます。{% if "@" in current_user.name %}メールアドレス等の個人情報をユーザー名に設定している場合は、<b>アカウント</b>タブからユーザー名の変更をお願いします。{% endif %}{% else %}When you post this recruitment, a <b>chat thread</b> will be created. You can use it for confirmation before joining the club or to communicate with players who have muted chat in-game.<br>Even if someone does not meet the <b>conditions</b> set above, you can individually permit them to apply from the chat screen.<br>Your username, <b>"{{ current_user.name }}"</b>, will be displayed in the chat. {% if "@" in current_user.name %}If your username contains personal information such as an email address, please change it from the <b>Account</b> tab.{% endif %}{% endif %}</p>
                 {% else %}
                 {{ login_cta_mini('chat', 'ログインすると募集にチャットスレッドが設置されます' if lang == 'ja' else 'Log in to get a chat thread for your recruitment', '参加前の確認や、チャットミュートの人とのやりとりに使用できます。' if lang == 'ja' else 'Use it to check with people before they join, or to talk with players who have chat muted.') }}
                 {% endif %}
@@ -228,7 +228,7 @@
             </div>
             <div class="post-modal-section">
                 <p class="post-modal-section-title">{% if lang == "ja" %}詳細{% else %}Details{% endif %}</p>
-                <textarea id="report-text-form" class="form-input post-modal-section-form-input" rows="3" placeholder="{% if lang == 'ja' %}詳細を入力 (任意){% else %}Enter details (optional){% endif %}"></textarea>
+                <textarea id="report-text-form" class="form-input post-modal-section-form-input" rows="3" placeholder="{% if lang == 'ja' %}詳細を入力（任意）{% else %}Enter details (optional){% endif %}"></textarea>
             </div>
         </div>
     </div>

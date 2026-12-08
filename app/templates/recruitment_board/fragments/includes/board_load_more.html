@@ -8,6 +8,6 @@
         data-next-page="{{ page + 1 }}"
         {% if last_post %}data-before-id="{{ posts.keys() | list | last }}" data-before-at="{{ (last_post.data.activity_at or last_post.data.created_at) if last_post.data.type == 'general' and not (eliminate_duplicates is defined and eliminate_duplicates) else last_post.data.created_at }}"{% endif %}
         aria-label="{% if lang == 'ja' %}さらに表示{% else %}Load more{% endif %}">
-    {% if lang == "ja" %}さらに表示...{% else %}Load more...{% endif %}
+    {% if lang == "ja" %}さらに表示…{% else %}Load more...{% endif %}
 </button>
 {% endif %}

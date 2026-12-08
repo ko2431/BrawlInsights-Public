@@ -98,12 +98,12 @@ def _repost_error(code: str, wait_seconds: float = 0) -> PostRepostError:
     wait_ja = format_repost_wait_text(wait_seconds, "ja")
     wait_en = format_repost_wait_text(wait_seconds, "en")
     messages = {
-        "not_found": ("投稿が見つかりませんでした。", "Post not found."),
-        "forbidden": ("自分の投稿だけリポストできます。", "You can only repost your own posts."),
-        "closed": ("このチャットは閉鎖されているため、リポストできません。", "This chat has been closed, so it can't be reposted."),
-        "prohibit_posting": ("投稿が制限されているため、リポストできません。", "You can't repost because posting is restricted on your account."),
+        "not_found": ("投稿が見つかりませんでした", "Post not found."),
+        "forbidden": ("自分の投稿のみリポストできます", "You can only repost your own posts."),
+        "closed": ("このチャットは閉鎖されているためリポストできません", "This chat has been closed, so it can't be reposted."),
+        "prohibit_posting": ("投稿が制限されているためリポストできません", "You can't repost because posting is restricted on your account."),
         "cooldown": (
-            f"この投稿は、あと{wait_ja}でリポストできます。",
+            f"この投稿はあと{wait_ja}でリポストできます",
             f"You can repost this post in {wait_en}.",
         ),
         "user_interval": (
@@ -111,7 +111,7 @@ def _repost_error(code: str, wait_seconds: float = 0) -> PostRepostError:
             f"You can repost once every 30 minutes. You can repost again in {wait_en}.",
         ),
         "insufficient_tokens": (
-            f"トークンが足りないため、リポストできません（{GENERAL_POST_REPOST_COST}トークン必要です）。",
+            f"トークンが不足しているためリポストできません（{GENERAL_POST_REPOST_COST}トークン必要）",
             f"You don't have enough tokens to repost ({GENERAL_POST_REPOST_COST} tokens needed).",
         ),
     }
@@ -243,8 +243,8 @@ async def repost_general_post(
         ttl=GENERAL_POSTS_CACHE_VERSION_TTL_SECONDS,
     )
     logger.info(
-        f"{user.name} (ID: {user.id}) が投稿(ID: {post_id})をリポストしました。"
-        f"トークン: {tokens_before} → {tokens_after}"
+        f"投稿をリポストしました (user_id={user.id}, user_name={user.name}, post_id={post_id}, "
+        f"tokens={tokens_before}->{tokens_after})"
     )
     await try_claim_tutorial_mission(user, db, "spend_tokens")
 

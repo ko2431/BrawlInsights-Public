@@ -14,13 +14,13 @@
     {% include "recruitment_board/fragments/includes/board_load_more.html" %}
     {% elif filter == "only_own_posts" %}
     {# postsが空リスト="only_own_posts"の場合は自分の投稿がまだない場合にも発生 #}
-    {{ board_state('ui/battlelog.png', '自分の投稿はまだありません' if lang == 'ja' else 'No posts yet', '投稿すると、ここに表示されます。' if lang == 'ja' else 'Your posts will appear here.') }}
+    {{ board_state('ui/battlelog.png', '自分の投稿はまだありません' if lang == 'ja' else 'No posts yet', '投稿するとここに表示されます。' if lang == 'ja' else 'Your posts will appear here.') }}
     {% elif filter == "only_participated_threads" %}
     {{ board_state('ui/comment.png', 'チャットに参加した投稿はまだありません' if lang == 'ja' else 'No joined posts yet', 'チャットに参加した投稿がここに表示されます。' if lang == 'ja' else 'Posts you join in chat will appear here.') }}
     {% elif only_joinable %}
-    {{ board_state('ui/starrdrop.png', '申請可能な募集はいまありません' if lang == 'ja' else 'No requestable posts right now', '「申請可能な募集のみ」を外すと、すべての募集が表示されます。' if lang == 'ja' else 'Turn off "Requestable only" to see all posts.') }}
+    {{ board_state('ui/starrdrop.png', '現在、申請可能な募集はありません' if lang == 'ja' else 'No requestable posts right now', '「申請可能な募集のみ」を外すとすべての募集が表示されます。' if lang == 'ja' else 'Turn off "Requestable only" to see all posts.') }}
     {% else %}
     {# postsが空リスト=filterがその他の場合はブロスタがメンテナンス時に発生 #}
-    {{ board_state('ui/warning.png', 'ブロスタがメンテナンス中です' if lang == 'ja' else 'Brawl Stars is under maintenance', 'メンテナンスが終わると、募集掲示板が使えるようになります。' if lang == 'ja' else 'The recruitment board will be available again after the maintenance.') }}
+    {{ board_state('ui/warning.png', 'ブロスタがメンテナンス中です' if lang == 'ja' else 'Brawl Stars is under maintenance', 'メンテナンス終了後、募集掲示板が利用できるようになります。' if lang == 'ja' else 'The recruitment board will be available again after the maintenance.') }}
     {% endif %}
 </div>

@@ -114,7 +114,7 @@
                 });
                 const sec = F.section(pop);
                 F.head(sec, ja ? '表示するカテゴリー' : 'Categories to show',
-                    shown.size ? (ja ? 'すべて外す' : 'Clear all') : (ja ? 'すべて選ぶ' : 'Select all'),
+                    shown.size ? (ja ? 'すべて外す' : 'Clear all') : (ja ? 'すべて選択' : 'Select all'),
                     () => apply(shown.size ? new Set() : new Set(FILTER_KEYS)));
                 FILTER_CATEGORIES.forEach(([key, nameJa, nameEn, icon]) => {
                     F.option(sec, {

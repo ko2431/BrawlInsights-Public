@@ -236,9 +236,9 @@
             {# 3. 大会のリンクを追加 (大会カテゴリのみ表示。主催・参加している大会から選ぶ) #}
             <div id="tournament-link-section" class="post-modal-section" style="display: none;">
                 <p class="post-modal-section-title">{% if lang == "ja" %}大会のリンクを追加{% else %}Add Tournament Link{% endif %}</p>
-                <p class="info-block__text post-modal-section-description">{% if lang == "ja" %}主催・参加している大会を選ぶと、投稿に「大会ページ」ボタンが付きます。{% else %}Pick a tournament you're hosting or joining to add a "Tournament" button to your post.{% endif %}</p>
+                <p class="info-block__text post-modal-section-description">{% if lang == "ja" %}主催・参加している大会を選択すると、投稿に「大会ページ」ボタンが表示されます。{% else %}Pick a tournament you're hosting or joining to add a "Tournament" button to your post.{% endif %}</p>
                 <select id="tournament-link-select" class="form-input post-modal-tournament-select" aria-label="{% if lang == 'ja' %}大会{% else %}Tournament{% endif %}" disabled>
-                    <option value="">{% if lang == "ja" %}読み込み中...{% else %}Loading...{% endif %}</option>
+                    <option value="">{% if lang == "ja" %}読み込み中…{% else %}Loading...{% endif %}</option>
                 </select>
             </div>
 
@@ -326,7 +326,7 @@
             </div>
             <div class="post-modal-section">
                 <p class="post-modal-section-title">{% if lang == "ja" %}詳細{% else %}Details{% endif %}</p>
-                <textarea id="report-text-form" class="form-input post-modal-section-form-input" rows="3" placeholder="{% if lang == 'ja' %}詳細を入力 (任意){% else %}Enter details (optional){% endif %}"></textarea>
+                <textarea id="report-text-form" class="form-input post-modal-section-form-input" rows="3" placeholder="{% if lang == 'ja' %}詳細を入力（任意）{% else %}Enter details (optional){% endif %}"></textarea>
             </div>
         </div>
     </div>

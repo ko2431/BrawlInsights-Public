@@ -8,7 +8,7 @@
             <br><span style="color: var(--c-red);">掲示板のテーマに関係ない発言や荒らし行為は禁止されています。マナーを守ってご利用ください。</span>
         {% else %}
             A theme board where you can chat and ask questions about specific themes such as <b>Brawlers</b> and <b>Maps</b>.
-            <br><span style="color: var(--c-red);">Spam and offensive behavior related to the theme are prohibited. Please follow the rules and use the board responsibly.</span>
+            <br><span style="color: var(--c-red);">Off-topic comments, spam, and disruptive behavior are prohibited. Please follow the rules and use the board responsibly.</span>
         {% endif %}
         </p>
     </div>
@@ -24,7 +24,7 @@
         <img class="board-state__icon" src="{{ url_for('static', path='/images/' + ('mode_icons/48000000.png' if tab == 'maps' else 'ui/brawlers.png')) }}" alt="">
         {% if tab == "maps" %}
         <p class="board-state__title">{% if lang == "ja" %}発言のあるマップ掲示板はまだありません{% else %}No map boards have posts yet{% endif %}</p>
-        <p class="board-state__text">{% if lang == "ja" %}上の欄でマップを探すと、最初の発言ができます。{% else %}Search for a map above to be the first to post.{% endif %}</p>
+        <p class="board-state__text">{% if lang == "ja" %}検索欄からマップを検索して発言できます。{% else %}Search for a map above to be the first to post.{% endif %}</p>
         {% else %}
         <p class="board-state__title">{% if lang == "ja" %}発言のあるテーマ掲示板はまだありません{% else %}No theme boards have posts yet{% endif %}</p>
         {% endif %}
@@ -34,7 +34,7 @@
     <div id="themeBoardNoResults" class="board-state" hidden>
         <img class="board-state__icon" src="{{ url_for('static', path='/images/ui/search.png') }}" alt="">
         <p class="board-state__title">{% if lang == "ja" %}見つかりませんでした{% else %}No matches{% endif %}</p>
-        <p class="board-state__text">{% if lang == "ja" %}名前を変えて探せます。{% else %}Try another name.{% endif %}</p>
+        <p class="board-state__text">{% if lang == "ja" %}別の名前で検索してください。{% else %}Try another name.{% endif %}</p>
     </div>
     {% elif posts %}
     <div class="posts__container view-compact" id="themeBoardPosts">
@@ -42,7 +42,7 @@
         <div id="themeBoardNoResults" class="board-state" hidden>
             <img class="board-state__icon" src="{{ url_for('static', path='/images/ui/search.png') }}" alt="">
             <p class="board-state__title">{% if lang == "ja" %}見つかりませんでした{% else %}No matches{% endif %}</p>
-            <p class="board-state__text">{% if lang == "ja" %}名前を変えて探せます。{% else %}Try another name.{% endif %}</p>
+            <p class="board-state__text">{% if lang == "ja" %}別の名前で検索してください。{% else %}Try another name.{% endif %}</p>
         </div>
     </div>
     {% elif tab == "liked" %}

@@ -190,7 +190,7 @@ async def mark_board_active(user_id: int | None) -> None:
     try:
         await redis.set(BOARD_ACTIVE_KEY.format(int(user_id)), 1, ex=BOARD_ACTIVE_TTL_SECONDS)
     except Exception as e:
-        _warn("画面内の通知の接続フラグを付けられませんでした", e)
+        _warn("画面内通知の接続フラグ設定に失敗しました", e)
 
 
 async def is_board_active(user_id: int) -> bool:
@@ -201,7 +201,7 @@ async def is_board_active(user_id: int) -> bool:
     try:
         return bool(await redis.get(BOARD_ACTIVE_KEY.format(int(user_id))))
     except Exception as e:
-        logger.debug(f"画面内の通知の接続フラグを読めませんでした: {e}")
+        logger.debug(f"画面内通知の接続フラグ取得に失敗しました: {e}")
         return False
 
 
@@ -224,7 +224,7 @@ async def set_visible(user_id: int, conn_id: str, visible: bool) -> None:
         else:
             await redis.zrem(key, conn_id)
     except Exception as e:
-        logger.debug(f"画面内の通知の「見ている」を更新できませんでした: {e}")
+        logger.debug(f"画面内通知の閲覧状態更新に失敗しました: {e}")
 
 
 async def visible_user_ids(user_ids) -> set[int]:
@@ -241,7 +241,7 @@ async def visible_user_ids(user_ids) -> set[int]:
             counts = await pipe.execute()
     except Exception as e:
         # 分からなければ送る（今までどおり）
-        _warn("画面内の通知の「見ている」を読めませんでした", e)
+        _warn("画面内通知の閲覧状態取得に失敗しました", e)
         return set()
     return {uid for uid, count in zip(ids, counts) if int(count or 0) > 0}
 
@@ -277,7 +277,7 @@ async def publish(user_ids, message: dict) -> None:
                 pipe.publish(channel(uid), data)
             await pipe.execute()
     except Exception as e:
-        _warn("画面内の通知を配れませんでした", e)
+        _warn("画面内通知の配信に失敗しました", e)
 
 
 async def publish_board(db: asyncpg.Connection, *, recipient_user_id: int, notification_type: str,
@@ -296,7 +296,7 @@ async def publish_board(db: asyncpg.Connection, *, recipient_user_id: int, notif
             return
         await redis.publish(channel(recipient_user_id), json.dumps({"type": "bn", "data": message}, ensure_ascii=False))
     except Exception as e:
-        _warn(f"画面内の通知を配れませんでした (user={recipient_user_id}, type={notification_type})", e)
+        _warn(f"画面内通知の配信に失敗しました (user_id={recipient_user_id}, type={notification_type})", e)
 
 
 async def _load_board_message(db: asyncpg.Connection, kind: str, *, actor_user_id: int | None, post_id: int | None,

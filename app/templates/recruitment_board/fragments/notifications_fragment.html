@@ -18,9 +18,9 @@
     <div class="notifications__container">{% if notifications %}{% include "recruitment_board/fragments/includes/notification_cards.html" %}{% endif %}</div>
     {% if not notifications and not has_more %}
     {% if filter != "all" %}
-    {{ board_state('ui/inbox.png', 'この種類の通知はまだありません' if lang == 'ja' else 'No matching notifications', '該当する通知があると、ここに表示されます。' if lang == 'ja' else 'Matching notifications will appear here.') }}
+    {{ board_state('ui/inbox.png', 'この種類の通知はまだありません' if lang == 'ja' else 'No matching notifications', '該当する通知があるとここに表示されます。' if lang == 'ja' else 'Matching notifications will appear here.') }}
     {% else %}
-    {{ board_state('ui/inbox.png', '通知はまだありません' if lang == 'ja' else 'No notifications yet', '投稿やメッセージに反応があると、ここに表示されます。' if lang == 'ja' else 'Reactions to your posts and messages will appear here.') }}
+    {{ board_state('ui/inbox.png', '通知はまだありません' if lang == 'ja' else 'No notifications yet', '投稿やメッセージに反応があるとここに表示されます。' if lang == 'ja' else 'Reactions to your posts and messages will appear here.') }}
     {% endif %}
     {% endif %}
     {% include "recruitment_board/fragments/includes/board_load_more.html" %}
