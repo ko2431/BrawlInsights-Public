@@ -279,7 +279,7 @@
     {# 各ページで追加のCSSやメタタグが必要な場合に使うブロック #}
     {% block head_extra %}{% endblock %}
 </head>
-<body data-page-id="{{ current_page | default('', true) }}" class="platform-{{ platform }}">
+<body data-page-id="{{ current_page | default('', true) }}"{% if no_tab_memory %} data-no-tab-memory{% endif %} class="platform-{{ platform }}">
     {#^ --- PC用ヘッダー (layout.css で表示制御) --- #}
     {% include 'partials/header.html' %}
 
@@ -479,9 +479,10 @@
             // 現在表示しているページのタブIDを取得 (例: 'home', 'stats' など)
             const currentPageId = document.body.dataset.pageId;
 
-            // 1. ページを離れるときに、現在のURLをsessionStorageに保存する
+            // 1. ページを離れるときに、現在のURLをsessionStorageに保存する（ログインまわりの画面は残さない: data-no-tab-memory）
+            const keepTabMemory = !document.body.hasAttribute('data-no-tab-memory');
             document.addEventListener('visibilitychange', () => {
-                if (document.visibilityState === 'hidden' && currentPageId) {
+                if (document.visibilityState === 'hidden' && currentPageId && keepTabMemory) {
                     const storageKey = `tab-last-url-${currentPageId}`;
                     sessionStorage.setItem(storageKey, window.location.href);
                 }

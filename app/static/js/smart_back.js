@@ -21,7 +21,7 @@
     const LAST_TTL_MS = 60 * 1000;      // これより前に離れた記録は、直前のページとみなさない
     const VALID_TABS = new Set(['home', 'stats', 'tools', 'board', 'account']);
 
-    // リファラーの推測用（記録がないとき）。パスの2つ目 → タブ
+    // リファラーの推測用（記録がないとき）。パスの2つ目 → タブ。ログインまわりの画面のタブ（auth.py の _TAB_BY_PATH_SEGMENT）も同じ表
     const TAB_PATH_SEGMENT = {
         stats: 'stats',
         tools: 'tools',

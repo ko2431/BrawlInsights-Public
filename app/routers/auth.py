@@ -2,8 +2,9 @@ from fastapi import APIRouter, Request, Depends, Form, status, Query
 from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
 from pydantic import BaseModel, field_validator, Field
 import asyncpg
-from urllib.parse import urlparse
+from urllib.parse import urlparse, urlencode
 
+from app.core.config import settings
 from app.core.templating import templates
 from app.services.user_service import (
     verify_password, get_user_id_by_name, get_user,
@@ -54,18 +55,78 @@ def is_safe_redirect_url(target_url: str | None, request: Request) -> bool:
         return False
 
 
+# ログインまわりの5画面のタブ（B-123）: 戻り先（next）のタブ。なければアカウント。
+# 表は js/smart_back.js の TAB_PATH_SEGMENT と同じ（そろえて直すこと）
+_TAB_BY_PATH_SEGMENT = {
+    "stats": "stats",
+    "tools": "tools",
+    "tournaments": "tools",
+    "boards": "board",
+    "account": "account",
+    "admin": "account",
+    "player": "home",
+    "club": "home",
+    "help": "home",
+}
+
+# 移った先のページで出す通知（toast.js が読んで消す）。値は toast.js の FLASH の名前
+TOAST_COOKIE = "bi_toast"
+
+
+def _safe_next(next: str | None, request: Request) -> str | None:
+    return next if is_safe_redirect_url(next, request) else None
+
+
+def _auth_tab(next: str | None) -> str:
+    if not next:
+        return "account"
+    parts = [p for p in urlparse(next).path.split("/") if p]
+    if len(parts) <= 1:
+        return "home"
+    return _TAB_BY_PATH_SEGMENT.get(parts[1], "home")
+
+
+def _with_query(path: str, **params: str | None) -> str:
+    query = urlencode({k: v for k, v in params.items() if v})
+    return f"{path}?{query}" if query else path
+
+
+def _auth_context(request: Request, lang: str, next: str | None, **extra) -> dict:
+    """ログインまわりの5画面の共通のコンテキスト。next は安全なときだけ引き継ぎ、タブも next から決める"""
+    nxt = _safe_next(next, request)
+    context = {
+        "request": request,
+        "lang": lang,
+        "next": nxt,
+        "current_page": _auth_tab(nxt),
+        "no_tab_memory": True,  # タブバーの「前に見ていたページ」に残さない（base.html）
+        "auth_urls": {
+            "login": _with_query(f"/{lang}/login", next=nxt),
+            "register": _with_query(f"/{lang}/register", next=nxt),
+            "forgot_username": _with_query(f"/{lang}/forgot-username", next=nxt),
+            "forgot_password": _with_query(f"/{lang}/forgot-password", next=nxt),
+        },
+    }
+    context.update(extra)
+    return context
+
+
+def _redirect_with_toast(url: str, toast: str) -> RedirectResponse:
+    """移った先のページで通知を出すリダイレクト（ログイン・作成・再設定・ログアウト）"""
+    response = RedirectResponse(url=url, status_code=status.HTTP_303_SEE_OTHER)
+    response.set_cookie(TOAST_COOKIE, toast, max_age=60, path="/", samesite="lax", secure=settings.SESSION_HTTPS_ONLY)
+    return response
+
+
 # /---*---*---*---*---*---*---*---*/
 # ログインページ
 # /---*---*---*---*---*---*---*---*/
 @router.get("/{lang}/login", response_class=HTMLResponse, name="login_page")
 async def login_page(request: Request, lang: str, next: str | None = Query(None), username: str | None = Query(None)):
-    # 既にログイン済みの場合はホームページへリダイレクト (オプション)
+    # 既にログイン済みなら、戻り先（なければホーム）へ
     if request.session.get("user_id"):
-        return RedirectResponse(url=request.url_for("home", lang=lang), status_code=status.HTTP_303_SEE_OTHER)
-    
-    # current_user をテンプレートに渡す (未ログインなので None になるはず)
-    # user_processor は自動的にコンテキストに追加されるので、明示的にここで取得する必要はない
-    return templates.TemplateResponse("auth/login.html", {"request": request, "lang": lang, "next": next, "username": username})
+        return RedirectResponse(url=_safe_next(next, request) or str(request.url_for("home", lang=lang)), status_code=status.HTTP_303_SEE_OTHER)
+    return templates.TemplateResponse("auth/login.html", _auth_context(request, lang, next, username=username))
 
 
 # /---*---*---*---*---*---*---*---*/
@@ -85,7 +146,7 @@ async def login_process(
     db: asyncpg.Connection = Depends(get_shared_db)
 ):
     # [この部分は公開用リポジトリでは非公開にされています]
-    return RedirectResponse(url=str(redirect_url_str), status_code=status.HTTP_303_SEE_OTHER)
+    return _redirect_with_toast(str(redirect_url_str), "login")
 
 
 # /---*---*---*---*---*---*---*---*/
@@ -123,12 +184,15 @@ async def validate_username_endpoint(
     error = check_username(username, allow_reserved=bool(current_user and current_user.is_admin))
     if error is None and await is_user_name_used(db, username, exclude_user_id=current_user.id if current_user else None):
         error = "taken"
+    # message: 今までの形（絵文字と色の span。アカウント設定）、text: 文だけ（ログインまわりの判定。B-123）
     if error:
-        message = f'<span class="text-red-500">❌ {username_error_message(error, lang)}</span>'
+        text = username_error_message(error, lang)
+        message = f'<span class="text-red-500">❌ {text}</span>'
     else:
+        text = "使用できます" if lang == "ja" else "Available"
         message = f'<span class="text-green-500">✅ {"このユーザー名は使用できます" if lang == "ja" else "This username is available"}</span>'
         is_valid = True
-    return JSONResponse({"is_valid": is_valid, "message": message})
+    return JSONResponse({"is_valid": is_valid, "message": message, "text": text})
 
 
 # /---*---*---*---*---*---*---*---*/
@@ -147,7 +211,7 @@ async def validate_player_tag_endpoint(
     formatted_tag_only = format_tag(raw_tag).replace("#", "") # #なしの形式に
 
     if not confirm_tag(f"#{formatted_tag_only}"): # confirm_tagは#付きを期待
-        message = "無効なプレイヤータグ形式です。" if lang == "ja" else "Invalid player tag format."
+        message = "プレイヤータグの形式が正しくありません" if lang == "ja" else "This player tag is not valid"
         return JSONResponse({"is_valid": False, "message": message})
 
     try:
@@ -167,12 +231,12 @@ async def validate_player_tag_endpoint(
                 "icon_url": icon_url,
             })
         else: # is_invalid の場合など
-            message = "指定されたタグのプレイヤーは存在しないか、現在利用できません。" if lang == "ja" else "Player with the specified tag does not exist or is currently unavailable."
+            message = "プレイヤーが見つかりません" if lang == "ja" else "Player not found"
             return JSONResponse({"is_valid": False, "message": message})
 
     except Exception as e: # BrawlStarsAPIError や DataBaseError を含む
         logger.debug(f"プレイヤータグ '{raw_tag}' の検証中にエラー: {e}")
-        message = "指定されたタグのプレイヤーは存在しないようです。" if lang == "ja" else "Player with the specified tag does not exist or is currently unavailable."
+        message = "プレイヤーが見つかりません" if lang == "ja" else "Player not found"
         return JSONResponse({"is_valid": False, "message": message})
 
 

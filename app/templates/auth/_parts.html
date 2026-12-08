@@ -1,0 +1,36 @@
+{# /app/templates/auth/_parts.html #}
+{#^ ログインまわりの5画面の共通の部品（B-123）。見た目は css/pages/auth.css。
+   使い方: {% from "auth/_parts.html" import auth_top, auth_head, auth_steps with context %} #}
+{% from "components/back_link.html" import back_link_inner %}
+
+{# 上の戻るボタン（戻り先の名前のある共通の戻るボタン）。label がなければ高さだけ取る #}
+{% macro auth_top(label='', href='', id='') -%}
+<div class="auth-top">
+    {%- if label %}<a class="back-link"{% if id %} id="{{ id }}"{% endif %} href="{{ href }}" data-back-link data-back-link-top>{{ back_link_inner(label) }}</a>{% endif -%}
+</div>
+{%- endmacro %}
+
+{# 見出し（中央・ロゴなし）。title は <wbr> を含めてよい（テンプレートの中の固定の文だけを渡す） #}
+{% macro auth_head(title, lead='') -%}
+<header class="auth-head">
+    <h1 class="auth-head__title">{{ title|safe }}</h1>
+    {%- if lead %}<p class="auth-head__lead">{{ lead }}</p>{% endif %}
+</header>
+{%- endmacro %}
+
+{# 手順（3つ）。on: 今の手順（1〜3） #}
+{% macro auth_steps(labels, on, id='') -%}
+<ol class="auth-steps"{% if id %} id="{{ id }}"{% endif %} aria-label="{{ '手順' if lang == 'ja' else 'Steps' }}">
+    {%- for label in labels %}
+    <li class="{% if loop.index < on %}is-done{% elif loop.index == on %}is-on{% endif %}"><span>{{ loop.index }}</span>{{ label }}</li>
+    {%- endfor %}
+</ol>
+{%- endmacro %}
+
+{# 共通の CSS・JS（head_extra に入れる） #}
+{% macro auth_assets() -%}
+<link rel="stylesheet" href="{{ url_for('static', path='/css/components/form_kit.css') }}?v={{ app_version }}">
+<link rel="stylesheet" href="{{ url_for('static', path='/css/pages/auth.css') }}?v={{ app_version }}">
+<script src="{{ url_for('static', path='/js/form_kit.js') }}?v={{ app_version }}" defer></script>
+<script src="{{ url_for('static', path='/js/pages/auth.js') }}?v={{ app_version }}" defer></script>
+{%- endmacro %}

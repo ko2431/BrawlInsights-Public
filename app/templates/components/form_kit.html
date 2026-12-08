@@ -1,0 +1,81 @@
+{# /app/templates/components/form_kit.html #}
+{#^ 入力欄・判定（B-121）・上のエラー・アイコン認証のカードのマクロ（B-123）。見た目は css/components/form_kit.css、動きは js/form_kit.js（window.BIForm）。
+   使い方: {% from "components/form_kit.html" import fk_field, fk_status, fk_alert, fk_question, fk_verify with context %}
+   - 判定（.fk-status）は空で出し、JS が BIForm.status(el, {s, t}) で中身を入れる（何もないときは畳む）
+   - パスワードの欄の目のボタンは form_kit.js がまとめて受ける #}
+
+{% macro _svg(body, w=1.9) -%}
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="{{ w }}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ body|safe }}</svg>
+{%- endmacro %}
+
+{# 入力欄の下の判定（中身は JS） #}
+{% macro fk_status(id) -%}
+<div class="fk-status is-empty" id="{{ id }}" data-state="none" aria-live="polite"><div class="fk-status__in"><span class="fk-status__icon"></span><span class="fk-status__text"></span></div></div>
+{%- endmacro %}
+
+{# 上のエラー（text が空なら隠しておき、JS が BIForm.alert で出す） #}
+{% macro fk_alert(text='', id='') -%}
+<div class="fk-alert"{% if id %} id="{{ id }}"{% endif %} role="alert"{% if not text %} hidden{% endif %}>{{ _svg('<circle cx="12" cy="12" r="9.2"/><path d="M12 7.6v5.2M12 16.3h.01"/>') }}<span class="fk-alert__text">{{ text }}</span></div>
+{%- endmacro %}
+
+{# 入力欄。type="password" なら目のボタン付き。button: 欄の右に並べるボタン（{% set %}…{% endset %} で作る）。attrs: そのまま足す属性 #}
+{% macro fk_field(id, label, name='', value='', type='text', autocomplete='off', placeholder='', status=false, button='', cls='', attrs='') -%}
+{%- set ja = lang == "ja" -%}
+<div class="fk-field{% if cls %} {{ cls }}{% endif %}" data-field="{{ id }}">
+    {%- if label %}<label class="fk-field__label" for="{{ id }}">{{ label }}</label>{% endif %}
+    <div class="fk-field__control">
+        {%- set input_attrs -%}
+        id="{{ id }}"{% if name %} name="{{ name }}"{% endif %} class="fk-input" value="{{ value }}"{% if placeholder %} placeholder="{{ placeholder }}"{% endif %} autocomplete="{{ autocomplete }}" autocapitalize="none" autocorrect="off" spellcheck="false"{% if attrs %} {{ attrs|safe }}{% endif %}
+        {%- endset -%}
+        {%- if type == 'password' %}
+        <div class="fk-pw"><input type="password" {{ input_attrs }}><button type="button" class="fk-pw__eye" aria-label="{{ 'パスワードを表示' if ja else 'Show password' }}" aria-pressed="false"><svg class="fk-pw__show" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="fk-pw__hide" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.9 5.2A9.6 9.6 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-2.6 3.6M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7a9.4 9.4 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M3 3l18 18"/></svg></button></div>
+        {%- else %}
+        <input type="{{ type }}" {{ input_attrs }}>
+        {%- endif %}
+        {{ button }}
+    </div>
+    {%- if status %}
+    {{ fk_status(id ~ '-status') }}
+    {%- endif %}
+</div>
+{%- endmacro %}
+
+{# 秘密の質問（選ぶ欄＋答え）。n: 1 か 2。questions: [{id, ja, en}]。判定は1つ（id-status） #}
+{% macro fk_question(id, n, questions, select_name='', answer_name='', selected='', answer='') -%}
+{%- set ja = lang == "ja" -%}
+<div class="fk-field fk-field--q" data-field="{{ id }}">
+    <label class="fk-field__label" for="{{ id }}-q">{{ '質問' ~ n if ja else 'Question ' ~ n }}</label>
+    <div class="fk-field__control fk-field__control--stack">
+        <div class="fk-select{% if not selected %} is-empty{% endif %}">
+            <select id="{{ id }}-q"{% if select_name %} name="{{ select_name }}"{% endif %} class="fk-input" data-question>
+                <option value="">{{ '質問を選ぶ' if ja else 'Choose a question' }}</option>
+                {%- for q in questions %}
+                <option value="{{ q.id }}"{% if selected|string == q.id|string %} selected{% endif %}>{{ q.ja if ja and q.ja else q.en }}</option>
+                {%- endfor %}
+            </select>
+            {{ _svg('<path d="M6.5 9.5l5.5 5.5 5.5-5.5"/>', 2.2) }}
+        </div>
+        <input type="text" id="{{ id }}-a"{% if answer_name %} name="{{ answer_name }}"{% endif %} class="fk-input" value="{{ answer }}" placeholder="{{ '答え' if ja else 'Answer' }}" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" data-answer>
+    </div>
+    {{ fk_status(id ~ '-status') }}
+</div>
+{%- endmacro %}
+
+{# アイコン認証のカード（登録・ユーザー名を忘れた・パスワードの再設定・アカウント情報で同じ部品）。
+   JS の BIForm.verify(card, {...}) が、指示のアイコン・相手の札・ボタン・判定を入れる #}
+{% macro fk_verify(id) -%}
+{%- set ja = lang == "ja" -%}
+<div class="fk-verify" id="{{ id }}" data-st="off" hidden>
+    <div class="fk-verify__head">{{ _svg('<path d="M12 3.4 5.2 6v5.4c0 4.3 2.9 7.6 6.8 9.2 3.9-1.6 6.8-4.9 6.8-9.2V6L12 3.4z"/><path d="M8.9 12.2l2.2 2.2 4.2-4.4"/>') }}<span>{{ 'アイコンで本人確認' if ja else 'Verify with your icon' }}</span><span class="fk-verify__who" hidden><img alt=""><b></b><small></small></span></div>
+    <div class="fk-verify__body">
+        <span class="fk-verify__target"><img alt="{{ '変更するアイコン' if ja else 'Icon to set' }}" data-fk-verify-icon><i class="fk-verify__badge">{{ _svg('<path d="M5.6 12.6l4.1 4.1 8.7-9.1"/>', 2.6) }}</i></span>
+        <ol class="fk-verify__steps">
+            <li>{% if ja %}ブロスタで、プレイヤーアイコンを<b>このアイコン</b>に変更{% else %}In Brawl Stars, change your player icon to <b>this one</b>{% endif %}</li>
+            <li>{{ '反映まで3〜5分ほどかかることがあります' if ja else 'It may take 3–5 minutes to update' }}</li>
+            <li>{{ '下の「確認する」を押す' if ja else 'Tap “Check” below' }}</li>
+        </ol>
+    </div>
+    <button type="button" class="fk-btn fk-btn--primary fk-btn--block fk-verify__btn">{{ '確認する' if ja else 'Check' }}</button>
+    {{ fk_status(id ~ '-status') }}
+</div>
+{%- endmacro %}

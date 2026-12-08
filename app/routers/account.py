@@ -949,7 +949,8 @@ async def check_player_verification_endpoint(
             else: # unknown_error やその他の予期せぬケース
                 message = "認証に失敗しました。再度お試しください。" if lang == "ja" else "Verification failed. Please try again."
             
-            return JSONResponse({"success": True, "verified": False, "message": message})
+            # error_reason_key: ログインまわりの画面は理由ごとに文を出し分ける（B-123）
+            return JSONResponse({"success": True, "verified": False, "message": message, "error_reason_key": error_reason_key})
 
     except Exception as e: # check_verify自体が予期せぬエラーを投げる可能性も考慮
         logger.error(f"認証確認処理中に予期せぬエラー (タグ: {formatted_tag}): {e}", exc_info=True)

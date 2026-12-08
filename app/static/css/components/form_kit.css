@@ -1,0 +1,280 @@
+/* /app/static/css/components/form_kit.css
+   入力欄・ボタン・入力欄の下の判定（B-121）・上のエラー・アイコン認証のカードの共通の部品（B-123。検討メモ docs/plans/account_ui_plan_2026-12-08.md）。
+   ログインまわりの5画面（css/pages/auth.css）で使う。アカウントタブ（段階②）でも同じ部品を使う予定。
+   JS は js/form_kit.js（window.BIForm）、マークアップは templates/components/form_kit.html のマクロ。
+   色・動きは B-119 のシート（components/sheet.css）にそろえる。 */
+:root {
+    --fk-ease: cubic-bezier(.32, .72, 0, 1);
+    --fk-accent: #1f7ae0;
+    --fk-ok: #1e9e45;
+    --fk-err: #e5352b;
+    --fk-warn: #b96f00;
+    --fk-sub: #8a8a8e;
+    --fk-sep: rgba(60, 60, 67, .14);
+    --fk-ink: #111;
+    --fk-ground: #f2f2f7;
+    --fk-cell: #fff;
+    --fk-fill: #f2f2f7;
+    --fk-line: #d9d9de;
+    --fk-btn: #333;
+    --fk-btn-ink: #fff;
+    --fk-soft: #f6f6f8;
+}
+.dark {
+    --fk-accent: #4a9df0;
+    --fk-ok: #4fd07a;
+    --fk-err: #ff7a70;
+    --fk-warn: #f0b43c;
+    --fk-sub: #98989f;
+    --fk-sep: rgba(235, 235, 245, .12);
+    --fk-ink: #f5f5f7;
+    --fk-ground: #161618;
+    --fk-cell: #262628;
+    --fk-fill: #333336;
+    --fk-line: #3a3a3d;
+    --fk-btn: #f5f5f7;
+    --fk-btn-ink: #1c1c1e;
+    --fk-soft: #1a1a1b;
+}
+
+/* ---------------------------------------------------------------- ボタン */
+.fk-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 46px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 13px;
+    background: none;
+    color: var(--fk-ink);
+    font: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform .2s ease, background-color .25s ease, color .25s ease, opacity .25s ease, box-shadow .25s ease;
+}
+.fk-btn:not(:disabled):active { transform: scale(.97); }
+.fk-btn svg { flex: none; width: 18px; height: 18px; }
+.fk-btn--primary { background: var(--fk-btn); color: var(--fk-btn-ink); }
+.fk-btn--primary:not(:disabled):hover { opacity: .88; color: var(--fk-btn-ink); text-decoration: none; }
+.fk-btn--secondary { background: var(--fk-cell); color: var(--fk-ink); box-shadow: inset 0 0 0 1px var(--fk-line); }
+.fk-btn--secondary:not(:disabled):hover { background: var(--fk-soft); color: var(--fk-ink); text-decoration: none; }
+.fk-btn--block { display: flex; width: 100%; }
+.fk-btn--sm { height: 34px; padding: 0 14px; border-radius: 11px; font-size: 14px; }
+.fk-btn--sm svg { width: 16px; height: 16px; }
+.fk-btn--field { flex: none; height: 44px; padding: 0 16px; border-radius: 12px; font-size: 15px; }
+.fk-btn:disabled { background: rgba(120, 120, 128, .16); color: var(--fk-sub); box-shadow: none; cursor: default; }
+.fk-count {
+    display: inline-grid;
+    place-items: center;
+    min-width: 20px;
+    height: 20px;
+    margin-left: 2px;
+    border-radius: 10px;
+    background: rgba(120, 120, 128, .2);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+.fk-spin { animation: fkSpin .9s linear infinite; }
+@keyframes fkSpin { to { transform: rotate(360deg); } }
+
+/* ---------------------------------------------------------------- 入力欄 */
+.fk-field + .fk-field { margin-top: 12px; }
+.fk-field__label {
+    display: block;
+    margin: 0 0 4px 2px;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--fk-sub);
+}
+.fk-field__control { display: flex; align-items: center; gap: 8px; }
+.fk-field__control--stack { flex-direction: column; align-items: stretch; gap: 6px; }
+.fk-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: 100%;
+    height: 44px;
+    margin: 0;
+    padding: 0 13px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--fk-fill);
+    color: var(--fk-ink);
+    font: inherit;
+    font-size: 16px; /* iPhone で入力時に拡大されないように 16px */
+    outline: none;
+    -webkit-appearance: none;
+    appearance: none;
+    transition: box-shadow .2s ease, background-color .2s ease, opacity .25s ease;
+}
+.fk-input::placeholder { color: #a6a6ab; }
+.fk-input:focus { box-shadow: inset 0 0 0 2px var(--fk-accent); }
+.fk-input:disabled { opacity: .45; }
+.fk-pw { position: relative; flex: 1 1 auto; min-width: 0; }
+.fk-pw .fk-input { padding-right: 44px; }
+.fk-pw__eye {
+    position: absolute;
+    top: 50%;
+    right: 4px;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    margin-top: -18px;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    color: var(--fk-sub);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+.fk-pw__eye svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.fk-pw__hide, .fk-pw.is-shown .fk-pw__show { display: none; }
+.fk-pw.is-shown .fk-pw__hide { display: block; }
+/* 選ぶ欄（標準の select を整えたもの。B-119 の独自のドロップダウンにはしない） */
+.fk-select { position: relative; }
+.fk-select select { padding-right: 36px; text-overflow: ellipsis; }
+.fk-select.is-empty select { color: #a6a6ab; }
+.fk-select > svg { position: absolute; top: 50%; right: 12px; width: 16px; height: 16px; margin-top: -8px; color: var(--fk-sub); pointer-events: none; }
+
+/* ---------------------------------------------------------------- 入力欄の下の判定（B-121。B-119 の .sheet-status と同じ見た目。何もないときは畳む） */
+.fk-status {
+    display: grid;
+    grid-template-rows: 1fr;
+    margin-top: 5px;
+    transition: grid-template-rows .42s var(--fk-ease), margin .42s var(--fk-ease), opacity .3s ease;
+}
+.fk-status.is-empty { grid-template-rows: 0fr; margin-top: 0; opacity: 0; }
+.fk-status__in {
+    display: flex;
+    align-items: flex-start;
+    gap: 3px;
+    min-height: 0;
+    padding-left: 2px;
+    overflow: hidden;
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--fk-sub);
+}
+.fk-status__icon { flex: none; display: inline-flex; width: 15px; height: 15px; margin-top: 1.5px; }
+.fk-status__icon svg { width: 15px; height: 15px; }
+.fk-status[data-state="ok"] .fk-status__in { color: var(--fk-ok); }
+.fk-status[data-state="err"] .fk-status__in { color: var(--fk-err); }
+.fk-status[data-state="warn"] .fk-status__in { color: var(--fk-warn); }
+.fk-status.is-swap .fk-status__in { animation: fkStatusIn .42s var(--fk-ease) both; }
+@keyframes fkStatusIn { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+
+/* ---------------------------------------------------------------- 上のエラー */
+.fk-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    margin: 0 0 12px;
+    padding: 11px 13px;
+    border-radius: 13px;
+    background: rgba(229, 53, 43, .09);
+    color: var(--fk-err);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.45;
+    animation: fkShake .42s var(--fk-ease);
+}
+.fk-alert[hidden] { display: none; }
+.fk-alert svg { flex: none; width: 18px; height: 18px; margin-top: 1px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+@keyframes fkShake { 0% { transform: translateX(0); } 25% { transform: translateX(-5px); } 50% { transform: translateX(4px); } 75% { transform: translateX(-2px); } 100% { transform: none; } }
+
+/* ---------------------------------------------------------------- アイコン認証のカード（4か所で同じ部品） */
+.fk-verify { margin-top: 12px; padding: 12px; border-radius: 14px; background: var(--fk-fill); color: var(--fk-ink); animation: fkRise .5s var(--fk-ease) both; }
+.fk-verify[hidden] { display: none; }
+.fk-verify__head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 13.5px; font-weight: 800; }
+.fk-verify__head > svg { width: 18px; height: 18px; color: var(--fk-accent); }
+.fk-verify__who {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    max-width: 100%;
+    min-width: 0;
+    margin-left: auto;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--fk-cell);
+    font-size: 12.5px;
+}
+.fk-verify__who[hidden] { display: none; }
+.fk-verify__who img { flex: none; width: 22px; height: 22px; border-radius: 3px; }
+.fk-verify__who b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fk-verify__who small { flex: none; color: var(--fk-sub); font-weight: 600; }
+.fk-verify__body { display: flex; align-items: center; gap: 14px; margin: 12px 0; }
+.fk-verify.is-noicon .fk-verify__body { display: none; }
+.fk-verify.is-noicon .fk-verify__head { margin-bottom: 10px; }
+.fk-verify__target { position: relative; flex: none; width: 76px; height: 76px; }
+.fk-verify__target img { display: block; width: 100%; height: 100%; border-radius: 8px; box-shadow: 0 6px 16px -8px rgba(0, 0, 0, .45); }
+.fk-verify[data-st="instruct"] .fk-verify__target img,
+.fk-verify[data-st="notyet"] .fk-verify__target img { animation: fkRing 2.4s ease-out infinite; }
+@keyframes fkRing {
+    0% { box-shadow: 0 6px 16px -8px rgba(0, 0, 0, .45), 0 0 0 0 rgba(31, 122, 224, .45); }
+    70%, 100% { box-shadow: 0 6px 16px -8px rgba(0, 0, 0, .45), 0 0 0 10px rgba(31, 122, 224, 0); }
+}
+.fk-verify__badge {
+    position: absolute;
+    right: -6px;
+    bottom: -6px;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--fk-ok);
+    color: #fff;
+    box-shadow: 0 0 0 3px var(--fk-fill);
+    transform: scale(0);
+    transition: transform .5s var(--fk-ease);
+}
+.fk-verify__badge svg { width: 15px; height: 15px; }
+.fk-verify[data-st="ok"] .fk-verify__badge { transform: scale(1); }
+.fk-verify__steps { margin: 0; padding: 0; list-style: none; counter-reset: fk; font-size: 13px; line-height: 1.45; transition: opacity .3s ease; }
+.fk-verify__steps li { position: relative; padding-left: 23px; counter-increment: fk; }
+.fk-verify__steps li + li { margin-top: 5px; }
+.fk-verify__steps li::before {
+    content: counter(fk);
+    position: absolute;
+    top: 1px;
+    left: 0;
+    display: grid;
+    place-items: center;
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    background: var(--fk-cell);
+    font-size: 10.5px;
+    font-weight: 800;
+    color: var(--fk-sub);
+}
+.fk-verify[data-st="ok"] .fk-verify__steps { opacity: .45; }
+.fk-verify[data-st="ok"] .fk-verify__btn:disabled { background: rgba(30, 158, 69, .12); color: var(--fk-ok); }
+.fk-verify .fk-status { margin-top: 8px; }
+.fk-verify .fk-status.is-empty { margin-top: 0; }
+@keyframes fkRise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* 共通の SVG（判定・ボタンの中） */
+.fk-status__icon svg,
+.fk-btn svg,
+.fk-verify__head > svg,
+.fk-verify__badge svg,
+.fk-select > svg { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+
+@media (prefers-reduced-motion: reduce) {
+    .fk-status, .fk-status__in, .fk-alert, .fk-verify, .fk-verify__badge, .fk-verify__target img {
+        transition: none !important;
+        animation: none !important;
+    }
+}

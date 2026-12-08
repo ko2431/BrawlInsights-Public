@@ -385,4 +385,18 @@
         setEnabled,
         icons: { heart: HEART, warn: WARN },
     };
+
+    // ---------------------------------------------------------------- 移った先で出す小さなお知らせ（B-123）
+    // サーバーがリダイレクトのときに付ける cookie（bi_toast。60秒）を読んで消す。名前は auth.py の _redirect_with_toast
+    const FLASH = {
+        login: T('ログインしました', 'Logged in'),
+        logout: T('ログアウトしました', 'Logged out'),
+        register: T('アカウントが作成されました', 'Your account has been created'),
+        reset: T('パスワードを再設定しました', 'Your password has been reset'),
+    };
+    const flash = (document.cookie.match(/(?:^|;\s*)bi_toast=([a-z_]+)/) || [])[1];
+    if (flash) {
+        document.cookie = 'bi_toast=; Max-Age=0; path=/; SameSite=Lax';
+        if (FLASH[flash]) setTimeout(() => Mini.show(FLASH[flash], 'ok'), 350);
+    }
 })();
