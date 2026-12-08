@@ -4,8 +4,8 @@ from pydantic import BaseModel, field_validator, Field
 import asyncpg
 from urllib.parse import urlparse, urlencode
 
-from app.core.config import settings
 from app.core.templating import templates
+from app.utils.flash_toast import set_toast_cookie
 from app.services.user_service import (
     verify_password, get_user_id_by_name, get_user,
     create_user, is_user_name_used, get_all_secret_questions, get_secret_question
@@ -69,9 +69,6 @@ _TAB_BY_PATH_SEGMENT = {
     "help": "home",
 }
 
-# 移った先のページで出す通知（toast.js が読んで消す）。値は toast.js の FLASH の名前
-TOAST_COOKIE = "bi_toast"
-
 
 def _safe_next(next: str | None, request: Request) -> str | None:
     return next if is_safe_redirect_url(next, request) else None
@@ -113,9 +110,7 @@ def _auth_context(request: Request, lang: str, next: str | None, **extra) -> dic
 
 def _redirect_with_toast(url: str, toast: str) -> RedirectResponse:
     """移った先のページで通知を出すリダイレクト（ログイン・作成・再設定・ログアウト）"""
-    response = RedirectResponse(url=url, status_code=status.HTTP_303_SEE_OTHER)
-    response.set_cookie(TOAST_COOKIE, toast, max_age=60, path="/", samesite="lax", secure=settings.SESSION_HTTPS_ONLY)
-    return response
+    return set_toast_cookie(RedirectResponse(url=url, status_code=status.HTTP_303_SEE_OTHER), toast)
 
 
 # /---*---*---*---*---*---*---*---*/

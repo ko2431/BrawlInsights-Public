@@ -100,12 +100,6 @@
     cursor: not-allowed;
 }
 
-.account-actions {
-    display: flex;
-    gap: 15px;
-    margin-top: 15px;
-}
-
 .not-logged-in {
     text-align: center;
     background-color: var(--bg-fdfdfd);
@@ -258,57 +252,8 @@
     color: var(--color-777);
 }
 
-.editable-item .info-item__edit-form {
-    width: 100%;
-    padding: 10px 15px 5px;
-    background-color: var(--bg-f8f8f8);
-    border: 1px dashed var(--color-ccc);
-    border-radius: 16px;
-}
-@media (max-width: 539px) {
-    .editable-item .info-item__edit-form {
-        padding:  10px 10px 5px;
-    }
-}
-
-.editable-item .info-item__edit-form .form-group {
-    margin-bottom: 10px;
-}
-.editable-item .info-item__edit-form .form-label {
-    display: block;
-    margin-bottom: 5px;
-    font-weight: 400;
-}
-.editable-item .info-item__edit-form .form-actions {
-    margin-top: 10px;
-    display: flex;
-    justify-content: flex-end; /* ボタンを右寄せ */
-    gap: 10px;
-}
-.account-deletion-confirm-box .form-actions {
-    margin-top: 10px;
-    display: flex;
-    justify-content: flex-end; /* ボタンを右寄せ */
-    gap: 10px;
-}
-.account-deletion-confirm-box .form-label {
-    display: block;
-    margin-bottom: 5px;
-    font-weight: 400;
-}
-.editable-item .info-item__edit-form .server-response {
-    margin-top: 5px;
-}
 /* x-cloak を使って初期表示のチラつきを防ぐ */
 [x-cloak] { display: none !important; }
-
-.main-account-verification-content {
-    margin: 15px 0;
-    padding: 7px 12px;
-    border: 1px solid var(--color-eee);
-    border-radius: 12px;
-    background-color: var(--bg-f8f8f8);
-}
 
 .giftcode-input-field {
     border-radius: 11px;
@@ -407,9 +352,6 @@
         font-size: 12.5px;
     }
 }
-.player-accounts__tag-help {
-    margin: -2px 0 5px;
-}
 .player-accounts__list {
     display: flex;
     flex-direction: column;
@@ -423,7 +365,7 @@
     padding: 2px 4px;
     background-color: var(--bg-f8f8f8);
     border: 1px solid var(--color-eee);
-    border-radius: 7px;
+    border-radius: 10px; /* B-123: わずかに丸く（ホームのブックマーク・閲覧履歴も同じ） */
 }
 .player-accounts__row--slots {
     justify-content: space-between;
@@ -437,7 +379,7 @@
     width: 40px;
     height: 20px;
     padding: 0;
-    border-radius: 5px;
+    border-radius: 7px;
     font-size: 11.5px;
     font-weight: bold;
     cursor: default;
@@ -455,6 +397,7 @@
     width: 18px;
     height: 18px;
     flex-shrink: 0;
+    border-radius: 3px;
 }
 .player-accounts__name,
 .player-accounts__tag {
@@ -478,23 +421,7 @@
     flex-shrink: 0;
     padding: 0 10px;
     height: 22px;
-    border-radius: 6px;
-}
-.player-accounts__form {
-    margin-top: 4px;
-}
-.player-accounts__input-wrapper {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-}
-.player-accounts__next-button {
-    flex-shrink: 0;
-    padding: 6px 12px;
-    font-size: 15px;
-}
-.player-accounts__change-note {
-    margin: 4px 0 0;
+    border-radius: 8px;
 }
 
 /* 同じメインアカウントの別アカウントで報酬受け取り済みのチュートリアルミッション */
@@ -1421,3 +1348,74 @@
 .bca__deadlines { display: flex; flex-direction: column; gap: 2px; }
 
 /* [この部分は公開用リポジトリでは非公開にされています] */
+
+/* ================================================================ アカウント情報・操作のシート（B-123 段階②）
+   シートは components/account_sheets.html（B-119 の sheet.css の上に）、動きは js/pages/account_info.js */
+/* アカウント操作: 設定の行 */
+.acct-ops {
+    padding-top: 0;
+    padding-bottom: 0;
+}
+.acct-orow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 48px;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid #f0f0f0;
+    background: none;
+    color: var(--fk-ink);
+    font: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: opacity .2s ease;
+}
+.dark .acct-orow { border-color: #333; }
+.acct-orow:last-child { border-bottom: 0; }
+.acct-orow:active { opacity: .55; }
+.acct-orow > svg:first-child { flex: none; width: 21px; height: 21px; color: var(--fk-sub); }
+.acct-orow > span { flex: 1; }
+.acct-orow > svg:last-child { flex: none; width: 15px; height: 15px; color: #c7c7cc; }
+.acct-orow--danger,
+.acct-orow--danger > svg:first-child { color: var(--fk-err); }
+
+/* シートの中 */
+.acct-sheet--small .post-modal-content { max-width: 420px; }
+.acct-sheet .fk-input { background: var(--sheet-ground); }
+.acct-sheet .post-modal-section .fk-verify { background: var(--fk-ground); }
+.acct-sheet .fk-field + .fk-field,
+.acct-sheet .acct-danger + .fk-field { margin-top: 12px; }
+.acct-sheet .post-modal-section[hidden] { display: none; }
+.post-modal-header .post-button.acct-post-danger { background: var(--fk-err); }
+.post-modal-header .post-button.acct-post-danger:disabled { background: rgba(120, 120, 128, .16); }
+.post-modal-header .post-button.is-working { opacity: .6; }
+.acct-sheet__desc { margin: 0 0 10px; font-size: 12.5px; line-height: 1.4; color: var(--fk-sub); }
+.acct-sheet__ok { display: flex; align-items: center; gap: 4px; margin: 0 0 10px; font-size: 12.5px; font-weight: 700; color: var(--fk-ok); }
+.acct-sheet__ok svg { width: 15px; height: 15px; }
+.acct-sheet__note { margin: 10px 2px 0; font-size: 12.5px; line-height: 1.4; color: var(--fk-sub); }
+.acct-sheet__note[hidden] { display: none; }
+.acct-hidden-user {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    opacity: 0;
+    pointer-events: none;
+}
+/* 削除: 失われるもの */
+.acct-danger { display: flex; gap: 9px; padding: 2px 0; }
+.acct-danger > svg { flex: none; width: 22px; height: 22px; margin-top: 1px; color: var(--fk-err); }
+.acct-danger b { display: block; font-size: 15px; font-weight: 800; }
+.acct-danger ul { margin: 5px 0 0; padding-left: 1.1em; list-style: disc; font-size: 13px; line-height: 1.4; color: var(--color-444); }
+.acct-danger li::marker { color: var(--fk-sub); }
+/* ログアウトの確認 */
+.acct-confirm { padding: 18px 16px; text-align: center; }
+.acct-confirm__title { margin: 0; font-size: 17px; font-weight: 800; }
+.acct-confirm__text { margin: 4px 0 0; font-size: 13.5px; line-height: 1.35; color: var(--fk-sub); }
+.acct-confirm__actions { margin-top: 10px; }

@@ -387,12 +387,14 @@
     };
 
     // ---------------------------------------------------------------- 移った先で出す小さなお知らせ（B-123）
-    // サーバーがリダイレクトのときに付ける cookie（bi_toast。60秒）を読んで消す。名前は auth.py の _redirect_with_toast
+    // サーバーがリダイレクト・応答に付ける cookie（bi_toast。60秒）を読んで消す。付けるのは app/utils/flash_toast.py
     const FLASH = {
         login: T('ログインしました', 'Logged in'),
         logout: T('ログアウトしました', 'Logged out'),
         register: T('アカウントが作成されました', 'Your account has been created'),
         reset: T('パスワードを再設定しました', 'Your password has been reset'),
+        password: T('パスワードを変更しました', 'Your password has been changed'),
+        deleted: T('アカウントが削除されました', 'Your account has been deleted'),
     };
     const flash = (document.cookie.match(/(?:^|;\s*)bi_toast=([a-z_]+)/) || [])[1];
     if (flash) {

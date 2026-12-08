@@ -47,7 +47,7 @@
     <label class="fk-field__label" for="{{ id }}-q">{{ '質問' ~ n if ja else 'Question ' ~ n }}</label>
     <div class="fk-field__control fk-field__control--stack">
         <div class="fk-select{% if not selected %} is-empty{% endif %}">
-            <select id="{{ id }}-q"{% if select_name %} name="{{ select_name }}"{% endif %} class="fk-input" data-question>
+            <select id="{{ id }}-q"{% if select_name %} name="{{ select_name }}"{% endif %} class="fk-input" data-question data-sheet-select="native">
                 <option value="">{{ '質問を選ぶ' if ja else 'Choose a question' }}</option>
                 {%- for q in questions %}
                 <option value="{{ q.id }}"{% if selected|string == q.id|string %} selected{% endif %}>{{ q.ja if ja and q.ja else q.en }}</option>

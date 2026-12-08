@@ -146,7 +146,7 @@
     background-color: var(--bg-f8f8f8);
     border: 1px solid var(--color-eee);
     border-bottom: 1px solid var(--color-eee);
-    border-radius: 6px;
+    border-radius: 10px; /* B-123: わずかに丸く（アカウントタブのプレイヤーアカウントと同じ） */
     padding: 0 3px;
     height: 26px;
 }
@@ -163,7 +163,7 @@
 .player-list__item-index {
     height: 20px;
     width: 40px;
-    border-radius: 5px;
+    border-radius: 7px;
     margin-right: 5px;
 }
 .player-list__item-main {
@@ -189,6 +189,7 @@
     width: 18px;
     height: 18px;
     margin-right: 1.75px;
+    border-radius: 3px;
 }
 .player-list__item-club-badge {
     height: 18px;
@@ -218,7 +219,7 @@
     font-size: 15px;
     height: 20px;
     padding: 0 10px;
-    border-radius: 5px;
+    border-radius: 7px;
     margin-right: 7px;
 }
 

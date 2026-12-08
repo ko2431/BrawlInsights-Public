@@ -10,6 +10,7 @@
 // BIForm.busy(btn, text)     ボタンを「処理中」（くるくる＋文）にする。BIForm.idle(btn) で戻す
 // BIForm.verify(card, o)     アイコン認証のカード。o.request() → { ok, icon, message }、o.check() → { verified, reason, message }、
 //                            o.onChange(state)。戻り値の start()・reset()・setWho(who)・setVerified(who)・state()
+// BIForm.checks              判定: vPass・vConf・vQuestion（値 → 判定）、username・tag（入力欄に付ける）、tagVerify（タグを送るカード）
 (function () {
     'use strict';
     if (window.BIForm) return;
@@ -237,5 +238,129 @@
         };
     }
 
-    window.BIForm = { T, SVG, status, alert, busy, idle, cooldown, normalizeTag, tagInput, postJson, verify };
+    // ---------------------------------------------------------------- 判定（ログインまわり・アカウントタブで同じ。文はモックで決めたもの）
+    const lang = (location.pathname.split('/')[1] || 'ja') === 'en' ? 'en' : 'ja';
+    const debounce = (fn, ms) => {
+        let t = 0;
+        return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };
+    };
+    const isOk = (st) => !!st && st.s === 'ok';
+    const len = (s) => [...s].length; // 絵文字なども1文字と数える
+    const statusOf = (input) => document.getElementById(`${input.id}-status`);
+
+    function vPass(v) {
+        if (!v) return { s: 'idle', t: T('8〜32文字の英数字', '8–32 letters and numbers') };
+        if (!/^[a-zA-Z0-9]+$/.test(v)) return { s: 'err', t: T('英数字だけが使えます', 'Use only letters and numbers') };
+        if (v.length < 8) return { s: 'idle', t: T(`あと${8 - v.length}文字`, `${8 - v.length} more`) };
+        if (v.length > 32) return { s: 'err', t: T('32文字以内で入力してください', 'Use 32 characters or fewer') };
+        return { s: 'ok', t: T('使用できます', 'Looks good') };
+    }
+    function vConf(p, c) {
+        if (!c) return { s: 'none' };
+        if (p === c) return { s: 'ok', t: T('一致しました', 'Passwords match') };
+        if (p.startsWith(c)) return { s: 'none' }; // 入力の途中
+        return { s: 'err', t: T('一致していません', "Passwords don't match") };
+    }
+    // 秘密の質問（選ぶ欄＋答え）。other: もう一方の選ぶ欄
+    function vQuestion(sel, ans, other) {
+        const id = sel.value;
+        const a = ans.value.trim();
+        if (!id && !a) return { s: 'idle', t: T('質問を選んで、答えを入力してください', 'Choose a question and enter your answer') };
+        if (id && id === other.value) return { s: 'err', t: T('もう1つの質問と同じです', 'Same as the other question') };
+        if (!id) return { s: 'idle', t: T('質問を選んでください', 'Choose a question') };
+        if (!a) return { s: 'idle', t: T('答えを入力してください', 'Enter your answer') };
+        return { s: 'ok', t: 'OK' };
+    }
+
+    // ユーザー名の判定。空・短い・長いはその場で、あとはサーバー（使えない名前・重複）。
+    // o.current: 今のユーザー名（同じなら判定を出さず、ok にしない。アカウントタブの変更）
+    function usernameChecker(input, onChange, o) {
+        const opt = o || {};
+        const el = statusOf(input);
+        let st = { s: 'idle' };
+        let seq = 0;
+        const set = (next) => { st = next; status(el, st); onChange(); };
+        const remote = debounce(async (value, my) => {
+            const { data, ok } = await postJson(`/${lang}/validate/username`, { username: value });
+            if (my !== seq) return;
+            if (!ok && !data.text) { set({ s: 'err', t: T('確認できませんでした。もう一度お試しください', "Couldn't check. Please try again") }); return; }
+            set(data.is_valid ? { s: 'ok', t: data.text || T('使用できます', 'Available') } : { s: 'err', t: data.text || T('このユーザー名は使用できません', "This username can't be used") });
+        }, 550);
+        function check() {
+            const v = input.value.trim();
+            const my = ++seq;
+            if (opt.current != null && v === opt.current) return set({ s: 'none' });
+            if (!v) return set({ s: 'idle', t: T('2〜32文字。日本語や絵文字も使用できます', '2–32 characters. Emoji are OK too') });
+            if (len(v) < 2) return set({ s: 'err', t: T('2文字以上で入力してください', 'Use at least 2 characters') });
+            if (len(v) > 32) return set({ s: 'err', t: T('32文字以内で入力してください', 'Use 32 characters or fewer') });
+            set({ s: 'wait' });
+            remote(v, my);
+        }
+        input.addEventListener('input', check);
+        return {
+            check,
+            ok: () => isOk(st),
+            setCurrent(v) { opt.current = v; },
+            fail: (t) => { seq += 1; set({ s: 'err', t }); },
+        };
+    }
+
+    // プレイヤータグの判定。サーバーで名前とアイコンを確かめる。
+    // o.known(tag): 登録済みのタグなら案内の文を返す（アカウントタブのプレイヤーアカウント。判定は ok にしない）
+    function tagChecker(input, onChange, o) {
+        const opt = o || {};
+        const el = statusOf(input);
+        let st = { s: 'idle' };
+        let player = null;
+        let seq = 0;
+        tagInput(input);
+        const set = (next) => { st = next; status(el, st); onChange(); };
+        const known = (tag) => (opt.known ? opt.known(tag) : null);
+        const remote = debounce(async (value, my) => {
+            const { data } = await postJson(`/${lang}/validate/player-tag`, { player_tag: value });
+            if (my !== seq) return;
+            if (data.is_valid) {
+                if (input.value !== data.formatted_tag) input.value = data.formatted_tag;
+                const msg = known(data.formatted_tag);
+                if (msg) { player = null; set({ s: 'idle', t: msg }); return; }
+                player = { name: data.player_name, tag: data.formatted_tag, icon: data.icon_url };
+                set({ s: 'ok', t: T(`${data.player_name}（${data.formatted_tag}）`, `${data.player_name} (${data.formatted_tag})`) });
+            } else {
+                player = null;
+                set({ s: 'err', t: data.message || T('プレイヤーが見つかりません', 'Player not found') });
+            }
+        }, 650);
+        function check() {
+            const v = input.value.trim();
+            const my = ++seq;
+            player = null;
+            if (v.length < 4) return set({ s: 'idle', i: 'tag', t: T('プレイヤータグを入力してください', 'Enter a player tag') });
+            const msg = known(v.replace(/O/g, '0'));
+            if (msg) return set({ s: 'idle', t: msg });
+            set({ s: 'wait' });
+            remote(v, my);
+        }
+        input.addEventListener('input', check);
+        return { check, ok: () => isOk(st), player: () => player, fail: (t) => set({ s: 'err', t }) };
+    }
+
+    // アイコン認証のカード（タグを送るもの: 登録・ユーザー名を忘れた・アカウントタブのプレイヤーアカウント）
+    function tagVerify(card, input, onChange) {
+        return verify(card, {
+            async request() {
+                const { data } = await postJson(`/${lang}/account/request-verification`, { player_tag: input.value.trim() });
+                return { ok: !!data.success, icon: data.instructed_icon_id, message: data.message };
+            },
+            async check() {
+                const { data } = await postJson(`/${lang}/account/check-verification`, { player_tag: input.value.trim() });
+                return { verified: !!data.verified, reason: data.error_reason_key, message: data.message };
+            },
+            onChange,
+        });
+    }
+
+    window.BIForm = {
+        T, SVG, status, alert, busy, idle, cooldown, normalizeTag, tagInput, postJson, verify, debounce,
+        checks: { vPass, vConf, vQuestion, username: usernameChecker, tag: tagChecker, tagVerify, isOk, statusOf },
+    };
 })();

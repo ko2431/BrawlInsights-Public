@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="{{ url_for('static', path='/css/components/glass_pop.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/account.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/components/sheet.css') }}?v={{ app_version }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/components/form_kit.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/components/image_viewer.css') }}?v={{ app_version }}">
 {% endblock %}
 
@@ -177,134 +178,21 @@
                     <span class="info-item__value">{{ current_user.id }}</span>
                 </div>
 
-                {#^ --- ユーザー名変更 --- #}
-                <div class="info-item editable-item">
-                    <div class="info-item__display" x-show="!editing.username">
-                        <span class="info-item__label">{% if lang == "ja" %}ユーザー名:{% else %}Username:{% endif %}</span>
-                        <span class="info-item__value" x-text="formData.username_current"></span>
-                        <button type="button" @click="startEdit('username')" class="button button--secondary button--small">{% if lang == "ja" %}変更{% else %}Change{% endif %}</button>
-                    </div>
-                    <div class="info-item__edit-form" x-show="editing.username" x-cloak>
-                        <form @submit.prevent="submitUsernameChange()">
-                            <div class="form-group">
-                                <label for="edit_username" class="form-label">{% if lang == "ja" %}新しいユーザー名 (2～32文字){% else %}New Username (2-32 characters){% endif %}</label>
-                                <input type="text" id="edit_username" name="new_username" class="form-input"
-                                       x-model="formData.username_new" required minlength="2" maxlength="32"
-                                       @input.debounce.500ms="validateNewUsername()">
-                                <div class="form-field-status" x-html="status.username"></div>
-                            </div>
-                            <div class="form-actions">
-                                <button type="button" @click="cancelEdit('username')" class="button button--secondary button--small">{% if lang == "ja" %}キャンセル{% else %}Cancel{% endif %}</button>
-                                <button type="submit" class="button button--primary button--small" :disabled="!isValid.username || formData.username_new.trim() === formData.username_current">{% if lang == "ja" %}保存{% else %}Save{% endif %}</button>
-                            </div>
-                        </form>
-                        <div class="form-field-status server-response" x-html="serverMessages.username"></div>
-                    </div>
+                {#^ --- ユーザー名・パスワード・秘密の質問。「変更」は下からのシート（components/account_sheets.html・js/pages/account_info.js） --- #}
+                <div class="info-item">
+                    <span class="info-item__label">{% if lang == "ja" %}ユーザー名:{% else %}Username:{% endif %}</span>
+                    <span class="info-item__value" data-acct-username>{{ current_user.name }}</span>
+                    <button type="button" data-acct-open="username" class="button button--secondary button--small">{% if lang == "ja" %}変更{% else %}Change{% endif %}</button>
                 </div>
-
-                {#^ --- パスワード変更 --- #}
-                <div class="info-item editable-item">
-                    <div class="info-item__display" x-show="!editing.password">
-                        <span class="info-item__label">{% if lang == "ja" %}パスワード:{% else %}Password:{% endif %}</span>
-                        <span class="info-item__value">********</span>
-                        <button type="button" @click="startEdit('password')" class="button button--secondary button--small">{% if lang == "ja" %}変更{% else %}Change{% endif %}</button>
-                    </div>
-                    <div class="info-item__edit-form" x-show="editing.password" x-cloak>
-                        {# ステップ1: 現在のパスワード入力 #}
-                        <form @submit.prevent="verifyCurrentPassForPassChange()" x-show="!verified.password">
-                            <p class="info-block__text" style="display: block;">{% if lang == "ja" %}変更するには、現在のパスワードを入力してください。{% else %}For security, please enter your current password.{% endif %}</p>
-                            <div class="form-group">
-                                <label for="current_pass_for_pass" class="form-label">{% if lang == "ja" %}現在のパスワード{% else %}Current Password{% endif %}</label>
-                                {% call password_field() %}
-                                    <input type="password" :type="pwShown ? 'text' : 'password'" id="current_pass_for_pass" name="current_pass_for_pass" class="form-input" x-model="formData.current_pass_for_pass_change" required>
-                                {% endcall %}
-                                <div class="form-field-status" x-html="status.current_pass_for_pass_change"></div>
-                            </div>
-                            <div class="form-actions">
-                                <button type="button" @click="cancelEdit('password')" class="button button--secondary button--small">{% if lang == "ja" %}キャンセル{% else %}Cancel{% endif %}</button>
-                                <button type="submit" class="button button--primary button--small">{% if lang == "ja" %}確認{% else %}Verify{% endif %}</button>
-                            </div>
-                        </form>
-                        {# ステップ2: 新しいパスワード入力 (現在のパスワード検証後) #}
-                        <form @submit.prevent="submitNewPass()" x-show="verified.password">
-                             <p class="info-block__text text-green-500" style="display: block;">{% if lang == "ja" %}現在のパスワードが確認されました。新しいパスワードを入力してください。{% else %}Current password verified. Please enter your new password.{% endif %}</p>
-                            <div class="form-group">
-                                <label for="new_pass" class="form-label">{% if lang == "ja" %}新しいパスワード (8～32文字、英数字のみ){% else %}New Password (8-32 characters, alphanumeric only){% endif %}</label>
-                                {% call password_field() %}
-                                    <input type="password" :type="pwShown ? 'text' : 'password'" id="new_pass" name="new_pass" class="form-input" x-model="formData.password_new" required minlength="8" maxlength="32" pattern="[a-zA-Z0-9]+" @input="validateNewPass()">
-                                {% endcall %}
-                                <div class="form-field-status" x-html="status.password_new"></div>
-                            </div>
-                            <div class="form-group">
-                                <label for="new_pass_confirm" class="form-label">{% if lang == "ja" %}新しいパスワード (再入力){% else %}New Password (Confirm){% endif %}</label>
-                                {% call password_field() %}
-                                    <input type="password" :type="pwShown ? 'text' : 'password'" id="new_pass_confirm" name="new_pass_confirm" class="form-input" x-model="formData.password_new_confirm" required @input="validateNewPassConfirm()">
-                                {% endcall %}
-                                <div class="form-field-status" x-html="status.password_new_confirm"></div>
-                            </div>
-                            <div class="form-actions">
-                                <button type="button" @click="cancelEdit('password')" class="button button--secondary button--small">{% if lang == "ja" %}キャンセル{% else %}Cancel{% endif %}</button>
-                                <button type="submit" class="button button--primary button--small" :disabled="!isValid.password_new">{% if lang == "ja" %}保存{% else %}Save{% endif %}</button>
-                            </div>
-                        </form>
-                        <div class="form-field-status server-response" x-html="serverMessages.password"></div>
-                    </div>
+                <div class="info-item">
+                    <span class="info-item__label">{% if lang == "ja" %}パスワード:{% else %}Password:{% endif %}</span>
+                    <span class="info-item__value">********</span>
+                    <button type="button" data-acct-open="password" class="button button--secondary button--small">{% if lang == "ja" %}変更{% else %}Change{% endif %}</button>
                 </div>
-
-                {#^ --- 秘密の質問変更 --- #}
-                <div class="info-item editable-item">
-                    <div class="info-item__display" x-show="!editing.secretQuestions">
-                        <span class="info-item__label">{% if lang == "ja" %}秘密の質問:{% else %}Security Questions:{% endif %}</span>
-                        <span class="info-item__value">{% if lang == "ja" %}設定済み{% else %}Set{% endif %}</span>
-                        <button type="button" @click="startEdit('secretQuestions')" class="button button--secondary button--small">{% if lang == "ja" %}変更{% else %}Change{% endif %}</button>
-                    </div>
-                    <div class="info-item__edit-form" x-show="editing.secretQuestions" x-cloak>
-                        {# ステップ1: 現在のパスワード入力 #}
-                        <form @submit.prevent="verifyCurrentPassForSecretQuestionsChange()" x-show="!verified.secretQuestions">
-                             <p class="info-block__text" style="display: block;">{% if lang == "ja" %}変更するには、現在のパスワードを入力してください。{% else %}For security, please enter your current password.{% endif %}</p>
-                            <div class="form-group">
-                                <label for="current_pass_for_sq" class="form-label">{% if lang == "ja" %}現在のパスワード{% else %}Current Password{% endif %}</label>
-                                {% call password_field() %}
-                                    <input type="password" :type="pwShown ? 'text' : 'password'" id="current_pass_for_sq" name="current_pass_for_sq" class="form-input" x-model="formData.current_pass_for_sq_change" required>
-                                {% endcall %}
-                                <div class="form-field-status" x-html="status.current_pass_for_sq_change"></div>
-                            </div>
-                             <div class="form-actions">
-                                <button type="button" @click="cancelEdit('secretQuestions')" class="button button--secondary button--small">{% if lang == "ja" %}キャンセル{% else %}Cancel{% endif %}</button>
-                                <button type="submit" class="button button--primary button--small">{% if lang == "ja" %}確認{% else %}Verify{% endif %}</button>
-                            </div>
-                        </form>
-                        {# ステップ2: 新しい秘密の質問入力 (現在のパスワード検証後) #}
-                        <form @submit.prevent="submitNewSecretQuestions()" x-show="verified.secretQuestions">
-                            <p class="info-block__text text-green-500" style="display: block;">{% if lang == "ja" %}パスワードが確認されました。新しい秘密の質問と回答を入力してください。{% else %}Password verified. Please enter your new security questions and answers.{% endif %}</p>
-                            {% for i in range(2) %}
-                            <div class="form-group">
-                                <label for="edit_secret_question_{{ i+1 }}" class="form-label">{% if lang == "ja" %}新しい質問 {{ i+1 }}{% else %}New Question {{ i+1 }}{% endif %}</label>
-                                <select id="edit_secret_question_{{ i+1 }}" name="new_secret_question_{{ i+1 }}" class="form-input"
-                                        x-model.number="formData.secretQuestions_new[{{i}}].id" @change="validateNewSecretQuestions()"> {# .number修飾子で数値として扱う #}
-                                    <option value="">{% if lang == "ja" %}質問を選択{% else %}Select a question{% endif %}</option>
-                                    {# secret_questions_list_for_edit はサーバーから渡す。register.html と同様の形式を想定 #}
-                                    {% for question_dict in secret_questions_list_for_edit %}
-                                        <option value="{{ question_dict.id }}"
-                                                :disabled="isNewQuestionSelectedElsewhere({{question_dict.id}}, {{i}})">
-                                            {{ question_dict.ja if lang == "ja" and question_dict.ja else question_dict.en }}
-                                        </option>
-                                    {% endfor %}
-                                </select>
-                                <label for="edit_secret_answer_{{ i+1 }}" class="form-label" style="margin-top:5px;">{% if lang == "ja" %}新しい回答 {{ i+1 }}{% else %}New Answer {{ i+1 }}{% endif %}</label>
-                                <input type="text" id="edit_secret_answer_{{ i+1 }}" name="new_secret_answer_{{ i+1 }}" class="form-input"
-                                       placeholder="{% if lang == 'ja' %}回答を入力{% else %}Enter your answer{% endif %}" required
-                                       x-model="formData.secretQuestions_new[{{i}}].answer" @input="validateNewSecretQuestions()">
-                                <div class="form-field-status" x-html="status.secretQuestions_new[{{i}}]"></div>
-                            </div>
-                            {% endfor %}
-                            <div class="form-actions">
-                                <button type="button" @click="cancelEdit('secretQuestions')" class="button button--secondary button--small">{% if lang == "ja" %}キャンセル{% else %}Cancel{% endif %}</button>
-                                <button type="submit" class="button button--primary button--small" :disabled="!isValid.secretQuestions_new">{% if lang == "ja" %}保存{% else %}Save{% endif %}</button>
-                            </div>
-                        </form>
-                        <div class="form-field-status server-response" x-html="serverMessages.secretQuestions"></div>
-                    </div>
+                <div class="info-item">
+                    <span class="info-item__label">{% if lang == "ja" %}秘密の質問:{% else %}Security Questions:{% endif %}</span>
+                    <span class="info-item__value">{% if lang == "ja" %}設定済み{% else %}Set{% endif %}</span>
+                    <button type="button" data-acct-open="questions" class="button button--secondary button--small">{% if lang == "ja" %}変更{% else %}Change{% endif %}</button>
                 </div>
 
                 {#^ --- メイン・サブアカウント --- #}
@@ -312,7 +200,7 @@
                     <div class="player-accounts__header">
                         <span class="info-item__label">{% if lang == "ja" %}プレイヤーアカウント:{% else %}Player Accounts:{% endif %}</span>
                         <div class="player-accounts__header-actions">
-                            <button type="button" x-show="!isReordering && !isAdding && accounts.length > 1" @click="startReorder()" class="button button--secondary button--small">{% if lang == "ja" %}並び替え{% else %}Reorder{% endif %}</button>
+                            <button type="button" x-show="!isReordering && accounts.length > 1" @click="startReorder()" class="button button--secondary button--small">{% if lang == "ja" %}並び替え{% else %}Reorder{% endif %}</button>
                             <button type="button" x-show="isReordering" x-cloak @click="cancelReorder()" class="button button--secondary button--small">{% if lang == "ja" %}キャンセル{% else %}Cancel{% endif %}</button>
                             <button type="button" x-show="isReordering" x-cloak @click="saveOrder()" class="button button--primary button--small" :disabled="!hasOrderChanges || isSaving">{% if lang == "ja" %}保存{% else %}Save{% endif %}</button>
                         </div>
@@ -333,78 +221,20 @@
                                     <span class="player-accounts__tag" x-text="account.tag"></span>
                                 </a>
                                 {{ drag_handle("editableAccounts", show="isReordering") }}
-                                <button type="button" x-show="!isReordering && !isAdding && index === 0" @click="startChangingMain()" class="button button--secondary button--small player-accounts__row-button" :disabled="isSaving">{% if lang == "ja" %}変更{% else %}Change{% endif %}</button>
-                                <button type="button" x-show="!isReordering && !isAdding && index > 0" @click="removeSub(account)" class="button button--secondary button--small player-accounts__row-button" :disabled="isSaving">{% if lang == "ja" %}解除{% else %}Remove{% endif %}</button>
+                                <button type="button" x-show="!isReordering && index === 0" @click="startChangingMain()" class="button button--secondary button--small player-accounts__row-button" :disabled="isSaving">{% if lang == "ja" %}変更{% else %}Change{% endif %}</button>
+                                <button type="button" x-show="!isReordering && index > 0" @click="removeSub(account)" class="button button--secondary button--small player-accounts__row-button" :disabled="isSaving">{% if lang == "ja" %}解除{% else %}Remove{% endif %}</button>
                             </div>
                         </template>
-                        <div class="player-accounts__row player-accounts__row--slots" x-show="!isReordering && !isAdding && hasFreeSlot">
+                        <div class="player-accounts__row player-accounts__row--slots" x-show="!isReordering && hasFreeSlot">
                             <span class="player-accounts__slots-text">{% if lang == "ja" %}空きスロット (あと<span x-text="subLimit - subCount"></span>個){% else %}Empty Slots (<span x-text="subLimit - subCount"></span> remaining){% endif %}</span>
                             <button type="button" @click="startAdding()" class="button button--primary button--small player-accounts__row-button">{% if lang == "ja" %}登録{% else %}Add{% endif %}</button>
                         </div>
-                        <div class="player-accounts__row player-accounts__row--slots" x-show="!isReordering && !isAdding && subLimit < subMaxLimit">
+                        <div class="player-accounts__row player-accounts__row--slots" x-show="!isReordering && subLimit < subMaxLimit">
                             <span class="player-accounts__slots-text">{% if lang == "ja" %}<span x-text="expandCost"></span>トークン消費して登録枠を<span x-text="subLimit + 2"></span>枠に拡張{% else %}Spend <span x-text="expandCost"></span> tokens to expand to <span x-text="subLimit + 2"></span> slots{% endif %}</span>
                             <button type="button" @click="expandSlots()" class="button button--secondary button--small player-accounts__row-button" :disabled="isSaving">{% if lang == "ja" %}拡張{% else %}Expand{% endif %}</button>
                         </div>
                     </div>
 
-                    <div class="info-item__edit-form player-accounts__form" x-show="isAdding" x-cloak>
-                        <form @submit.prevent="submitRegistration()">
-                            <div class="form-group">
-                                <label for="new_player_account_tag" class="form-label" x-show="!isChangingMain">{% if lang == "ja" %}サブアカウントに登録するプレイヤータグ{% else %}Player tag to add as a sub account{% endif %}</label>
-                                <label for="new_player_account_tag" class="form-label" x-show="isChangingMain">{% if lang == "ja" %}新しいメインアカウントのプレイヤータグ{% else %}Player tag of your new main account{% endif %}</label>
-                                <p class="player-accounts__note player-accounts__tag-help">{% if lang == "ja" %}プレイヤータグは、ゲーム内でプロフィールを開くとアイコンの下に小さく書いてある、「#」で始まるものです。{% else %}The player tag is the identifier that begins with a "#" and can be found beneath your icon when you open your profile in the game.{% endif %}</p>
-                                <div class="player-accounts__input-wrapper">
-                                    <input type="text" id="new_player_account_tag" class="form-input" placeholder="#XXXXXXX"
-                                        x-model="newTag" @input.debounce.700ms="validateNewTag()">
-                                    <button type="button" class="button button--primary player-accounts__next-button"
-                                            @click="requestVerification()"
-                                            :disabled="!canRequestVerification || isVerifying || verificationStep === 'verified_success'">
-                                        {% if lang == "ja" %}次へ{% else %}Next{% endif %}
-                                    </button>
-                                </div>
-                                <div class="form-field-status" x-show="tagStatus" x-html="tagStatus"></div>
-                            </div>
-
-                            {# --- 認証プロセス --- #}
-                            <div x-show="['awaiting_icon_change', 'verifying', 'verified_success'].includes(verificationStep)"
-                                class="main-account-verification-content" x-cloak>
-                                <div style="display: flex; gap: 15px;">
-                                    <div style="flex: 1;">
-                                        <p class="info-block__text" style="display: block;">
-                                            {% if lang == "ja" %}あなたがこのアカウントの所有者であることを確認するため、ブロスタを開いてプレイヤーアイコンをこちらに変更してください。変更後、<b>認証</b>ボタンを押してください。<br>なお、ゲーム内でアイコンを変更してから反映されるまで最大で<span style="color: rgb(217, 16, 16);"><b>3-5分</b></span>程度かかることがありますのでご了承ください。認証完了後、プレイヤーアイコンはもとに戻してかまいません。{% else %}To verify that you own the account, please open Brawl Stars and change your player icon to the one shown. After changing it, press the <b>Verify</b> button.<br>Please note that it may take up to <span style="color: rgb(217, 16, 16);"><b>3-5 minutes</b></span> for the change to be reflected. You can change your player icon back after verification is complete.{% endif %}
-                                        </p>
-                                    </div>
-                                    <div style="padding: 0 10px; display: flex; flex-direction: column; align-items: center; justify-content: center;">
-                                        <img :src="instructedIconPath" alt="" style="width: 64px; height: 64px; margin-bottom: 10px; border: 1px solid #ccc; border-radius: 4px; max-width: 64px;"
-                                            x-show="instructedIconPath">
-                                        <button type="button" class="button button--primary"
-                                                @click="checkVerification()"
-                                                :disabled="isVerifying || !canPressVerifyButton || verificationStep === 'verified_success'"
-                                                style="padding: 6px 12px; font-size: 15px;">
-                                            <span x-show="!isVerifying">{% if lang == "ja" %}認証{% else %}Verify{% endif %}</span>
-                                            <span x-show="isVerifying">{% if lang == "ja" %}認証中...{% else %}Verifying...{% endif %}</span>
-                                        </button>
-                                    </div>
-                                </div>
-                                <div class="form-field-status" style="margin: 4px 0 2px; text-align: center;" x-html="verificationStatusMessage"></div>
-                            </div>
-
-                            {# --- メイン変更時、今のメインの行き先 (空き枠があればサブへ、なければ解除) --- #}
-                            <p class="player-accounts__note player-accounts__change-note" x-show="isChangingMain">
-                                <span x-show="hasFreeSlot">{% if lang == "ja" %}今のメインアカウント「<b x-text="accounts[0]?.name"></b>」は、サブアカウントに移動されます。{% else %}Your current main account, "<b x-text="accounts[0]?.name"></b>", will move to a sub account.{% endif %}</span>
-                                <span x-show="!hasFreeSlot">{% if lang == "ja" %}空きスロットがないため、今のメインアカウント「<b x-text="accounts[0]?.name"></b>」の登録は解除されます。{% else %}Since there are no empty slots, your current main account, "<b x-text="accounts[0]?.name"></b>", will be unregistered.{% endif %}</span>
-                            </p>
-
-                            <div class="form-actions" style="margin-top: 6px;">
-                                <button type="button" @click="cancelAdding()" class="button button--secondary button--small">{% if lang == "ja" %}キャンセル{% else %}Cancel{% endif %}</button>
-                                <button type="submit" class="button button--primary button--small" :disabled="verificationStep !== 'verified_success' || isSaving">
-                                    <span x-show="!isChangingMain">{% if lang == "ja" %}登録{% else %}Add{% endif %}</span>
-                                    <span x-show="isChangingMain">{% if lang == "ja" %}変更{% else %}Change{% endif %}</span>
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                    <div class="form-field-status server-response" :class="serverMessageClass" x-show="serverMessage" x-text="serverMessage" x-cloak></div>
                 </div>
             </div>
         </section>
@@ -1422,34 +1252,9 @@
         {#^ --- アカウント操作セクション --- #}
         <section class="account-section">
             <h2 class="section-title">{% if lang == "ja" %}アカウント操作{% else %}Account Actions{% endif %}</h2>
-            <div class="account-actions" x-show="!showDeleteConfirmSection">
-                <a href="#" @click.prevent="confirmLogout()" class="button button--secondary" style="border-radius: 10px;">{% if lang == "ja" %}ログアウト{% else %}Logout{% endif %}</a>
-                <button type="button" @click="showDeleteConfirmSection = true" class="button button--danger" style="border-radius: 10px;">{% if lang == "ja" %}アカウント削除{% else %}Delete Account{% endif %}</button>
-            </div>
-
-            {# アカウント削除確認セクション (非表示から表示へ) #}
-            <div x-show="showDeleteConfirmSection" x-cloak class="account-deletion-confirm-box">
-                <h3 class="block-title" style="margin-top: 20px;">{% if lang == "ja" %}アカウントを本当に削除しますか？{% else %}Really delete your account?{% endif %}</h3>
-                <p class="info-block__text">{% if lang == "ja" %}この操作は取り消せません。アカウントを削除すると、保存された情報（ブックマークなど）はすべて失われます。{% else %}This action cannot be undone. Deleting your account will remove all saved information (bookmarks, etc.).{% endif %}</p>
-                <form @submit.prevent="submitAccountDeletion()">
-                    <div class="form-group" style="margin-top: 5px;">
-                        <label for="delete_current_pass" class="form-label">{% if lang == "ja" %}現在のパスワード{% else %}Current Password{% endif %}</label>
-                        {% call password_field() %}
-                            <input type="password" :type="pwShown ? 'text' : 'password'" id="delete_current_pass" name="delete_current_pass" class="form-input" x-model="deleteFormData.currentPass" @input="validateDeletionForm()" required>
-                        {% endcall %}
-                        <div class="form-field-status" x-html="deleteStatus.currentPass"></div>
-                    </div>
-                    <div class="form-group">
-                        <label for="delete_confirm_text" class="form-label">「<span x-text="confirmTextExpected"></span>」{% if lang == "ja" %}と入力してください{% else %}Type the word above to confirm{% endif %}</label>
-                        <input type="text" id="delete_confirm_text" name="delete_confirm_text" class="form-input" x-model="deleteFormData.confirmText" @input="validateDeletionForm()" required>
-                        <div class="form-field-status" x-html="deleteStatus.confirmText"></div>
-                    </div>
-                    <div class="form-actions">
-                        <button type="button" @click="showDeleteConfirmSection = false; resetDeletionForm();" class="button button--secondary button--small">{% if lang == "ja" %}キャンセル{% else %}Cancel{% endif %}</button>
-                        <button type="submit" class="button button--danger button--small" :disabled="!isDeletionFormValid">{% if lang == "ja" %}アカウント削除を実行{% else %}Delete Account{% endif %}</button>
-                    </div>
-                </form>
-                <div class="form-field-status server-response" x-html="deleteStatus.server"></div>
+            <div class="account-info-box acct-ops">
+                <button type="button" class="acct-orow" data-acct-open="logout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.6 4.6H7.4c-1.1 0-2 .9-2 2v10.8c0 1.1.9 2 2 2h6.2"/><path d="M10.4 12h9.2M16.4 8.6 19.8 12l-3.4 3.4"/></svg><span>{% if lang == "ja" %}ログアウト{% else %}Log out{% endif %}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></button>
+                <button type="button" class="acct-orow acct-orow--danger" data-acct-open="delete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.6 7.1h14.8M9.6 7.1V5.3c0-.6.5-1.1 1.1-1.1h2.6c.6 0 1.1.5 1.1 1.1v1.8M6.6 7.1l.8 11.2c.1 1 .9 1.7 1.9 1.7h5.4c1 0 1.8-.7 1.9-1.7l.8-11.2"/></svg><span>{% if lang == "ja" %}アカウントを削除{% else %}Delete account{% endif %}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></button>
             </div>
         </section>
         </div>
@@ -1577,9 +1382,14 @@
 </div>
 
 {% include "components/board_blocks_modal.html" %}
+{% if current_user %}{% include "components/account_sheets.html" %}{% endif %}
 
 <script src="{{ url_for('static', path='/js/glass_pop.js') }}?v={{ app_version }}"></script>
 <script src="{{ url_for('static', path='/js/sheet.js') }}?v={{ app_version }}"></script>
+{% if current_user %}
+<script src="{{ url_for('static', path='/js/form_kit.js') }}?v={{ app_version }}"></script>
+<script src="{{ url_for('static', path='/js/pages/account_info.js') }}?v={{ app_version }}"></script>
+{% endif %}
 <script src="{{ url_for('static', path='/js/image_viewer.js') }}?v={{ app_version }}"></script>
 <script src="{{ url_for('static', path='/js/help_tip.js') }}?v={{ app_version }}"></script>
 <script src="{{ url_for('static', path='/js/drag_sort.js') }}?v={{ app_version }}"></script>
@@ -1895,50 +1705,6 @@ function accountSettingsPage() {
         Share: null,
         Browser: null,
 
-        editing: { // 各項目の編集状態を管理
-            username: false,
-            password: false,
-            secretQuestions: false
-        },
-        verified: { // パス検証が必要な項目の検証状態
-            password: false,         // パス変更のための現在のパス検証
-            secretQuestions: false   // 秘密の質問変更のための現在のパス検証
-        },
-        formData: { // 各フォームの入力値を保持
-            username_current: "{{ current_user.name | default('') }}",
-            username_new: "{{ current_user.name | default('') }}",
-
-            current_pass_for_pass_change: '',
-            password_new: '',
-            password_new_confirm: '',
-
-            current_pass_for_sq_change: '',
-            secretQuestions_new: [ // 新しい秘密の質問と回答
-                { id: '', answer: '' },
-                { id: '', answer: '' }
-            ],
-            // 現在の秘密の質問は表示のみなので、ここでは保持しない (サーバーから取得)
-        },
-        status: { // 各入力フィールドのリアルタイムバリデーションメッセージ
-            username: '',
-            current_pass_for_pass_change: '',
-            password_new: '{% if lang == "ja" %}8文字以上の英数字で入力してください{% else %}Please enter at least 8 alphanumeric characters{% endif %}',
-            password_new_confirm: '',
-            current_pass_for_sq_change: '',
-            secretQuestions_new: ['', '']
-        },
-        isValid: { // 各フォーム/入力のバリデーション成功状態
-            username: false,
-            password_new: false, // 新しいパス自体のバリデーション
-            password_new_confirm: false,
-            secretQuestions_new: false
-        },
-        serverMessages: { // サーバーからの処理結果メッセージ
-            username: '',
-            password: '',
-            secretQuestions: ''
-        },
-        // secretQuestionsListForEdit: {{ secret_questions_list_json | safe if secret_questions_list_json else [] }}, // サーバーから渡される秘密の質問の全リスト
 
         adState: {
             isLoading: false, // 広告を準備中かどうか
@@ -3178,366 +2944,7 @@ function accountSettingsPage() {
                 }
             };
         },
-
-        startEdit(section) {
-            // 他の編集中のセクションがあれば閉じる (オプション)
-            // Object.keys(this.editing).forEach(key => { if (key !== section) this.editing[key] = false; });
-            this.editing[section] = true;
-            this.serverMessages[section] = ''; // 編集開始時にサーバーメッセージクリア
-            // 編集開始時にフォームデータを初期化
-            if (section === 'username') {
-                this.formData.username_new = this.formData.username_current;
-                this.status.username = '';
-                this.validateNewUsername(); // 初期バリデーション
-            } else if (section === 'password') {
-                this.formData.current_pass_for_pass_change = '';
-                this.formData.password_new = '';
-                this.formData.password_new_confirm = '';
-                this.status.current_pass_for_pass_change = '';
-                this.status.password_new = '{% if lang == "ja" %}8文字以上の英数字で入力してください{% else %}Please enter at least 8 alphanumeric characters{% endif %}';
-                this.status.password_new_confirm = '';
-                this.verified.password = false; // 現在のパス未検証状態にリセット
-                this.isValid.password_new = false;
-            } else if (section === 'secretQuestions') {
-                this.formData.current_pass_for_sq_change = '';
-                this.formData.secretQuestions_new = [{ id: '', answer: '' }, { id: '', answer: '' }];
-                this.status.current_pass_for_sq_change = '';
-                this.status.secretQuestions_new = ['', ''];
-                this.verified.secretQuestions = false;
-                this.isValid.secretQuestions_new = false;
-                this.validateNewSecretQuestions(); // 初期バリデーション
-            }
-        },
-        cancelEdit(section) {
-            this.editing[section] = false;
-            // 必要に応じてフォームデータやステータスをリセット
-            this.serverMessages[section] = ''; // サーバーメッセージもクリア
-            if (section === 'password' || section === 'secretQuestions') {
-                this.verified[section] = false; // 検証状態もリセット
-            }
-        },
-
-        async validateNewUsername() { /* register.htmlと同様のロジック */
-            const username = this.formData.username_new.trim();
-            this.isValid.username = false; // デフォルトは無効
-            if (username.length === 0) {
-                this.status.username = '{% if lang == "ja" %}日本語も利用できます。ほかのユーザーと重複できません。{% else %}Emojis are also available. Cannot duplicate other user names.{% endif %}'; return;
-            }
-            if (username.length < 2) {
-                this.status.username = '<span class="text-red-500">❌ {% if lang == "ja" %}ユーザー名は2文字以上で入力してください{% else %}Username must be at least 2 characters{% endif %}</span>'; return;
-            }
-            if (username.length > 32) {
-                this.status.username = '<span class="text-red-500">❌ {% if lang == "ja" %}ユーザー名は32文字以下で入力してください{% else %}Username must be 32 characters or less{% endif %}</span>'; return;
-            }
-            if (username === this.formData.username_current) { // 現在のユーザー名と同じ場合は重複チェック不要でOK
-                this.status.username = '<span class="text-green-500">✅ {% if lang == "ja" %}現在のユーザー名と同じです{% else %}Same as current username{% endif %}</span>';
-                this.isValid.username = true; return;
-            }
-            try {
-                const response = await fetch(`/${this.lang}/validate/username`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ username: username })
-                });
-                const data = await response.json();
-                this.status.username = data.message;
-                this.isValid.username = data.is_valid;
-            } catch (error) {
-                this.status.username = '<span class="text-red-500">{% if lang == "ja" %}検証エラー{% else %}Validation error{% endif %}</span>';
-            }
-        },
-        async submitUsernameChange() {
-            if (!this.isValid.username) return;
-            this.serverMessages.username = '{% if lang=="ja" %}更新中...{% else %}Updating...{% endif %}';
-            try {
-                const response = await fetch("{{ url_for('account_change_username', lang=lang) }}", {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ new_username: this.formData.username_new })
-                });
-                const data = await response.json();
-                if (response.ok && data.success) {
-                    this.serverMessages.username = `<span class="text-green-500">✅ ${data.message}</span>`;
-                    // 表示名を更新（前後の空白・見えない文字はサーバーで取り除かれるので、保存された名前を使う）
-                    if (data.new_username) this.formData.username_new = data.new_username;
-                    this.formData.username_current = this.formData.username_new;
-                    this.editing.username = false; // フォームを閉じる
-                    // ヘッダーのユーザー名なども更新する必要があれば、イベントを発行するか、グローバルなストアを更新
-                } else {
-                    this.serverMessages.username = `<span class="text-red-500">❌ ${data.message || '{% if lang=="ja" %}更新失敗{% else %}Update failed{% endif %}'}</span>`;
-                }
-            } catch (error) {
-                this.serverMessages.username = '<span class="text-red-500">❌ {% if lang=="ja" %}通信エラー{% else %}Connection error{% endif %}</span>';
-            }
-        },
-
-        // パスワード変更関連のメソッド
-        validateNewPass() { /* register.htmlと同様のロジックを参考に */
-            const pass = this.formData.password_new;
-            const pattern = /^[a-zA-Z0-9]+$/;
-            this.isValid.password_new = false;
-            if (pass.length === 0) {
-                this.status.password_new = '{% if lang == "ja" %}8文字以上の英数字で入力してください{% else %}Please enter at least 8 alphanumeric characters{% endif %}';
-            } else if (pass.length < 8) {
-                this.status.password_new = '<span class="text-red-500">❌ {% if lang == "ja" %}8文字以上で入力してください{% else %}Must be at least 8 characters{% endif %}</span>';
-            } else if (pass.length > 32) {
-                this.status.password_new = '<span class="text-red-500">❌ {% if lang == "ja" %}32文字以下で入力してください{% else %}Must be 32 characters or less{% endif %}</span>';
-            } else if (!pattern.test(pass)) {
-                this.status.password_new = '<span class="text-red-500">❌ {% if lang == "ja" %}英数字のみ使用できます{% else %}Only alphanumeric characters are allowed{% endif %}</span>';
-            } else {
-                this.status.password_new = '<span class="text-green-500">✅ {% if lang == "ja" %}使用できます{% else %}Valid{% endif %}</span>';
-                this.isValid.password_new = true;
-            }
-            this.validateNewPassConfirm();
-        },
-        validateNewPassConfirm() { /* register.htmlと同様のロジックを参考に */
-             this.isValid.password_new_confirm = false;
-            if (this.formData.password_new_confirm.length === 0 && this.formData.password_new.length === 0) {
-                 this.status.password_new_confirm = '';
-            } else if (this.formData.password_new === this.formData.password_new_confirm) {
-                this.status.password_new_confirm = '<span class="text-green-500">✅ {% if lang == "ja" %}パスワードが一致しました{% else %}Passwords match{% endif %}</span>';
-                this.isValid.password_new_confirm = true;
-            } else {
-                this.status.password_new_confirm = '<span class="text-red-500">❌ {% if lang == "ja" %}パスワードが一致しません{% else %}Passwords do not match{% endif %}</span>';
-            }
-        },
-        get isNewPassSectionValid() {
-            return this.isValid.password_new && this.isValid.password_new_confirm;
-        },
-        async verifyCurrentPassForPassChange() {
-            this.status.current_pass_for_pass_change = '{% if lang=="ja" %}確認中...{% else %}Verifying...{% endif %}';
-            try {
-                const response = await fetch("{{ url_for('account_verify_current_password', lang=lang) }}", { // 新しいエンドポイント
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ current_password: this.formData.current_pass_for_pass_change })
-                });
-                const data = await response.json();
-                if (response.ok && data.verified) {
-                    this.verified.password = true;
-                    this.status.current_pass_for_pass_change = ''; // 検証成功したらメッセージクリア
-                } else {
-                    this.verified.password = false;
-                    this.status.current_pass_for_pass_change = `<span class="text-red-500">❌ ${data.message || '{% if lang=="ja" %}現在のパスワードが違います{% else %}Incorrect current password{% endif %}'}</span>`;
-                }
-            } catch (error) {
-                this.verified.password = false;
-                this.status.current_pass_for_pass_change = '<span class="text-red-500">❌ {% if lang=="ja" %}確認エラー{% else %}Verification error{% endif %}</span>';
-            }
-        },
-        async submitNewPass() {
-            if (!this.isNewPassSectionValid) return;
-            this.serverMessages.password = '{% if lang=="ja" %}更新中...{% else %}Updating...{% endif %}';
-
-            // FormDataオブジェクトを作成
-            const formData = new FormData();
-            formData.append('current_password', this.formData.current_pass_for_pass_change); // 現在のパスワードを追加
-            formData.append('new_password', this.formData.password_new);
-            formData.append('new_password_confirm', this.formData.password_new_confirm); // 確認用パスワードを追加
-
-            try {
-                const response = await fetch("{{ url_for('account_change_password', lang=lang) }}", {
-                    method: 'POST',
-                    body: formData // FormDataオブジェクトをbodyに設定
-                    // headers は FormData を使う場合は通常不要 (ブラウザが自動設定)
-                });
-                const data = await response.json();
-                if (response.ok && data.success) {
-                    this.serverMessages.password = `<span class="text-green-500">✅ ${data.message}</span>`;
-                    this.cancelEdit('password');
-                    alert(data.message);
-                    window.location.href = "{{ url_for('logout', lang=lang) }}";
-                } else {
-                    this.serverMessages.password = `<span class="text-red-500">❌ ${data.message || '{% if lang=="ja" %}更新失敗{% else %}Update failed{% endif %}'}</span>`;
-                     if (data.reverify_current) this.verified.password = false;
-                }
-            } catch (error) {
-                this.serverMessages.password = '<span class="text-red-500">❌ {% if lang=="ja" %}通信エラー{% else %}Connection error{% endif %}</span>';
-            }
-        },
-
-        // 秘密の質問変更関連
-        async verifyCurrentPassForSecretQuestionsChange() {
-            this.status.current_pass_for_sq_change = '{% if lang=="ja" %}確認中...{% else %}Verifying...{% endif %}';
-            try {
-                const response = await fetch("{{ url_for('account_verify_current_password', lang=lang) }}", {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ current_password: this.formData.current_pass_for_sq_change })
-                });
-                const data = await response.json();
-                if (response.ok && data.verified) {
-                    this.verified.secretQuestions = true; // 検証状態を更新
-                    this.status.current_pass_for_sq_change = ''; // 検証成功したらメッセージクリア
-                } else {
-                    this.verified.secretQuestions = false;
-                    this.status.current_pass_for_sq_change = `<span class="text-red-500">❌ ${data.message || '{% if lang=="ja" %}現在のパスワードが正しくありません{% else %}Incorrect current password{% endif %}'}</span>`;
-                }
-            } catch (error) {
-                this.verified.secretQuestions = false;
-                this.status.current_pass_for_sq_change = '<span class="text-red-500">❌ {% if lang=="ja" %}確認エラー{% else %}Verification error{% endif %}</span>';
-            }
-        },
-
-        isNewQuestionSelectedElsewhere(questionId, currentIndex) {
-            // formData.secretQuestions_new の他の要素で questionId が選択されているか確認
-            for (let i = 0; i < this.formData.secretQuestions_new.length; i++) {
-                if (i !== currentIndex && parseInt(this.formData.secretQuestions_new[i].id) === parseInt(questionId)) {
-                    return true;
-                }
-            }
-            return false;
-        },
-
-        validateNewSecretQuestions() {
-            let allValid = true;
-            let selectedIds = new Set();
-            const question1 = this.formData.secretQuestions_new[0];
-            const question2 = this.formData.secretQuestions_new[1];
-
-            // 質問1のバリデーション
-            if (!question1.id || !question1.answer.trim()) {
-                this.status.secretQuestions_new[0] = '<span class="text-yellow-500">⚠️ {% if lang == "ja" %}質問を選択し、回答を入力してください。{% else %}Please select a question and enter an answer.{% endif %}</span>';
-                allValid = false;
-            } else {
-                this.status.secretQuestions_new[0] = '<span class="text-green-500">✅ OK</span>';
-                selectedIds.add(parseInt(question1.id));
-            }
-
-            // 質問2のバリデーション
-            if (!question2.id || !question2.answer.trim()) {
-                this.status.secretQuestions_new[1] = '<span class="text-yellow-500">⚠️ {% if lang == "ja" %}質問を選択し、回答を入力してください。{% else %}Please select a question and enter an answer.{% endif %}</span>';
-                allValid = false;
-            } else if (question1.id && parseInt(question1.id) === parseInt(question2.id)) { // 質問1が選択されていれば重複チェック
-                this.status.secretQuestions_new[1] = '<span class="text-red-500">❌ {% if lang == "ja" %}質問1と異なる質問を選択してください。{% else %}Please select a different question from Question 1.{% endif %}</span>';
-                allValid = false;
-            } else {
-                this.status.secretQuestions_new[1] = '<span class="text-green-500">✅ OK</span>';
-            }
-
-            this.isValid.secretQuestions_new = allValid;
-        },
-
-        async submitNewSecretQuestions() {
-            this.validateNewSecretQuestions(); // 送信前にもう一度バリデーション
-            if (!this.isValid.secretQuestions_new) return;
-
-            this.serverMessages.secretQuestions = '{% if lang=="ja" %}更新中...{% else %}Updating...{% endif %}';
-            
-            // 送信するデータ形式を {question_id: answer_text} に整形
-            let new_questions_payload = {};
-            new_questions_payload[parseInt(this.formData.secretQuestions_new[0].id)] = this.formData.secretQuestions_new[0].answer;
-            new_questions_payload[parseInt(this.formData.secretQuestions_new[1].id)] = this.formData.secretQuestions_new[1].answer;
-
-            try {
-                const response = await fetch("{{ url_for('account_change_secret_questions', lang=lang) }}", {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        current_password: this.formData.current_pass_for_sq_change,
-                        new_questions: new_questions_payload
-                    })
-                });
-                const data = await response.json();
-                 if (response.ok && data.success) {
-                    this.serverMessages.secretQuestions = `<span class="text-green-500">✅ ${data.message}</span>`;
-                    this.cancelEdit('secretQuestions'); // フォームを閉じる
-                } else {
-                    this.serverMessages.secretQuestions = `<span class="text-red-500">❌ ${data.message || '{% if lang=="ja" %}更新失敗{% else %}Update failed{% endif %}'}</span>`;
-                     if (data.reverify_current) { // 現在のパスワード再検証が必要な場合
-                        this.verified.secretQuestions = false;
-                        // エラーメッセージに現在のパスワード再入力を促す旨を追加しても良い
-                        this.status.current_pass_for_sq_change = `<span class="text-red-500">❌ ${data.message || '{% if lang=="ja" %}現在のパスワードが正しくありません{% else %}Incorrect current password{% endif %}'}</span>`;
-                     }
-                }
-            } catch (error) {
-                this.serverMessages.secretQuestions = '<span class="text-red-500">❌ {% if lang=="ja" %}通信エラー{% else %}Connection error{% endif %}</span>';
-            }
-        },
-
-        async confirmLogout() {
-            const message = "{% if lang == 'ja' %}ログアウトしますか？{% else %}Are you sure you want to logout?{% endif %}";
-            if (confirm(message)) {
-                // この端末のプッシュ通知の登録を消してから（共有の端末で、前の人の通知が届かないように）
-                if (window.BIPush) await window.BIPush.beforeLogout();
-                window.location.href = "{{ url_for('logout', lang=lang) }}";
-            }
-        },
-
-        // 退会処理
-        showDeleteConfirmSection: false,
-        deleteFormData: {
-            currentPass: '',
-            confirmText: ''
-        },
-        deleteStatus: {
-            currentPass: '',
-            confirmText: '',
-            server: ''
-        },
-        isDeletionFormValid: false,
-        get confirmTextExpected() {
-            return this.lang === 'ja' ? 'かくにん' : 'CONFIRM';
-        },
-        validateDeletionForm() {
-            this.isDeletionFormValid = false; // Reset
-            let passValid = false;
-            let textValid = false;
-
-            if (this.deleteFormData.currentPass.length > 0) {
-                // ここでリアルタイムのパス検証は行わない (サーバーサイドで行う)
-                // 入力があることだけを確認
-                this.deleteStatus.currentPass = '';
-                passValid = true;
-            } else {
-                this.deleteStatus.currentPass = '<span class="text-red-500">{% if lang=="ja" %}現在のパスワードを入力してください。{% else %}Please enter your current password.{% endif %}</span>';
-            }
-
-            if (this.deleteFormData.confirmText === this.confirmTextExpected) {
-                this.deleteStatus.confirmText = '<span class="text-green-500">✅ OK</span>';
-                textValid = true;
-            } else if (this.deleteFormData.confirmText.length > 0) {
-                this.deleteStatus.confirmText = '<span class="text-red-500">{% if lang=="ja" %}「かくにん」と入力してください。{% else %}Confirmation text does not match.{% endif %}</span>';
-            } else {
-                this.deleteStatus.confirmText = '';
-            }
-            this.isDeletionFormValid = passValid && textValid;
-        },
-        resetDeletionForm() {
-            this.deleteFormData.currentPass = '';
-            this.deleteFormData.confirmText = '';
-            this.deleteStatus.currentPass = '';
-            this.deleteStatus.confirmText = '';
-            this.deleteStatus.server = '';
-            this.isDeletionFormValid = false;
-        },
-        async submitAccountDeletion() {
-            if (!this.isDeletionFormValid) return;
-
-            const confirmMessage = "{% if lang == 'ja' %}本当にアカウントを削除しますか？この操作は取り消せません。{% else %}Are you sure you want to delete your account? This action cannot be undone.{% endif %}";
-            if (!confirm(confirmMessage)) {
-                return;
-            }
-            this.deleteStatus.server = '{% if lang=="ja" %}処理中...{% else %}Processing...{% endif %}';
-            try {
-                const response = await fetch("{{ url_for('account_delete_account', lang=lang) }}", { // 新しいエンドポイント
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ current_password: this.deleteFormData.currentPass })
-                });
-                const data = await response.json();
-                if (response.ok && data.success) {
-                    this.deleteStatus.server = `<span class="text-green-500">✅ ${data.message}</span>`;
-                    alert(data.message);
-                    // アカウント削除成功後はログアウトページにリダイレクト
-                    window.location.href = "{{ url_for('logout', lang=lang) }}";
-                } else {
-                    this.deleteStatus.server = `<span class="text-red-500">❌ ${data.message || '{% if lang=="ja" %}アカウント削除失敗{% else %}Account deletion failed{% endif %}'}</span>`;
-                }
-            } catch (error) {
-                this.deleteStatus.server = '<span class="text-red-500">❌ {% if lang=="ja" %}通信エラー{% else %}Connection error{% endif %}</span>';
-            }
-        }
+        // アカウント情報の「変更」・ログアウト・削除は js/pages/account_info.js（シート。B-123）
     };
 }
 
@@ -3963,28 +3370,15 @@ function playerAccountsManager() {
         expandCost: {{ sub_account_expand_cost | default(15) }},
         tokenBalance: {{ current_user.tokens if current_user else 0 }},
         isReordering: false,
-        isAdding: false,
         isSaving: false,
-        serverMessage: '',
-        serverMessageClass: '',
-
-        newTag: '',
-        formattedNewTag: '',
-        tagStatus: '',
-        canRequestVerification: false,
-        verificationStep: 'idle', // 'idle', 'tag_validated', 'awaiting_icon_change', 'verifying', 'verified_success'
-        instructedIconPath: '',
-        verificationStatusMessage: '',
-        isVerifying: false,
-        canPressVerifyButton: true,
-        isChangingMain: false, // true: メインアカウントの変更 / false: サブアカウントの登録
 
         init() {
+            // 登録・解除・拡張のあとの再読み込みで、結果を小さなお知らせで出す
             try {
                 const flash = sessionStorage.getItem(FLASH_KEY);
                 if (flash) {
                     sessionStorage.removeItem(FLASH_KEY);
-                    this.showMessage(flash, true);
+                    setTimeout(() => this.showMessage(flash, true), 350);
                 }
             } catch (e) { /* sessionStorageが使えない環境では表示しない */ }
         },
@@ -3994,8 +3388,7 @@ function playerAccountsManager() {
             return this.editableAccounts.map(a => a.tag).join(',') !== this.accounts.map(a => a.tag).join(',');
         },
         showMessage(text, success) {
-            this.serverMessage = text;
-            this.serverMessageClass = success ? 'success' : 'error';
+            if (text && window.BIToast) window.BIToast.mini(text, success ? 'ok' : 'ng');
         },
         reloadWithMessage(message) {
             try { sessionStorage.setItem(FLASH_KEY, message); } catch (e) { /* 無視 */ }
@@ -4017,7 +3410,6 @@ function playerAccountsManager() {
 
         // --- 並び替え ---
         startReorder() {
-            this.serverMessage = '';
             this.editableAccounts = this.accounts.map(a => ({ ...a }));
             this.isReordering = true;
         },
@@ -4099,156 +3491,21 @@ function playerAccountsManager() {
             }
         },
 
-        // --- 登録・メインの変更 (どちらもタグの入力と所有者確認のフォームを使う) ---
+        // --- 登録・メインの変更（どちらも下からのシート。js/pages/account_info.js。登録できたら再読み込み） ---
+        openPlayerSheet(asMain) {
+            window.dispatchEvent(new CustomEvent('bi-acct-player', {
+                detail: {
+                    asMain,
+                    accounts: this.accounts.map(a => ({ tag: a.tag, name: a.name })),
+                    hasFreeSlot: this.hasFreeSlot,
+                },
+            }));
+        },
         startAdding() {
-            this.openForm(false);
+            this.openPlayerSheet(false);
         },
         startChangingMain() {
-            this.openForm(true);
-        },
-        openForm(changingMain) {
-            this.serverMessage = '';
-            this.newTag = '';
-            this.tagStatus = '';
-            this.formattedNewTag = '';
-            this.canRequestVerification = false;
-            this.isChangingMain = changingMain;
-            this.resetVerification();
-            this.isAdding = true;
-            this.$nextTick(() => document.getElementById('new_player_account_tag')?.focus());
-        },
-        cancelAdding() {
-            this.isAdding = false;
-            this.resetVerification();
-        },
-        resetVerification() {
-            this.verificationStep = 'idle';
-            this.instructedIconPath = '';
-            this.verificationStatusMessage = '';
-            this.isVerifying = false;
-            this.canPressVerifyButton = true;
-        },
-        async validateNewTag() {
-            this.canRequestVerification = false;
-            this.formattedNewTag = '';
-            this.resetVerification();
-            const raw = this.newTag.trim();
-            if (!raw) {
-                this.tagStatus = '';
-                return;
-            }
-            const withoutHash = raw.replace(/^#+/, '').toUpperCase().replace(/O/g, '0');
-            if (!/^[0289CGJLPQRUVY]+$/.test(withoutHash)) {
-                this.tagStatus = `<span class="text-red-500">❌ ${this.lang === 'ja' ? '無効なタグ形式です。' : 'Invalid tag format.'}</span>`;
-                return;
-            }
-            const tag = '#' + withoutHash;
-            if (this.accounts.some(a => a.tag === tag)) {
-                this.tagStatus = `<span class="text-blue-500">${this.registeredTagMessage(tag)}</span>`;
-                return;
-            }
-            try {
-                const { data } = await this.postJson(`/${this.lang}/validate/player-tag`, { player_tag: tag });
-                if (this.newTag.trim() !== raw) return; // 入力中に変更された場合は結果を捨てる
-                const holder = document.createElement('span');
-                if (data.is_valid) {
-                    holder.textContent = `${data.player_name} (${data.formatted_tag})`;
-                    this.tagStatus = `<span class="text-green-500">✅ ${holder.innerHTML}</span>`;
-                    this.formattedNewTag = data.formatted_tag;
-                    this.canRequestVerification = !this.accounts.some(a => a.tag === data.formatted_tag);
-                    if (this.canRequestVerification) this.verificationStep = 'tag_validated';
-                } else {
-                    holder.textContent = data.message || '';
-                    this.tagStatus = `<span class="text-red-500">❌ ${holder.innerHTML}</span>`;
-                }
-            } catch (e) {
-                this.tagStatus = `<span class="text-red-500">${this.lang === 'ja' ? '検証エラー' : 'Validation error'}</span>`;
-            }
-        },
-        registeredTagMessage(tag) {
-            const ja = this.lang === 'ja';
-            if (tag === this.accounts[0]?.tag) {
-                return ja ? 'このプレイヤーは今のメインアカウントです。' : 'This player is already your main account.';
-            }
-            if (this.isChangingMain) {
-                return ja ? 'サブアカウントに登録済みです。「並び替え」で一番上に移すと、メインアカウントになります。' : 'Already registered as a sub account. Move it to the top with "Reorder" to make it your main account.';
-            }
-            return ja ? 'このプレイヤーは既に登録済みです。' : 'This player is already registered.';
-        },
-        async requestVerification() {
-            if (!this.canRequestVerification || this.isVerifying || !this.formattedNewTag) return;
-            this.isVerifying = true;
-            this.verificationStatusMessage = this.lang === 'ja' ? '認証用アイコンを準備中...' : 'Preparing verification icon...';
-            this.verificationStep = 'awaiting_icon_change';
-            this.instructedIconPath = '';
-            try {
-                const { response, data } = await this.postJson(`/${this.lang}/account/request-verification`, { player_tag: this.formattedNewTag });
-                if (response.ok && data.success && data.instructed_icon_id) {
-                    this.instructedIconPath = `/static/images/player_icon/${data.instructed_icon_id}.webp`;
-                    this.verificationStatusMessage = this.lang === 'ja' ? 'ℹ️ アイコンを変更したら、<b>認証</b>ボタンを押してください' : 'ℹ️ After changing the icon, press the <b>Verify</b> button';
-                    this.canRequestVerification = false;
-                } else {
-                    this.verificationStatusMessage = `<span class="text-red-500">❌ ${this.lang === 'ja' ? '指示アイコンの取得に失敗しました。' : 'Failed to get verification icon.'}</span>`;
-                    this.verificationStep = 'tag_validated';
-                }
-            } catch (e) {
-                this.verificationStatusMessage = `<span class="text-red-500">❌ ${this.networkErrorMessage()}</span>`;
-                this.verificationStep = 'tag_validated';
-            } finally {
-                this.isVerifying = false;
-            }
-        },
-        async checkVerification() {
-            if (this.isVerifying || !this.canPressVerifyButton || !this.instructedIconPath) return;
-            this.isVerifying = true;
-            this.canPressVerifyButton = false;
-            this.verificationStatusMessage = this.lang === 'ja' ? '認証情報を確認しています...' : 'Verifying information...';
-            this.verificationStep = 'verifying';
-            try {
-                const { response, data } = await this.postJson(`/${this.lang}/account/check-verification`, { player_tag: this.formattedNewTag });
-                const holder = document.createElement('span');
-                holder.textContent = data.message || '';
-                if (response.ok && data.success && data.verified) {
-                    this.verificationStatusMessage = `<span class="text-green-500">✅ ${holder.innerHTML}</span>`;
-                    this.verificationStep = 'verified_success';
-                } else {
-                    this.verificationStatusMessage = `<span class="text-yellow-500">⚠️ ${holder.innerHTML || (this.lang === 'ja' ? '認証できませんでした。再度お試しください。' : 'Could not verify. Please try again.')}</span>`;
-                    this.verificationStep = 'awaiting_icon_change';
-                }
-            } catch (e) {
-                this.verificationStatusMessage = `<span class="text-red-500">❌ ${this.lang === 'ja' ? '認証処理中にエラーが発生しました。' : 'An error occurred during verification.'}</span>`;
-                this.verificationStep = 'awaiting_icon_change';
-            } finally {
-                this.isVerifying = false;
-                setTimeout(() => { this.canPressVerifyButton = true; }, 3000);
-            }
-        },
-        async submitRegistration() {
-            if (this.verificationStep !== 'verified_success' || this.isSaving) return;
-            if (!this.isChangingMain && !this.hasFreeSlot) return;
-            if (this.isChangingMain && !this.hasFreeSlot) {
-                const name = this.accounts[0]?.name || '';
-                const msg = this.lang === 'ja'
-                    ? `今のメインアカウント「${name}」の登録は解除されます。よろしいですか？\n再び登録するには、もう一度アイコン認証が必要です。`
-                    : `Your current main account, "${name}", will be unregistered. Continue?\nYou will need to verify the icon again to add it back.`;
-                if (!confirm(msg)) return;
-            }
-            this.isSaving = true;
-            try {
-                const { response, data } = await this.postJson("{{ url_for('account_register_player_account', lang=lang) }}", {
-                    player_tag: this.formattedNewTag,
-                    as_main: this.isChangingMain,
-                });
-                if (response.ok && data.success) {
-                    this.reloadWithMessage(data.message);
-                    return;
-                }
-                this.showMessage(data.message || (this.lang === 'ja' ? '登録できませんでした。' : 'Could not add the player.'), false);
-            } catch (e) {
-                this.showMessage(this.networkErrorMessage(), false);
-            } finally {
-                this.isSaving = false;
-            }
+            this.openPlayerSheet(true);
         },
     };
 }

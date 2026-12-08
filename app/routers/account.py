@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field, field_validator
 import re
 import datetime
 import json
+from urllib.parse import urlencode
 
 from app.core.templating import templates, censor_filter
 from app.core.username_rules import USERNAME_INPUT_MAX_LENGTH, check_username, clean_username, username_error_message
@@ -24,6 +25,7 @@ from app.services import feedback_service
 from app.services import home_lists
 # [この部分は公開用リポジトリでは非公開にされています]
 from app.utils.utils import format_tag, confirm_tag, get_remote_ip, get_icon_path
+from app.utils.flash_toast import set_toast_cookie
 from app.db.db import get_shared_db
 from app.core.logger import logger
 
@@ -269,11 +271,11 @@ async def verify_current_password_process(
     current_user: User = Depends(get_current_active_user)
 ):
     if await verify_password(db, current_user.id, payload.current_password):
-        return JSONResponse({"verified": True, "message": "現在のパスワードが確認されました。" if lang == "ja" else "Current password verified."})
+        return JSONResponse({"verified": True, "message": "現在のパスワードを確認しました" if lang == "ja" else "Current password confirmed"})
     else:
         return JSONResponse({
             "verified": False,
-            "message": "現在のパスワードが正しくありません。" if lang == "ja" else "Incorrect current password."
+            "message": "パスワードが正しくありません" if lang == "ja" else "Incorrect password"
         }, status_code=status.HTTP_400_BAD_REQUEST) # 400 Bad Request or 401 Unauthorized
 
 
@@ -313,12 +315,14 @@ async def change_password_process(
     try:
         await current_user.update_password(db, new_password)
         logger.info(f"ユーザー '{current_user.name}' (ID: {current_user.id}) がパスワードを変更しました。")
-        # パスワード変更後は現在のセッションを無効化し、再ログインを促すのが一般的
+        # パスワード変更後は現在のセッションを無効化し、再ログインを促す。
+        # 画面はユーザー名を入れたログインへ移り、そこで「パスワードを変更しました」の通知（B-123。toast.js）
         request.session.clear() # セッションをクリア
-        return JSONResponse({
+        return set_toast_cookie(JSONResponse({
             "success": True,
-            "message": "パスワードを変更しました。セキュリティのため、再ログインしてください。" if lang == "ja" else "Password changed successfully. Please log in again for security."
-        })
+            "message": "パスワードを変更しました。新しいパスワードでログインしてください。" if lang == "ja" else "Password changed. Please log in with your new password.",
+            "login_url": f"/{lang}/login?" + urlencode({"username": current_user.name, "next": f"/{lang}/account"}),
+        }), "password")
     except DataBaseError as e:
         logger.error(f"パスワード変更中 (ID: {current_user.id}) にDBエラー: {e}")
         return JSONResponse({"success": False, "message": "データベースエラーが発生しました。" if lang == "ja" else "A database error occurred."}, status_code=status.HTTP_500_INTERNAL_SERVER_ERROR)

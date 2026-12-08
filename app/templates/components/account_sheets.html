@@ -1,0 +1,113 @@
+{# /app/templates/components/account_sheets.html #}
+{#^ アカウントタブの「変更」・プレイヤーアカウントの登録・ログアウト・削除のシート（B-123 段階②。検討メモ docs/plans/account_ui_plan_2026-12-08.md）。
+   見た目は B-119 のシート（components/sheet.css）、入力欄・判定・アイコン認証のカードは components/form_kit.html。
+   開く・閉じる・送るは js/pages/account_info.js。[data-acct-open="名前"] のボタンで開く（プレイヤーアカウントは bi-acct-player イベント）。
+   戻る操作で閉じる: data-back-closable（modal_back.js）。下へ引いて閉じる: sheet.js #}
+{% from "components/form_kit.html" import fk_field, fk_question, fk_verify with context %}
+{% set ja = lang == "ja" %}
+{% macro _sheet(key, title, primary='', danger=false, small=false) -%}
+<div class="post-modal-overlay report-modal-overlay acct-sheet{% if small %} acct-sheet--small{% endif %}" id="acct-sheet-{{ key }}" data-acct-sheet="{{ key }}" data-back-closable>
+    <div class="post-modal-content report-modal-content" role="dialog" aria-modal="true" aria-labelledby="acct-sheet-{{ key }}-title">
+        <header class="post-modal-header">
+            <button type="button" class="post-modal-close-btn" data-back-close data-acct-close aria-label="{{ '閉じる' if lang == 'ja' else 'Close' }}"></button>
+            <h2 class="post-modal-title" id="acct-sheet-{{ key }}-title">{{ title }}</h2>
+            {%- if primary %}
+            <button type="button" class="post-button{% if danger %} acct-post-danger{% endif %}" data-acct-primary disabled>{{ primary }}</button>
+            {%- else %}
+            <span aria-hidden="true"></span>
+            {%- endif %}
+        </header>
+        <div class="post-modal-body">{{ caller() }}</div>
+    </div>
+</div>
+{%- endmacro %}
+{% macro _svg(body, w=1.9) -%}
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="{{ w }}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ body|safe }}</svg>
+{%- endmacro %}
+{% set check_svg = _svg('<path d="M5.6 12.6l4.1 4.1 8.7-9.1"/>', 2.6) %}
+
+<div id="acct-sheets"
+     data-username="{{ current_user.name }}"
+     data-url-username="{{ url_for('account_change_username', lang=lang) }}"
+     data-url-verify="{{ url_for('account_verify_current_password', lang=lang) }}"
+     data-url-password="{{ url_for('account_change_password', lang=lang) }}"
+     data-url-questions="{{ url_for('account_change_secret_questions', lang=lang) }}"
+     data-url-player="{{ url_for('account_register_player_account', lang=lang) }}"
+     data-url-delete="{{ url_for('account_delete_account', lang=lang) }}"
+     data-url-logout="{{ url_for('logout', lang=lang) }}">
+
+    {# ---- ユーザー名 #}
+    {% call _sheet('username', 'ユーザー名を変更' if ja else 'Change username', '保存' if ja else 'Save') %}
+        <section class="post-modal-section">
+            {{ fk_field('acct-username', '新しいユーザー名' if ja else 'New username', value=current_user.name, autocomplete='username', status=true) }}
+        </section>
+    {% endcall %}
+
+    {# ---- パスワード（今のパスワードの確認 → 新しいパスワード） #}
+    {% call _sheet('password', 'パスワードを変更' if ja else 'Change password', '次へ' if ja else 'Next') %}
+        <input type="text" class="acct-hidden-user" value="{{ current_user.name }}" autocomplete="username" tabindex="-1" aria-hidden="true" readonly>
+        <section class="post-modal-section" data-acct-step="1">
+            <p class="acct-sheet__desc">{{ '変更するには、現在のパスワードを入力してください。' if ja else 'Enter your current password to continue.' }}</p>
+            {{ fk_field('acct-pw-current', '現在のパスワード' if ja else 'Current password', type='password', autocomplete='current-password', status=true) }}
+        </section>
+        <section class="post-modal-section" data-acct-step="2" hidden>
+            <p class="acct-sheet__ok">{{ check_svg }}{{ '現在のパスワードを確認しました' if ja else 'Current password confirmed' }}</p>
+            {{ fk_field('acct-pw-new', '新しいパスワード' if ja else 'New password', type='password', autocomplete='new-password', status=true, attrs='maxlength="32"') }}
+            {{ fk_field('acct-pw-new2', '新しいパスワード（確認）' if ja else 'Confirm new password', type='password', autocomplete='new-password', status=true, attrs='maxlength="32"') }}
+        </section>
+    {% endcall %}
+
+    {# ---- 秘密の質問（今のパスワードの確認 → 新しい質問と答え） #}
+    {% call _sheet('questions', '秘密の質問を変更' if ja else 'Change security questions', '次へ' if ja else 'Next') %}
+        <section class="post-modal-section" data-acct-step="1">
+            <p class="acct-sheet__desc">{{ '変更するには、現在のパスワードを入力してください。' if ja else 'Enter your current password to continue.' }}</p>
+            {{ fk_field('acct-sq-current', '現在のパスワード' if ja else 'Current password', type='password', autocomplete='current-password', status=true) }}
+        </section>
+        <section class="post-modal-section" data-acct-step="2" hidden>
+            <p class="acct-sheet__ok">{{ check_svg }}{{ '現在のパスワードを確認しました' if ja else 'Current password confirmed' }}</p>
+            {{ fk_question('acct-q1', 1, secret_questions_list_for_edit or []) }}
+            {{ fk_question('acct-q2', 2, secret_questions_list_for_edit or []) }}
+        </section>
+    {% endcall %}
+
+    {# ---- プレイヤーアカウント（サブの登録・メインの変更で同じシート。見出し・ラベル・ボタンは JS が入れ替える） #}
+    {% call _sheet('player', 'サブアカウントを登録' if ja else 'Add a sub account', '登録' if ja else 'Add') %}
+        <section class="post-modal-section">
+            <p class="acct-sheet__desc">{{ 'プレイヤータグは、ゲーム内でプロフィールを開くとアイコンの下に小さく書いてある、「#」で始まるものです。' if ja else 'Your player tag starts with “#” and is shown in small text under your icon when you open your in-game profile.' }}</p>
+            {% set next_btn %}<button type="button" class="fk-btn fk-btn--primary fk-btn--field" id="acct-tag-next" disabled>{{ '次へ' if ja else 'Next' }}</button>{% endset %}
+            {{ fk_field('acct-tag', 'サブアカウントのプレイヤータグ' if ja else 'Player tag of the sub account', placeholder='#XXXXXXX', status=true, button=next_btn, attrs='maxlength="16"') }}
+            {{ fk_verify('acct-verify') }}
+            <p class="acct-sheet__note" id="acct-main-note" hidden></p>
+        </section>
+    {% endcall %}
+
+    {# ---- ログアウト #}
+    {% call _sheet('logout', 'ログアウト' if ja else 'Log out', small=true) %}
+        <section class="post-modal-section acct-confirm">
+            <p class="acct-confirm__title">{{ 'ログアウトしますか？' if ja else 'Log out?' }}</p>
+            <p class="acct-confirm__text">{{ 'この端末でログアウトされます。ほかの端末はそのままです。' if ja else "You'll be logged out on this device only." }}</p>
+        </section>
+        <div class="acct-confirm__actions"><button type="button" class="fk-btn fk-btn--primary fk-btn--block" data-acct-logout>{{ 'ログアウト' if ja else 'Log out' }}</button></div>
+    {% endcall %}
+
+    {# ---- アカウントの削除 #}
+    {% call _sheet('delete', 'アカウントを削除' if ja else 'Delete account', '削除' if ja else 'Delete', danger=true) %}
+        <section class="post-modal-section">
+            <div class="acct-danger">
+                {{ _svg('<path d="M10.4 5.1a1.85 1.85 0 0 1 3.2 0l7.3 12.6a1.85 1.85 0 0 1-1.6 2.8H4.7a1.85 1.85 0 0 1-1.6-2.8z"/><path d="M12 10v3.8M12 16.8h.01"/>') }}
+                <div>
+                    <b>{{ '削除すると、元に戻すことはできません' if ja else 'This cannot be undone' }}</b>
+                    <ul>
+                        <li>{{ 'このアカウントにはログインできなくなります' if ja else "You won't be able to log in to this account" }}</li>
+                        {%- set tokens = current_user.tokens or 0 %}
+                        {%- set tickets = current_user.ad_skip_tickets or 0 %}
+                        <li>{% if ja %}アカウントの{{ '{:,}'.format(tokens) }}トークン・{{ '{:,}'.format(tickets) }}広告スキップチケットは失われます{% else %}Your {{ '{:,}'.format(tokens) }} tokens and {{ '{:,}'.format(tickets) }} ad skip tickets will be lost{% endif %}</li>
+                        <li>{{ 'ブックマーク・閲覧履歴・プレイヤーアカウントの登録も使用できなくなります' if ja else 'Bookmarks, history, and linked player accounts will no longer be available' }}</li>
+                    </ul>
+                </div>
+            </div>
+            {{ fk_field('acct-del-pass', '現在のパスワード' if ja else 'Current password', type='password', autocomplete='current-password', status=true) }}
+            {{ fk_field('acct-del-word', '確認のため「かくにん」と入力' if ja else 'Type “CONFIRM” to continue', status=true) }}
+        </section>
+    {% endcall %}
+</div>

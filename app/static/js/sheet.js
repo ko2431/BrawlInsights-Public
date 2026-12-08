@@ -2,7 +2,7 @@
 // 投稿・通報などのモーダル（.post-modal-*）の動き（B-119 段階5）。見た目は css/components/sheet.css。
 // ページを読み込んだときに、ページにあるモーダルへ次のものを付ける（開く・閉じるは今までどおり各ページの JS）。
 // - 下へ引いて閉じる: 上の帯から（マウスでも指でも）。指のときは、中身が一番上までスクロールしていれば中身からも
-// - 選ぶ欄: data-sheet-select="rows" は行で選ぶ（通報の理由・贈る量）。ほかは押すとフィルターと同じすりガラスの一覧
+// - 選ぶ欄: data-sheet-select="rows" は行で選ぶ（通報の理由・贈る量）、"native" は標準のまま。ほかは押すとフィルターと同じすりガラスの一覧
 //   （js/board_filter.js があるページだけ。なければ標準のセレクトのまま）
 // - 入力欄の下の判定（.form-field-status）: 絵文字をやめて線のアイコン、何もないときは畳む
 // - 下書き: data-sheet-draft="キー" のモーダルは、入力中の内容を sessionStorage に残し、最初に開いたときに黙って戻す。
@@ -204,7 +204,7 @@
     }
     function enhanceSelects(ov) {
         ov.querySelectorAll('.post-modal-body select').forEach((sel) => {
-            if (sel._sheet) return;
+            if (sel._sheet || sel.getAttribute('data-sheet-select') === 'native') return; // native: 標準の選ぶ欄のまま（アカウントタブの秘密の質問。B-123）
             const render = sel.getAttribute('data-sheet-select') === 'rows' ? buildRows(sel) : buildDropdown(sel);
             if (render) sel._sheet = render;
         });
