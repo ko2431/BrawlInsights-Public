@@ -419,6 +419,9 @@ button.chat-head__iconbtn:active { transform: scale(.92); }
     border-radius: 50%;
     background: #ddd;
     object-fit: cover;
+    /* 外側の黒い縁を隠す（拡大してから丸く切る。circle は 50% ÷ 1.15） */
+    scale: 1.15;
+    clip-path: circle(43.48%);
 }
 .chat-head__name {
     min-width: 0;
@@ -840,6 +843,9 @@ button.chat-head__iconbtn:active { transform: scale(.92); }
     flex-shrink: 0;
     object-fit: cover;
     pointer-events: none;
+    /* 外側の黒い縁を隠す（拡大してから丸く切る。circle は 50% ÷ 1.15） */
+    scale: 1.15;
+    clip-path: circle(43.48%);
 }
 .message-reply-preview__meta {
     min-width: 0;
@@ -1026,6 +1032,10 @@ button.chat-head__iconbtn:active { transform: scale(.92); }
     width: 22px;
     height: 22px;
     border-radius: 50%;
+    /* 外側の黒い縁を隠す（拡大してから丸く切る。circle は 50% ÷ 1.15） */
+    object-fit: cover;
+    scale: 1.15;
+    clip-path: circle(43.48%);
 }
 .chat-mention-pop__name {
     min-width: 0;

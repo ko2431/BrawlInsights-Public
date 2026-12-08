@@ -684,17 +684,21 @@
         if (wasOn) setCount(pillCount, count);
         else { pillCount.dataset.count = String(count); pillCount.textContent = String(count); }
         pillText.textContent = pillUnit(count);
-        const before = new Set([...pillFaces.querySelectorAll('img')].map((i) => i.dataset.src));
+        const before = new Set([...pillFaces.children].map((f) => f.dataset.src));
         pillFaces.textContent = '';
         [...new Set(faces.filter(Boolean))].slice(0, 3).forEach((src) => {
+            // 丸く切る箱（縁の色の輪）の中で、画像を拡大する（プレイヤーアイコンの外側の黒い縁を隠す）
+            const face = document.createElement('span');
+            face.className = 'board-newpill__face';
+            face.dataset.src = src;
             const img = document.createElement('img');
             img.src = src;
             img.alt = '';
-            img.dataset.src = src;
             img.decoding = 'async';
-            img.addEventListener('error', () => img.remove(), { once: true });
-            if (wasOn && !before.has(src)) img.classList.add('is-new');
-            pillFaces.appendChild(img);
+            img.addEventListener('error', () => face.remove(), { once: true });
+            face.appendChild(img);
+            if (wasOn && !before.has(src)) face.classList.add('is-new');
+            pillFaces.appendChild(face);
         });
         placePill();
         pill.classList.add('is-on');

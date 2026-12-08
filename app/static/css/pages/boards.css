@@ -1356,8 +1356,9 @@
     border-radius: 50%;
     flex-shrink: 0;
     object-fit: cover;
-    transform: scale(1.1);
-    transform-origin: center center;
+    /* 外側の黒い縁を隠す（拡大してから丸く切る。画像ごと拡大するだけでは縁も大きくなるため、clip-path で切る） */
+    scale: 1.15;
+    clip-path: circle(43.48%);
 }
 .general-post-card__author-name {
     min-width: 0;
@@ -1637,6 +1638,10 @@
     overflow: hidden;
     position: relative;
     cursor: default;
+    /* 外側の黒い縁を隠す（拡大してから丸く切る。押したときの transform とぶつからないよう scale と clip-path で。circle は 50% ÷ 1.15） */
+    object-fit: cover;
+    scale: 1.15;
+    clip-path: circle(43.48%);
 }
 .notification-user-icons__image--clickable {
     cursor: pointer;

@@ -577,9 +577,11 @@ html.board-refreshing .board-newpill.is-on { opacity: 0; pointer-events: none; }
 .board-newpill__arrow svg { display: block; width: 12px; height: 12px; }
 .board-newpill__faces { display: inline-flex; }
 .board-newpill__faces:empty { display: none; }
-.board-newpill__faces img { width: 22px; height: 22px; border: 1.5px solid var(--board-accent); border-radius: 50%; background: #fff; object-fit: cover; }
-.board-newpill__faces img + img { margin-left: -8px; }
-.board-newpill__faces img.is-new { animation: boardFaceIn .45s var(--board-ease) both; }
+/* プレイヤーアイコンは外側に黒い縁があるので、丸い箱の中で拡大してから切る */
+.board-newpill__face { flex: none; width: 22px; height: 22px; overflow: hidden; border: 1.5px solid var(--board-accent); border-radius: 50%; background: #fff; }
+.board-newpill__face img { display: block; width: 100%; max-width: none; height: 100%; object-fit: cover; transform: scale(1.15); }
+.board-newpill__face + .board-newpill__face { margin-left: -8px; }
+.board-newpill__face.is-new { animation: boardFaceIn .45s var(--board-ease) both; }
 @keyframes boardFaceIn { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: none; } }
 .board-newpill__count { display: inline-block; }
 @media (hover: hover) { .board-newpill.is-on:hover { filter: brightness(1.06); } }
@@ -600,7 +602,7 @@ html.board-refreshing .board-newpill.is-on { opacity: 0; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) {
     .board-row.is-sticky.is-snapping, .board-ink.is-ready, .board-pullbody, .fab, .fab__label, .board-newpill, .post-card-wrapper.board-leave { transition: none; }
     .board-sk, .post-card-wrapper.board-arrive, .post-card-wrapper.board-arrive .post-card, .notification.board-arrive,
-    .board-newpill__faces img.is-new, .notifications-badge.board-bump, .nav-tab-badge.board-bump { animation: none !important; }
+    .board-newpill__face.is-new, .notifications-badge.board-bump, .nav-tab-badge.board-bump { animation: none !important; }
 }
 
 /* ---------------------------------------------------------------- フィルター（B-119 段階4。動きは js/board_filter.js）

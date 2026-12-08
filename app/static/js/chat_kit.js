@@ -184,15 +184,20 @@
                 const src = unread[i].face;
                 if (src && !want.includes(src)) want.push(src);
             }
-            const have = [...facesEl.children].map((img) => img.getAttribute('src'));
+            const have = [...facesEl.children].map((face) => face.dataset.src);
             if (n && want.join('|') !== have.join('|')) {
                 facesEl.textContent = '';
                 want.forEach((src) => {
+                    // 丸く切る箱（縁の色の輪）の中で、画像を拡大する（プレイヤーアイコンの外側の黒い縁を隠す）
+                    const face = document.createElement('span');
+                    face.className = 'chat-newpill__face';
+                    face.dataset.src = src;
                     const img = document.createElement('img');
                     img.src = src;
                     img.alt = '';
-                    if (!have.includes(src)) img.classList.add('is-new');
-                    facesEl.appendChild(img);
+                    face.appendChild(img);
+                    if (!have.includes(src)) face.classList.add('is-new');
+                    facesEl.appendChild(face);
                 });
             }
             placeLine();

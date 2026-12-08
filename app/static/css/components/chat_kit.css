@@ -253,18 +253,19 @@ a.tn-chat-menu__action {
 .chat-newpill__arrow svg { display: block; width: 12px; height: 12px; }
 .chat-newpill__faces { display: inline-flex; flex: none; }
 .chat-newpill__faces:empty { display: none; }
-.chat-newpill__faces img {
+/* プレイヤーアイコンは外側に黒い縁があるので、丸い箱の中で拡大してから切る */
+.chat-newpill__face {
     flex: none;
     width: 22px;
-    max-width: none;
     height: 22px;
+    overflow: hidden;
     border: 1.5px solid var(--chat-accent);
     border-radius: 50%;
     background: #fff;
-    object-fit: cover;
 }
-.chat-newpill__faces img + img { margin-left: -8px; }
-.chat-newpill__faces img.is-new { animation: chatFaceIn .45s var(--chat-ease) both; }
+.chat-newpill__face img { display: block; width: 100%; max-width: none; height: 100%; object-fit: cover; transform: scale(1.15); }
+.chat-newpill__face + .chat-newpill__face { margin-left: -8px; }
+.chat-newpill__face.is-new { animation: chatFaceIn .45s var(--chat-ease) both; }
 @keyframes chatFaceIn { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: none; } }
 .chat-newpill__count { display: inline-block; }
 /* ここから新着メッセージ（読み終えて少しすると消える） */
@@ -295,6 +296,6 @@ a.tn-chat-menu__action {
 .chat-newline.is-gone { max-height: 0; margin: 0 4px; opacity: 0; }
 
 @media (prefers-reduced-motion: reduce) {
-    .chat-menu.is-pop, .tn-chat-menu.is-pop, .chat-newpill__faces img.is-new { animation: none; }
+    .chat-menu.is-pop, .tn-chat-menu.is-pop, .chat-newpill__face.is-new { animation: none; }
     .chat-newpill, .chat-newline { transition: none; }
 }
