@@ -470,6 +470,16 @@ class PlatformDetectionMiddleware(BaseHTTPMiddleware):
                 request.state.app_client_version = match.group(1)
 
         response = await call_next(request)
+        # Android アプリの WebView は、戻る操作のときに手元に残った HTML を期限を問わずそのまま使う
+        # （WebView は bfcache が既定で無効のため、毎回この HTTP キャッシュから復元される）。
+        # 刷新前の古い HTML に新しい CSS が当たって崩れることがあったため、HTML は保存させない。
+        # Web 版の Chrome・iOS の WKWebView は bfcache が効かなくなるため付けない。
+        if (
+            request.state.platform == "android"
+            and "cache-control" not in response.headers
+            and response.headers.get("content-type", "").startswith("text/html")
+        ):
+            response.headers["Cache-Control"] = "no-store"
         return response
 
 class IPSecurityMiddleware(BaseHTTPMiddleware):
