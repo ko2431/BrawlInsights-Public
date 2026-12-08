@@ -243,37 +243,41 @@
     function seriesCacheKey(q) {
         return JSON.stringify([q.metric, q.from, q.to, q.grain || 'day', q.by || '', q.where || '', q.top || '']);
     }
+    function requestChunk(group, chunk) {
+        const params = new URLSearchParams({
+            metric: chunk.map((x) => x.metric).join(','),
+            from: group.from, to: group.to, grain: group.grain,
+        });
+        if (group.by) params.set('by', group.by);
+        if (group.where) params.set('where', group.where);
+        if (group.top) params.set('top', group.top);
+        const url = `${API.series}?${params}`;
+        runLimited(() => getJson(url)).then((data) => {
+            const byMetric = new Map((data.results || []).map((r) => [r.metric, r]));
+            chunk.forEach((item) => {
+                const r = byMetric.get(item.metric);
+                if (r) item.resolve(r);
+                else {
+                    seriesCache.delete(item.cacheKey);
+                    item.reject(new Error(`指標が見つかりません: ${item.metric}`));
+                }
+            });
+        }).catch((err) => {
+            // まとめた中の1つが失敗しても、ほかのカードを巻き込まないよう1つずつ読み直す
+            if (chunk.length > 1) { chunk.forEach((item) => requestChunk(group, [item])); return; }
+            chunk.forEach((item) => {
+                seriesCache.delete(item.cacheKey);
+                item.reject(err);
+            });
+        });
+    }
     function flushBatches() {
         batchScheduled = false;
         const groups = Array.from(pendingBatches.values());
         pendingBatches.clear();
         for (const group of groups) {
             for (let i = 0; i < group.items.length; i += MAX_BATCH_METRICS) {
-                const chunk = group.items.slice(i, i + MAX_BATCH_METRICS);
-                const params = new URLSearchParams({
-                    metric: chunk.map((x) => x.metric).join(','),
-                    from: group.from, to: group.to, grain: group.grain,
-                });
-                if (group.by) params.set('by', group.by);
-                if (group.where) params.set('where', group.where);
-                if (group.top) params.set('top', group.top);
-                const url = `${API.series}?${params}`;
-                runLimited(() => getJson(url)).then((data) => {
-                    const byMetric = new Map((data.results || []).map((r) => [r.metric, r]));
-                    chunk.forEach((item) => {
-                        const r = byMetric.get(item.metric);
-                        if (r) item.resolve(r);
-                        else {
-                            seriesCache.delete(item.cacheKey);
-                            item.reject(new Error(`指標が見つかりません: ${item.metric}`));
-                        }
-                    });
-                }).catch((err) => {
-                    chunk.forEach((item) => {
-                        seriesCache.delete(item.cacheKey);
-                        item.reject(err);
-                    });
-                });
+                requestChunk(group, group.items.slice(i, i + MAX_BATCH_METRICS));
             }
         }
     }
