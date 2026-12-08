@@ -96,7 +96,7 @@ async def _neighbors(db: asyncpg.Connection, row: asyncpg.Record, query: str) ->
             )
         except asyncpg.PostgresError as e:
             # 正規表現の誤りなど。前・次を出さないだけにする
-            logger.info(f"フィードバックの前・次の取得に失敗しました: {e}")
+            logger.info(f"フィードバックの前後項目取得に失敗しました: {e}")
             result[key] = None
     return result
 
@@ -274,7 +274,7 @@ async def admin_feedback_reply(
     except feedback_service.FeedbackError as e:
         return _error(e)
     except (asyncpg.PostgresError, DataBaseError) as e:
-        logger.error(f"フィードバック (ID: {feedback_id}) の個別返信の送信中にデータベースエラー: {e}", exc_info=True)
+        logger.error(f"フィードバック個別返信の送信中にデータベースエラーが発生しました (feedback_id={feedback_id}): {e}", exc_info=True)
         return JSONResponse({"success": False, "message": "データベースエラーのため、送信できませんでした。"}, status_code=500)
     reply = result["reply"]
     await _notify_admin_action(
@@ -346,25 +346,25 @@ async def admin_feedback_make_announcement(
     current_user: User = Depends(get_current_active_user),
 ):
     if not current_user.has_perm(PERM_ANNOUNCEMENTS_EDIT):
-        return JSONResponse({"success": False, "message": "お知らせを作るには、アナウンス管理の編集の権限が要ります。"}, status_code=403)
+        return JSONResponse({"success": False, "message": "お知らせを作成するには、お知らせ管理の編集権限が必要です。"}, status_code=403)
     ids = payload.get("ids")
     if not isinstance(ids, list) or not all(isinstance(i, int) for i in ids):
-        return JSONResponse({"success": False, "message": "選んだフィードバックの指定が正しくありません。"}, status_code=400)
+        return JSONResponse({"success": False, "message": "選択したフィードバックの指定が正しくありません。"}, status_code=400)
     try:
         result = await feedback_service.create_announcement(db, ids, admin_user_id=current_user.id)
     except feedback_service.FeedbackError as e:
         return _error(e)
     except Exception as e:  # お知らせの検証（AnnouncementError）・データベースエラー
-        logger.error(f"フィードバックの回答のお知らせの作成中にエラー: {e}", exc_info=True)
-        return JSONResponse({"success": False, "message": f"お知らせを作れませんでした（{e}）。"}, status_code=500)
+        logger.error(f"フィードバック回答お知らせの作成中にエラーが発生しました: {e}", exc_info=True)
+        return JSONResponse({"success": False, "message": f"お知らせを作成できませんでした（{e}）。"}, status_code=500)
     await _notify_admin_action(
         db, current_user, "feedback_announcement_created",
-        "フィードバックの回答のお知らせを作りました",
+        "フィードバック回答のお知らせを作成しました",
         f"管理者操作 / フィードバック {len(ids)} 件から回答のお知らせ #{result['post_id']} の下書きを作成",
         {"feedback_ids": ids, "announcement_id": result["post_id"]},
         request=request, target_type="announcement", target_id=result["post_id"],
     )
-    message = f"お知らせ #{result['post_id']} の下書きができました。"
+    message = f"お知らせ #{result['post_id']} の下書きを作成しました。"
     if not result["count_en"]:
         message += "英語の回答がないため、英語には掲載しない設定です。"
     return {

@@ -154,7 +154,7 @@ async def admin_minigame_campaign(
         try:
             special_reward_links = await list_links_for_minigame_select(db)
         except Exception as e:
-            logger.warning(f"ミニゲーム企画用の特別報酬リンクの一覧の取得に失敗: {e}", exc_info=True)
+            logger.warning(f"ミニゲーム企画用の特別報酬リンク一覧の取得に失敗しました: {e}", exc_info=True)
     start_announcement = None
     if c.start_announcement_id:
         start_announcement = await db.fetchrow(
@@ -314,14 +314,14 @@ async def admin_minigame_campaign_start_announcement(
     current_user: User = Depends(get_current_active_user),
 ):
     if not current_user.has_perm(PERM_ANNOUNCEMENTS_EDIT):
-        return JSONResponse({"success": False, "message": "開始のお知らせを作るには、アナウンス管理の編集の権限も要ります。"}, status_code=403)
+        return JSONResponse({"success": False, "message": "開始のお知らせを作成するには、お知らせ管理の編集権限も必要です。"}, status_code=403)
     c = await _campaign_or_404(db, campaign_id)
     try:
         post_id = await mcs.create_start_announcement(db, c.id, current_user.id)
     except mcs.MinigameAdminError as e:
         return _error(e)
     await _notify_admin_action(
-        db, current_user, "minigame_campaign_updated", "ミニゲーム企画の開始のお知らせの下書きを作りました",
+        db, current_user, "minigame_campaign_updated", "ミニゲーム企画の開始のお知らせ下書きを作成しました",
         f"管理者操作 / ミニゲーム企画 #{c.id}「{c.name_ja}」の開始のお知らせ #{post_id} の下書きを作成",
         {"campaign_id": c.id, "post_id": post_id}, request=request, target_type="minigame_campaign", target_id=c.id,
     )

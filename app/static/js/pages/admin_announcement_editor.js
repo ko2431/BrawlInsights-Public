@@ -145,7 +145,7 @@
             const name = (file.name || 'image').replace(/\.[^.]+$/, '') + (blob.type === 'image/png' ? '.png' : '.jpg');
             return new File([blob], name, { type: blob.type });
         } catch {
-            throw new Error('この画像は読み込めませんでした。JPEG・PNG・WebP・GIF の画像を選んでください。');
+            throw new Error('この画像は読み込めませんでした。JPEG・PNG・WebP・GIF形式の画像を選択してください。');
         } finally {
             URL.revokeObjectURL(url);
         }
@@ -170,7 +170,7 @@
                 const fallback = xhr.status === 413 ? '画像は 10MB までです。' : `アップロードできませんでした（${xhr.status}）。`;
                 reject(new Error(data.message || fallback));
             };
-            xhr.onerror = () => reject(new Error('通信に失敗しました。もう一度試してください。'));
+            xhr.onerror = () => reject(new Error('通信に失敗しました。もう一度お試しください。'));
             const form = new FormData();
             form.append('file', file, file.name || 'image.png');
             xhr.send(form);
@@ -194,7 +194,7 @@
         meter.appendChild(bar);
         const label = document.createElement('span');
         label.className = 'aa-upload-ph__label';
-        label.textContent = '待っています…';
+        label.textContent = '待機中…';
         dom.append(img, meter, label);
         return {
             dom,
@@ -202,7 +202,7 @@
             setProgress(ratio) {
                 const percent = Math.round(Math.min(1, ratio) * 100);
                 bar.style.width = `${percent}%`;
-                label.textContent = percent >= 100 ? '仕上げています…' : `アップロード中 ${percent}%`;
+                label.textContent = percent >= 100 ? '処理中…' : `アップロード中 ${percent}%`;
             },
         };
     }
@@ -642,10 +642,10 @@
                 const p = this.post;
                 const platforms = [p.show_web && 'Web', p.show_ios && 'iOS', p.show_android && 'Android'].filter(Boolean);
                 const langs = [p.show_ja && '日本語', p.show_en && '英語'].filter(Boolean);
-                if (!platforms.length || !langs.length) return '端末と言語を1つ以上選んでください。';
+                if (!platforms.length || !langs.length) return '端末と言語を1つ以上選択してください。';
                 const places = [p.on_home && 'ホーム', p.listed && 'お知らせ一覧'].filter(Boolean);
-                const where = places.length ? `${places.join('と')}に出します。` : 'ホーム・一覧には出さず、ページの URL だけで見られます。';
-                return `${platforms.join('・')} の ${langs.join('・')} のユーザーに、${where}`;
+                const where = places.length ? `${places.join('と')}に表示されます。` : 'ホーム・一覧には非掲載となり、URLのみで閲覧できます。';
+                return `${platforms.join('・')} の ${langs.join('・')} ユーザーに、${where}`;
             },
             get previewDate() {
                 if (this.mode !== 'post') return '';
@@ -656,7 +656,7 @@
                 if (this.mode !== 'post') return '';
                 const p = this.post;
                 if (!p[`show_${this.previewLang}`] || !p[`show_${this.previewPlatform}`]) {
-                    return 'この端末・言語には掲載しません（掲載の設定で選ぶと出ます）。';
+                    return 'この端末・言語には非掲載です（掲載設定で有効にすると表示されます）。';
                 }
                 return '';
             },
@@ -684,17 +684,17 @@
                 switch (push.status) {
                     case 'sent': return `送信済み（${push.started_at}）: ${counts()}`;
                     case 'sending': return `送信中: ${(push.sent_count + push.failed_count + push.gone_count).toLocaleString()} / ${(push.target_count || 0).toLocaleString()}台`;
-                    case 'expired': return '送信の予定時刻から時間がたちすぎたため、送信されませんでした。';
-                    case 'interrupted': return `送信が途中で止まりました（${push.started_at}）: ${counts()}`;
+                    case 'expired': return '送信予定時刻から時間が経過しすぎたため、送信されませんでした。';
+                    case 'interrupted': return `送信が中断されました（${push.started_at}）: ${counts()}`;
                     default: return '';
                 }
             },
             get pushPlanText() {
                 const push = this.post.push || {};
                 if (!push.enabled || !push.editable) return '';
-                if (this.post.status !== 'published') return '公開すると、そのときにプッシュ通知が送信されます（下書きのあいだは送信されません）。';
+                if (this.post.status !== 'published') return '公開時にプッシュ通知が送信されます（下書き中は送信されません）。';
                 const due = this.pushDue;
-                if (!due.now) return `${due.text}（日本時間）の公開と同時に送信されます。それまではオフにすれば送信を止められます。`;
+                if (!due.now) return `${due.text}（日本時間）の公開と同時に送信されます。それまではオフにすることで送信を停止できます。`;
                 return this.post.state === 'published' ? '保存すると、通知はすぐに送信されます。' : '公開と同時に送信されます。';
             },
 
@@ -711,7 +711,7 @@
                     T = await import(raw.bundleUrl);
                 } catch (e) {
                     console.error(e);
-                    this.loadError = 'エディターを読み込めませんでした。ページを読み込み直してください。';
+                    this.loadError = 'エディターを読み込めませんでした。ページを再読み込みしてください。';
                     return;
                 }
                 ext = buildExtensions(T);
@@ -787,7 +787,7 @@
                             const files = [...(data?.files || [])].filter(isImageFile);
                             if (!files.length || (data.getData('text/plain') || '').trim()) return false;
                             event.preventDefault();
-                            if (isTitle) self.showToast('タイトルには画像を入れられません。', true);
+                            if (isTitle) self.showToast('タイトルには画像を挿入できません。', true);
                             else self.uploadFiles(files, editors[key], view.state.selection.from);
                             return true;
                         },
@@ -797,7 +797,7 @@
                             if (!files.length) return false;
                             event.preventDefault();
                             if (isTitle) {
-                                self.showToast('タイトルには画像を入れられません。', true);
+                                self.showToast('タイトルには画像を挿入できません。', true);
                                 return true;
                             }
                             const at = view.posAtCoords({ left: event.clientX, top: event.clientY });
@@ -999,7 +999,7 @@
 
             pushEstimateText() {
                 const e = this.pushEstimate;
-                if (e.loading && e.devices == null) return '数えています…';
+                if (e.loading && e.devices == null) return '集計中…';
                 if (e.devices == null) return '';
                 const names = { web: 'Web', ios: 'iOS', android: 'Android' };
                 const parts = Object.entries(e.by_platform).map(([k, n]) => `${names[k] || k} ${n.toLocaleString()}`);
@@ -1335,7 +1335,7 @@
             },
 
             async removeUploaded(item) {
-                if (!confirm('この画像を「これまでの画像」から外しますか？\n（もう入れてあるお知らせからは消えません）')) return;
+                if (!confirm('この画像を「アップロード済み画像」から除外しますか？\n（すでに挿入済みのお知らせからは削除されません）')) return;
                 try {
                     const data = await this.postJson(`${this.urls.uploadedImages}/${item.id}/remove`);
                     this.uploaded.items = this.uploaded.items.filter((i) => i.id !== item.id);
@@ -1352,7 +1352,7 @@
                 const files = [...(fileList || [])].filter(isImageFile);
                 this.imageForm.dragOver = false;
                 if (!files.length) {
-                    this.showToast('画像のファイルを選んでください。', true);
+                    this.showToast('画像ファイルを選択してください。', true);
                     return;
                 }
                 const ed = this.focusedEditor();
@@ -1377,7 +1377,7 @@
                     f.selected = { src: data.src, width: data.width, height: data.height };
                     f.justUploaded = true;
                     this.uploaded.loaded = false;
-                    if (data.reused) this.showToast('前に上げた同じ画像を使います。');
+                    if (data.reused) this.showToast('アップロード済みの同一画像を使用します。');
                 } catch (e) {
                     this.showToast(e.message || 'アップロードできませんでした。', true);
                 } finally {
@@ -1448,7 +1448,7 @@
                         URL.revokeObjectURL(h.ph.url);
                     }
                 }
-                if (reused) this.showToast(reused === holders.length ? '前に上げた同じ画像を使いました。' : `${reused}枚は前に上げた同じ画像を使いました。`);
+                if (reused) this.showToast(reused === holders.length ? 'アップロード済みの同一画像を使用しました。' : `${reused}枚はアップロード済みの同一画像を使用しました。`);
             },
 
             applyImage() {
@@ -1514,7 +1514,7 @@
                 } else if (this.bodyFocused && (selection.empty || !selection.$from.sameParent(selection.$to))) {
                     scope = 'block';
                 } else if (selection.empty) {
-                    this.showToast('端末別にする文字を選んでください。', true);
+                    this.showToast('端末別表示を設定するテキストを選択してください。', true);
                     return;
                 }
                 const picked = value.split(',');
@@ -1593,7 +1593,7 @@
                 const ed = this.focusedEditor();
                 if (!ed || !this.bodyFocused) return;
                 if (ed.state.selection.empty) {
-                    this.showToast('部品にする部分を選んでください。', true);
+                    this.showToast('定型文にする範囲を選択してください。', true);
                     return;
                 }
                 this.snippetForm = {
@@ -1614,7 +1614,7 @@
                     const data = await this.postJson(this.urls.templateSave, payload);
                     this.snippets.push(data.template);
                     this.dialog = '';
-                    this.showToast(`部品「${data.template.name}」を保存しました。`);
+                    this.showToast(`定型文「${data.template.name}」を保存しました。`);
                 } catch (e) {
                     this.showToast(e.message, true);
                 } finally {
@@ -1679,7 +1679,7 @@
 
             startFromTemplate(id) {
                 if (!id) return;
-                if (this.dirty && !confirm('今の内容は消えます。テンプレートから始めますか？')) return;
+                if (this.dirty && !confirm('現在の編集内容は失われます。テンプレートを適用しますか？')) return;
                 this.dirty = false;
                 writeStore(this.draftKey(), null);
                 window.location.href = `${this.urls.new}?template=${encodeURIComponent(id)}`;
@@ -1706,11 +1706,11 @@
                 to.commands.setContent(from.getHTML(), { emitUpdate: true });
                 const titleFrom = editors.title_ja;
                 const titleTo = editors.title_en;
-                if (titleFrom && titleTo && (titleTo.isEmpty || !confirm('タイトルはそのままにしますか？（キャンセルで日本語のタイトルを写します）'))) {
+                if (titleFrom && titleTo && (titleTo.isEmpty || !confirm('タイトルはそのままにしますか？（キャンセルすると日本語タイトルがコピーされます）'))) {
                     titleTo.commands.setContent(titleFrom.getHTML(), { emitUpdate: true });
                 }
                 this.switchLang('en');
-                this.showToast('日本語を英語にコピーしました。英語に直してください。');
+                this.showToast('日本語を英語欄へコピーしました。英語に翻訳してください。');
             },
 
             // --- プレビュー -----------------------------------------------------------------
@@ -1745,7 +1745,7 @@
                     if (!res.ok) throw new Error();
                     this.preview = await res.json();
                 } catch {
-                    this.showToast('プレビューを作れませんでした。', true);
+                    this.showToast('プレビューの生成に失敗しました。', true);
                 } finally {
                     this.previewLoading = false;
                 }
@@ -1804,7 +1804,7 @@
                     const due = this.pushDue;
                     const count = this.pushEstimate.devices == null ? '' : `（届く端末の目安: ${this.pushEstimate.devices.toLocaleString()}台）`;
                     if (this.pushEstimate.same_day) {
-                        lines.push(`この日はすでにほかのお知らせで${this.pushEstimate.same_day}件のプッシュ通知が送信されています（送信の予定を含む）。`);
+                        lines.push(`この日はすでに他のお知らせで${this.pushEstimate.same_day}件のプッシュ通知が送信または予約されています。`);
                     }
                     lines.push(due.now
                         ? `保存すると、プッシュ通知はすぐに送信されます${count}。送信されたプッシュ通知は取り消せません。`
@@ -1876,7 +1876,7 @@
 
             async reloadLatest() {
                 if (!this.post.id) return;
-                if (this.dirty && !confirm('最新の内容を読み込むと、この画面での変更は消えます。読み込みますか？')) return;
+                if (this.dirty && !confirm('最新の内容を読み込むと、現在の編集内容は失われます。読み込みますか？')) return;
                 try {
                     const res = await fetch(`${this.urls.list.replace(/\/$/, '')}/${this.post.id}/data`);
                     const data = await res.json();
@@ -1895,7 +1895,7 @@
                     writeStore(this.draftKey(), null);
                     this.setMessage('最新の内容を読み込みました。', 'info');
                 } catch {
-                    this.setMessage('読み込めませんでした。ページを読み込み直してください。', 'error');
+                    this.setMessage('読み込みに失敗しました。ページを再読み込みしてください。', 'error');
                 }
             },
 
@@ -1951,7 +1951,7 @@
             },
 
             async loadRevision(revision) {
-                if (this.dirty && !confirm('この画面での変更は消えます。この版を読み込みますか？')) return;
+                if (this.dirty && !confirm('現在の編集内容は失われます。このバージョンを読み込みますか？')) return;
                 try {
                     const res = await fetch(`${this.urls.list.replace(/\/$/, '')}/${this.post.id}/revisions/${revision.id}`);
                     const data = await res.json();
@@ -1962,7 +1962,7 @@
                     }
                     if (snap.published_at) fields.publish_mode = 'at';
                     this.applyData(fields);
-                    this.showToast(`版 ${revision.version} を読み込みました。保存すると、この版に戻ります。`);
+                    this.showToast(`バージョン ${revision.version} を読み込みました。保存すると、このバージョンに復元されます。`);
                 } catch {
                     this.showToast('読み込めませんでした。', true);
                 }

@@ -119,7 +119,7 @@ async def admin_board_campaign(
             try:
                 flags[key] = await bcs.self_like_flags(db, c, key, rankings[key])
             except Exception as e:
-                logger.warning(f"掲示板企画 #{c.id} の自演いいねの印の取得に失敗しました: {e}", exc_info=True)
+                logger.warning(f"掲示板企画 #{c.id} の自演いいねフラグ取得に失敗しました: {e}", exc_info=True)
 
     # 確定と抽選・景品の状況（5b）
     result = await prizes.result_data(db, c) if c.confirmed_at else None
@@ -233,7 +233,7 @@ async def admin_board_campaign_publish(
         try:
             await bcs.recount_due_campaigns(db, campaign_id=c.id)
         except Exception as e:
-            logger.error(f"掲示板企画 #{c.id} の公開の後の数え直しに失敗しました: {e}", exc_info=True)
+            logger.error(f"掲示板企画 #{c.id} の公開後の再集計に失敗しました: {e}", exc_info=True)
     return {"success": True}
 
 
@@ -264,11 +264,11 @@ async def admin_board_campaign_recount(
 ):
     c = await _campaign_or_404(db, campaign_id)
     if c.state() not in ("live", "counting"):
-        return JSONResponse({"success": False, "message": "公開中で、始まっている企画だけ数え直せます。"}, status_code=400)
+        return JSONResponse({"success": False, "message": "公開中で開始済みの企画のみ再集計できます。"}, status_code=400)
     done = await bcs.recount_due_campaigns(db, campaign_id=c.id)
     if not done:
-        return JSONResponse({"success": False, "message": "ほかで数え直しているところです。少し待ってからもう一度押してください。"}, status_code=409)
-    return {"success": True, "message": "数え直しました。"}
+        return JSONResponse({"success": False, "message": "他の処理で再集計中です。しばらく待ってからもう一度お試しください。"}, status_code=409)
+    return {"success": True, "message": "再集計しました。"}
 
 
 @router.post("/{campaign_id:int}/exclusions", name="admin_board_campaign_exclusion_add")
@@ -283,17 +283,17 @@ async def admin_board_campaign_exclusion_add(
     try:
         user_id = int(payload.get("user_id"))
     except (TypeError, ValueError):
-        return JSONResponse({"success": False, "message": "ユーザー ID を数で入れてください。"}, status_code=400)
+        return JSONResponse({"success": False, "message": "ユーザーIDは数値で入力してください。"}, status_code=400)
     try:
         await bcs.add_exclusion(db, c, user_id, str(payload.get("reason") or ""), str(payload.get("note") or ""), current_user.id)
     except bcs.CampaignError as e:
         return _error(e)
     await _notify_admin_action(
-        db, current_user, "board_campaign_exclusion", "掲示板企画の無効のリストに足しました",
-        f"管理者操作 / 掲示板企画 #{c.id} の無効のリストにユーザー {user_id} を足す（{bcs.EXCLUSION_REASONS.get(payload.get('reason'), '')}）",
+        db, current_user, "board_campaign_exclusion", "掲示板企画の無効リストに追加しました",
+        f"管理者操作 / 掲示板企画 #{c.id} の無効リストにユーザー {user_id} を追加（{bcs.EXCLUSION_REASONS.get(payload.get('reason'), '')}）",
         {"campaign_id": c.id, "user_id": user_id}, request=request, target_type="user", target_id=user_id,
     )
-    return {"success": True, "message": "無効のリストに足しました（全体の数には次の集計で反映されます）。"}
+    return {"success": True, "message": "無効リストに追加しました（全体の集計には次回の再集計で反映されます）。"}
 
 
 @router.post("/{campaign_id:int}/exclusions/remove", name="admin_board_campaign_exclusion_remove")
@@ -308,14 +308,14 @@ async def admin_board_campaign_exclusion_remove(
     try:
         user_id = int(payload.get("user_id"))
     except (TypeError, ValueError):
-        return JSONResponse({"success": False, "message": "ユーザー ID が正しくありません。"}, status_code=400)
+        return JSONResponse({"success": False, "message": "ユーザーIDが正しくありません。"}, status_code=400)
     try:
         await bcs.remove_exclusion(db, c, user_id)
     except bcs.CampaignError as e:
         return _error(e)
     await _notify_admin_action(
-        db, current_user, "board_campaign_exclusion", "掲示板企画の無効のリストから外しました",
-        f"管理者操作 / 掲示板企画 #{c.id} の無効のリストからユーザー {user_id} を外す",
+        db, current_user, "board_campaign_exclusion", "掲示板企画の無効リストから解除しました",
+        f"管理者操作 / 掲示板企画 #{c.id} の無効リストからユーザー {user_id} を解除",
         {"campaign_id": c.id, "user_id": user_id}, request=request, target_type="user", target_id=user_id,
     )
     return {"success": True}
@@ -327,9 +327,9 @@ async def _recount_after_change(db: asyncpg.Connection, c: bcs.Campaign) -> str:
         return ""
     try:
         if await bcs.recount_due_campaigns(db, campaign_id=c.id):
-            return "数え直して、順位に反映しました。"
+            return "再集計して順位に反映しました。"
     except Exception as e:
-        logger.error(f"掲示板企画 #{c.id} の数え直しに失敗しました: {e}", exc_info=True)
+        logger.error(f"掲示板企画 #{c.id} の再集計に失敗しました: {e}", exc_info=True)
     return "順位には次の集計（10分以内）で反映されます。"
 
 
@@ -345,7 +345,7 @@ async def admin_board_campaign_post_exclusion_add(
     try:
         post_id = int(payload.get("post_id"))
     except (TypeError, ValueError):
-        return JSONResponse({"success": False, "message": "投稿の ID を数で入れてください。"}, status_code=400)
+        return JSONResponse({"success": False, "message": "投稿IDは数値で入力してください。"}, status_code=400)
     try:
         await bcs.add_post_exclusion(db, c, post_id, str(payload.get("note") or ""), current_user.id)
     except bcs.CampaignError as e:
@@ -370,7 +370,7 @@ async def admin_board_campaign_post_exclusion_remove(
     try:
         post_id = int(payload.get("post_id"))
     except (TypeError, ValueError):
-        return JSONResponse({"success": False, "message": "投稿の ID が正しくありません。"}, status_code=400)
+        return JSONResponse({"success": False, "message": "投稿IDが正しくありません。"}, status_code=400)
     try:
         await bcs.remove_post_exclusion(db, c, post_id)
     except bcs.CampaignError as e:
@@ -392,14 +392,14 @@ async def admin_board_campaign_start_announcement(
     current_user: User = Depends(get_current_active_user),
 ):
     if not current_user.has_perm(PERM_ANNOUNCEMENTS_EDIT):
-        return JSONResponse({"success": False, "message": "開始のお知らせを作るには、アナウンス管理の編集の権限も要ります。"}, status_code=403)
+        return JSONResponse({"success": False, "message": "開始のお知らせを作成するには、お知らせ管理の編集権限も必要です。"}, status_code=403)
     c = await _campaign_or_404(db, campaign_id)
     try:
         post_id = await bc_start.create_announcement(db, c.id, current_user.id)
     except bcs.CampaignError as e:
         return _error(e)
     await _notify_admin_action(
-        db, current_user, "board_campaign_updated", "掲示板企画の開始のお知らせの下書きを作りました",
+        db, current_user, "board_campaign_updated", "掲示板企画の開始のお知らせ下書きを作成しました",
         f"管理者操作 / 掲示板企画 #{c.id}「{c.name_ja}」の開始のお知らせ #{post_id} の下書きを作成",
         {"campaign_id": c.id, "post_id": post_id}, request=request, target_type="board_campaign", target_id=c.id,
     )
@@ -442,7 +442,7 @@ async def admin_board_campaign_unconfirm(request: Request, campaign_id: int, db:
 async def admin_board_campaign_draw(request: Request, campaign_id: int, db: asyncpg.Connection = Depends(get_shared_db),
                                     current_user: User = Depends(get_current_active_user)):
     return await _draw_action(request, db, current_user, campaign_id,
-                              lambda c: prizes.draw(db, c.id, current_user.id), "掲示板企画の抽選をしました", "抽選")
+                              lambda c: prizes.draw(db, c.id, current_user.id), "掲示板企画の抽選を実行しました", "抽選")
 
 
 @router.post("/{campaign_id:int}/undraw", name="admin_board_campaign_undraw")
@@ -459,7 +459,7 @@ async def admin_board_campaign_redraw(request: Request, campaign_id: int, payloa
     try:
         user_id = int(payload.get("user_id"))
     except (TypeError, ValueError):
-        return JSONResponse({"success": False, "message": "ユーザー ID が正しくありません。"}, status_code=400)
+        return JSONResponse({"success": False, "message": "ユーザーIDが正しくありません。"}, status_code=400)
     note = str(payload.get("note") or "")
     return await _draw_action(request, db, current_user, campaign_id,
                               lambda c: prizes.exclude_and_redraw(db, c.id, user_id, note, current_user.id),
@@ -486,13 +486,13 @@ async def admin_board_campaign_announcement(request: Request, lang: str, campaig
                                             db: asyncpg.Connection = Depends(get_shared_db),
                                             current_user: User = Depends(get_current_active_user)):
     if not current_user.has_perm(PERM_ANNOUNCEMENTS_EDIT):
-        return JSONResponse({"success": False, "message": "当選発表のお知らせを作るには、アナウンス管理の編集の権限も要ります。"}, status_code=403)
+        return JSONResponse({"success": False, "message": "当選発表のお知らせを作成するには、お知らせ管理の編集権限も必要です。"}, status_code=403)
 
     async def make(c: bcs.Campaign) -> dict:
         post_id = await prizes.create_announcement(db, c.id, current_user.id)
         return {"post_id": post_id, "edit_url": str(request.url_for("admin_announcement_edit", lang=lang, post_id=post_id))}
 
-    return await _draw_action(request, db, current_user, campaign_id, make, "掲示板企画の当選発表の下書きを作りました", "当選発表の下書きを作成")
+    return await _draw_action(request, db, current_user, campaign_id, make, "掲示板企画の当選発表下書きを作成しました", "当選発表の下書きを作成")
 
 
 @router.post("/{campaign_id:int}/gift-status", name="admin_board_campaign_gift_status")
@@ -508,7 +508,7 @@ async def admin_board_campaign_gift_status(request: Request, campaign_id: int, p
     except bcs.CampaignError as e:
         return _error(e)
     await _notify_admin_action(
-        db, current_user, "board_campaign_draw", "掲示板企画のギフトの連絡の状態を変えました",
+        db, current_user, "board_campaign_draw", "掲示板企画のギフト連絡状態を更新しました",
         f"管理者操作 / 掲示板企画 #{c.id} の景品 {prize_id}（ユーザー {user_id}）を「{prizes.GIFT_STATUS_LABELS[payload.get('status')][0]}」に",
         {"campaign_id": c.id, "prize_id": prize_id, "user_id": user_id}, request=request, target_type="user", target_id=user_id,
     )

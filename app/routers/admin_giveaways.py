@@ -247,14 +247,14 @@ async def admin_giveaway_start_announcement(
     current_user: User = Depends(get_current_active_user),
 ):
     if not current_user.has_perm(PERM_ANNOUNCEMENTS_EDIT):
-        return JSONResponse({"success": False, "message": "開始のお知らせを作るには、アナウンス管理の編集の権限も要ります。"}, status_code=403)
+        return JSONResponse({"success": False, "message": "開始のお知らせを作成するには、お知らせ管理の編集権限も必要です。"}, status_code=403)
     c = await _campaign_or_404(db, campaign_id)
     try:
         post_id = await prizes.create_start_announcement(db, c.id, current_user.id)
     except gs.GiveawayError as e:
         return _error(e)
     await _notify_admin_action(
-        db, current_user, "giveaway_updated", "事前応募型企画の開始のお知らせの下書きを作りました",
+        db, current_user, "giveaway_updated", "事前応募型企画の開始のお知らせ下書きを作成しました",
         f"管理者操作 / 事前応募型企画 #{c.id}「{c.name_ja}」の開始のお知らせ #{post_id} の下書きを作成",
         {"campaign_id": c.id, "post_id": post_id}, request=request, target_type="giveaway", target_id=c.id,
     )
@@ -293,17 +293,17 @@ async def admin_giveaway_exclusion_add(
     try:
         user_id = int(payload.get("user_id"))
     except (TypeError, ValueError):
-        return JSONResponse({"success": False, "message": "ユーザー ID を数で入れてください。"}, status_code=400)
+        return JSONResponse({"success": False, "message": "ユーザーIDは数値で入力してください。"}, status_code=400)
     try:
         await gs.add_exclusion(db, c, user_id, str(payload.get("reason") or ""), str(payload.get("note") or ""), current_user.id)
     except gs.GiveawayError as e:
         return _error(e)
     await _notify_admin_action(
-        db, current_user, "giveaway_exclusion", "事前応募型企画の除外のリストに足しました",
-        f"管理者操作 / 事前応募型企画 #{c.id} の除外のリストにユーザー {user_id} を足す（{gs.EXCLUSION_REASONS.get(payload.get('reason'), '')}）",
+        db, current_user, "giveaway_exclusion", "事前応募型企画の除外リストに追加しました",
+        f"管理者操作 / 事前応募型企画 #{c.id} の除外リストにユーザー {user_id} を追加（{gs.EXCLUSION_REASONS.get(payload.get('reason'), '')}）",
         {"campaign_id": c.id, "user_id": user_id}, request=request, target_type="user", target_id=user_id,
     )
-    return {"success": True, "message": "除外のリストに足しました。"}
+    return {"success": True, "message": "除外リストに追加しました。"}
 
 
 @router.post("/{campaign_id:int}/exclusions/remove", name="admin_giveaway_exclusion_remove")
@@ -318,14 +318,14 @@ async def admin_giveaway_exclusion_remove(
     try:
         user_id = int(payload.get("user_id"))
     except (TypeError, ValueError):
-        return JSONResponse({"success": False, "message": "ユーザー ID が正しくありません。"}, status_code=400)
+        return JSONResponse({"success": False, "message": "ユーザーIDが正しくありません。"}, status_code=400)
     try:
         await gs.remove_exclusion(db, c, user_id)
     except gs.GiveawayError as e:
         return _error(e)
     await _notify_admin_action(
-        db, current_user, "giveaway_exclusion", "事前応募型企画の除外のリストから外しました",
-        f"管理者操作 / 事前応募型企画 #{c.id} の除外のリストからユーザー {user_id} を外す",
+        db, current_user, "giveaway_exclusion", "事前応募型企画の除外リストから解除しました",
+        f"管理者操作 / 事前応募型企画 #{c.id} の除外リストからユーザー {user_id} を解除",
         {"campaign_id": c.id, "user_id": user_id}, request=request, target_type="user", target_id=user_id,
     )
     return {"success": True}
@@ -359,7 +359,7 @@ async def admin_giveaway_fix(
     except gs.GiveawayError as e:
         return _error(e)
     if not result["ok"]:
-        return JSONResponse({"success": False, "message": "確定できませんでした。下の内容を確かめてください。", **result}, status_code=400)
+        return JSONResponse({"success": False, "message": "確定できませんでした。下の内容を確認してください。", **result}, status_code=400)
     winners_count = sum(len(t["items"]) for t in result["tiers"])
     await _notify_admin_action(
         db, current_user, "giveaway_winners", "事前応募型企画の当選者を確定しました",
@@ -398,14 +398,14 @@ async def admin_giveaway_announcement(
     current_user: User = Depends(get_current_active_user),
 ):
     if not current_user.has_perm(PERM_ANNOUNCEMENTS_EDIT):
-        return JSONResponse({"success": False, "message": "当選発表のお知らせを作るには、アナウンス管理の編集の権限も要ります。"}, status_code=403)
+        return JSONResponse({"success": False, "message": "当選発表のお知らせを作成するには、お知らせ管理の編集権限も必要です。"}, status_code=403)
     c = await _campaign_or_404(db, campaign_id)
     try:
         post_id = await prizes.create_result_announcement(db, c.id, current_user.id)
     except gs.GiveawayError as e:
         return _error(e)
     await _notify_admin_action(
-        db, current_user, "giveaway_winners", "事前応募型企画の当選発表の下書きを作りました",
+        db, current_user, "giveaway_winners", "事前応募型企画の当選発表下書きを作成しました",
         f"管理者操作 / 事前応募型企画 #{c.id}「{c.name_ja}」の当選発表のお知らせ #{post_id} の下書きを作成",
         {"campaign_id": c.id, "post_id": post_id}, request=request, target_type="giveaway", target_id=c.id,
     )
@@ -429,7 +429,7 @@ async def admin_giveaway_gift_status(
     except gs.GiveawayError as e:
         return _error(e)
     await _notify_admin_action(
-        db, current_user, "giveaway_winners", "事前応募型企画のギフトの連絡の状態を変えました",
+        db, current_user, "giveaway_winners", "事前応募型企画のギフト連絡状態を更新しました",
         f"管理者操作 / 事前応募型企画 #{c.id} の景品 {prize_id}（ユーザー {user_id}）を「{prizes.GIFT_STATUS_LABELS[payload.get('status')][0]}」に",
         {"campaign_id": c.id, "prize_id": prize_id, "user_id": user_id}, request=request, target_type="user", target_id=user_id,
     )

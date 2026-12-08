@@ -163,7 +163,7 @@ async def admin_announcements(
             db, tab=tab, q=q, category=category, platform=platform, lang=language, source=source, page=page,
         )
     except asyncpg.PostgresError as e:
-        logger.error(f"アナウンス一覧の取得中にデータベースエラー: {e}", exc_info=True)
+        logger.error(f"お知らせ一覧の取得中にデータベースエラーが発生しました: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail="データベースエラー")
     for item in items:
         item["published_at_text"] = _jst_text(item["published_at"])
@@ -358,8 +358,8 @@ async def admin_announcement_uploaded_image_remove(
     """「これまでの画像」から外す。お知らせの本文・履歴で使っているかもしれないので、ファイルは残す。"""
     if not await media_service.remove(db, "announcement", media_id, user_id=current_user.id):
         return JSONResponse({"success": False, "message": "画像が見つかりません。"}, status_code=404)
-    logger.info(f"お知らせの画像 (ID: {media_id})を「これまでの画像」から外しました（ユーザー ID: {current_user.id}）")
-    return {"success": True, "message": "一覧から外しました。"}
+    logger.info(f"お知らせ画像を一覧から除外しました (media_id={media_id}, user_id={current_user.id})")
+    return {"success": True, "message": "一覧から除外しました。"}
 
 
 @router.get("/{post_id:int}", name="admin_announcement_edit")
@@ -426,7 +426,7 @@ async def admin_announcement_revision(
     """その版の中身（編集画面に読み込み、保存すると「この版に戻す」になる）。"""
     row = await svc.get_revision(db, post_id, revision_id)
     if row is None:
-        raise HTTPException(status_code=404, detail="変更の履歴が見つかりません")
+        raise HTTPException(status_code=404, detail="変更履歴が見つかりません")
     snap = dict(row["snapshot"])
     snap.pop("legacy", None)
     if snap.get("published_at"):
@@ -484,7 +484,7 @@ async def admin_announcement_push_test(
     if not _can_push(current_user):
         return JSONResponse({"success": False, "message": "プッシュ通知を送信する権限がありません。"}, status_code=403)
     if not push_service.is_enabled():
-        return JSONResponse({"success": False, "message": "プッシュ通知の鍵が設定されていません。"}, status_code=400)
+        return JSONResponse({"success": False, "message": "プッシュ通知キーが未設定です。"}, status_code=400)
     try:
         push_values = push_svc.clean_push_input(payload.get("push") or {})
     except push_svc.PushInputError as e:
@@ -512,7 +512,7 @@ async def admin_announcement_push_test(
         push.tag = f"newstest{post['id']}"
         by_lang[lang_key] = push
     await push_service.enqueue_direct(current_user.id, by_lang)
-    return {"success": True, "message": f"自分の端末（{len(devices)}台）にテストの通知が送信されます。届くまで数秒かかります。"}
+    return {"success": True, "message": f"自分の端末（{len(devices)}台）へテスト通知を送信します。届くまで数秒かかります。"}
 
 
 @router.post("/preview", name="admin_announcement_preview")
@@ -538,7 +538,7 @@ async def admin_announcement_save(
 ):
     post_id = payload.get("id")
     if post_id is not None and not isinstance(post_id, int):
-        return JSONResponse({"success": False, "message": "ID が正しくありません。"}, status_code=400)
+        return JSONResponse({"success": False, "message": "IDが正しくありません。"}, status_code=400)
     push_values = None
     if payload.get("push") is not None:
         # プッシュの設定は、送る権限のある人だけが変えられる（ない人の画面からは送ってこない）
@@ -565,7 +565,7 @@ async def admin_announcement_save(
     except svc.AnnouncementError as e:
         return _error(e)
     except DataBaseError as e:
-        logger.error(f"アナウンスの保存中にデータベースエラー: {e}", exc_info=True)
+        logger.error(f"お知らせの保存中にデータベースエラーが発生しました: {e}", exc_info=True)
         return JSONResponse({"success": False, "message": "保存に失敗しました（データベースエラー）。"}, status_code=500)
     row = result["row"]
     # [この部分は公開用リポジトリでは非公開にされています]
@@ -575,7 +575,7 @@ async def admin_announcement_save(
         await _notify_admin_action(
             db, current_user,
             "announcement_created" if created else "announcement_updated",
-            "アナウンスを追加しました" if created else "アナウンスを変更しました",
+            "お知らせを追加しました" if created else "お知らせを変更しました",
             f"管理者操作 / ID {row['id']}「{title}」" + ("" if created else " を更新"),
             {"announcement_id": row["id"]},
             request=request, target_type="announcement", target_id=row["id"],
@@ -603,7 +603,7 @@ def _log_push_change(user: User, post_id: int, before, after) -> None:
     was = before["status"] if before else "none"
     now = after["status"] if after else "none"
     if was != now:
-        logger.info(f"{user.name} (ID: {user.id}) がお知らせ (ID: {post_id})のプッシュ通知を {was} → {now} にしました。")
+        logger.info(f"お知らせのプッシュ通知設定を変更しました (user={user.name}, user_id={user.id}, post_id={post_id}, from={was}, to={now})")
 
 
 async def _set_deleted(request: Request, lang: str, post_id: int, deleted: bool, db: asyncpg.Connection, user: User):
@@ -612,7 +612,7 @@ async def _set_deleted(request: Request, lang: str, post_id: int, deleted: bool,
     except svc.AnnouncementError as e:
         return _error(e)
     except DataBaseError as e:
-        logger.error(f"アナウンスの{'削除' if deleted else '復元'}中にデータベースエラー: {e}", exc_info=True)
+        logger.error(f"お知らせの{'削除' if deleted else '復元'}中にデータベースエラーが発生しました: {e}", exc_info=True)
         return JSONResponse({"success": False, "message": "データベースエラーが発生しました。"}, status_code=500)
     unlinked = await feedback_service.unlink_announcement(db, post_id) if deleted else 0
     # [この部分は公開用リポジトリでは非公開にされています]
@@ -620,14 +620,14 @@ async def _set_deleted(request: Request, lang: str, post_id: int, deleted: bool,
     await _notify_admin_action(
         db, user,
         "announcement_deleted" if deleted else "announcement_restored",
-        "アナウンスを削除しました" if deleted else "アナウンスを復元しました",
+        "お知らせを削除しました" if deleted else "お知らせを復元しました",
         f"管理者操作 / ID {post_id}「{title}」を{'削除' if deleted else '復元'}",
         {"announcement_id": post_id},
         request=request, target_type="announcement", target_id=post_id,
     )
     message = "削除しました。「削除済み」から復元できます。" if deleted else "復元しました。"
     if unlinked:
-        message += f"入れていたフィードバック {unlinked} 件は、掲載待ちに戻りました（復元しても戻りません）。"
+        message += f"含まれていたフィードバック{unlinked}件は掲載待ちに戻りました（復元しても再紐付けされません）。"
     return {"success": True, "message": message, "version": row["version"], "state": _post_state(row)}
 
 
@@ -659,7 +659,7 @@ async def admin_announcement_template_save(
 ):
     template_id = payload.get("id")
     if template_id is not None and not isinstance(template_id, int):
-        return JSONResponse({"success": False, "message": "ID が正しくありません。"}, status_code=400)
+        return JSONResponse({"success": False, "message": "IDが正しくありません。"}, status_code=400)
     try:
         values = svc.clean_template_input(payload)
         # 自動生成の枠の役目（settings.role）は画面から来ないので、保存のときに引き継ぐ
@@ -679,9 +679,9 @@ async def admin_announcement_template_save(
     except svc.AnnouncementError as e:
         return _error(e)
     except DataBaseError as e:
-        logger.error(f"アナウンスのテンプレートの保存中にデータベースエラー: {e}", exc_info=True)
+        logger.error(f"お知らせテンプレートの保存中にデータベースエラーが発生しました: {e}", exc_info=True)
         return JSONResponse({"success": False, "message": "保存に失敗しました（データベースエラー）。"}, status_code=500)
-    logger.info(f"アナウンスの{'部品' if row['kind'] == 'snippet' else 'テンプレート'} #{row['id']}「{row['name']}」を保存しました。")
+    logger.info(f"お知らせの{'定型文' if row['kind'] == 'snippet' else 'テンプレート'}を保存しました (id={row['id']}, name={row['name']})")
     return {
         "success": True,
         "message": "保存しました。",
@@ -705,7 +705,7 @@ async def admin_announcement_template_delete(
         }, status_code=400)
     if row is None or not await svc.delete_template(db, template_id):
         return JSONResponse({"success": False, "message": "テンプレートが見つかりません。"}, status_code=404)
-    logger.info(f"アナウンスの{'部品' if row['kind'] == 'snippet' else 'テンプレート'} #{template_id}「{row['name']}」を削除しました（{current_user.id}）。")
+    logger.info(f"お知らせの{'定型文' if row['kind'] == 'snippet' else 'テンプレート'}を削除しました (id={template_id}, name={row['name']}, actor_id={current_user.id})")
     return {"success": True, "message": "削除しました。"}
 
 
