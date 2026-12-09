@@ -3,16 +3,16 @@
    カード・セグメント・吹き出しは、バトル履歴ページのグラフ（css/pages/battles.css の .bx-*）と同じ見た目にそろえる。 */
 
 .as, .as-tip {
-    --as-accent: #5b7fd6; --as-accent-soft: rgba(91, 127, 214, .14);
-    --as-up: #1fa863; --as-down: #e5534b; --as-track: rgba(0, 0, 0, .065); --as-mut: var(--color-777);
-    --as-legend: #555;
-    --as-card: var(--bg-fdfdfd); --as-line: var(--color-ddd); --as-band: rgba(0, 0, 0, .045);
+    --as-accent: #356ae6; --as-accent-soft: rgba(53, 106, 230, .14);
+    --as-up: #16a34a; --as-down: #e5383b; --as-track: rgba(0, 0, 0, .065); --as-mut: #666;
+    --as-legend: #444;
+    --as-card: var(--bg-fdfdfd); --as-line: var(--color-ddd); --as-band: rgba(0, 0, 0, .03);
 }
 .dark .as, .dark .as-tip {
-    --as-accent: #7797e6; --as-accent-soft: rgba(119, 151, 230, .2);
-    --as-up: #2dbb74; --as-down: #ec6a62; --as-track: rgba(255, 255, 255, .085);
-    --as-legend: #bbb;
-    --as-card: #1c1c1c; --as-band: rgba(255, 255, 255, .05);
+    --as-accent: #6b93ff; --as-accent-soft: rgba(107, 147, 255, .2);
+    --as-up: #34c472; --as-down: #f0605d; --as-track: rgba(255, 255, 255, .085); --as-mut: #a3a3a3;
+    --as-legend: #c8c8c8;
+    --as-card: #1c1c1c; --as-band: rgba(255, 255, 255, .04);
 }
 .as-page { max-width: 1180px; }
 .as [hidden] { display: none !important; }
@@ -21,7 +21,9 @@
 /* --- タブ（数が多いので横にスクロール） --- */
 .as-tabs { overflow-x: auto; scrollbar-width: none; }
 .as-tabs::-webkit-scrollbar { display: none; }
-.as-tabs .gtab { flex: 0 0 auto; padding: 7px 12px; cursor: pointer; border: 0; background: none; font-family: inherit; }
+.as-tabs .gtab { flex: 0 0 auto; flex-direction: row; padding: 7px 12px; font-size: 14px; cursor: pointer; border: 0; background: none; font-family: inherit; }
+/* glass_tabs.css はアイコン付きのタブ向けにスマホで文字を小さくするので、文字だけのこのタブでは戻す */
+@media (max-width: 539px) { .as-tabs .gtab { padding: 7px 11px; font-size: 13px; } }
 
 /* --- 期間・粒度の操作 --- */
 .as-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 12px; }
@@ -45,7 +47,7 @@
 .as-card__note { margin: 6px 0 0; font-size: 11.5px; line-height: 1.5; color: var(--as-mut); }
 .as-card__now { display: flex; align-items: baseline; gap: 8px; margin: 0 0 4px; }
 .as-card__now b { font-size: 22px; font-weight: 800; letter-spacing: -.01em; color: var(--color-111); font-variant-numeric: tabular-nums; }
-.as-help { display: inline-grid; place-items: center; width: 17px; height: 17px; border: 0; border-radius: 50%; background: var(--as-track); color: var(--color-666); font-size: 11px; font-weight: 700; line-height: 1; cursor: help; }
+.as-help { display: inline-grid; place-items: center; width: 17px; height: 17px; border: 0; border-radius: 50%; background: var(--as-track); color: var(--color-666); font-size: 11px; font-weight: 700; line-height: 1; cursor: default; }
 .as-copy { padding: 3px 8px; border: 1px solid var(--as-line); border-radius: 8px; background: transparent; color: var(--color-555); font: inherit; font-size: 11.5px; line-height: 1.4; cursor: pointer; transition: background-color .15s ease, color .15s ease; }
 .as-copy:hover { background: var(--as-track); color: var(--color-111); }
 .as-copy.is-done { color: var(--as-up); border-color: currentColor; }
@@ -109,6 +111,15 @@
 .as-form__row { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 8px; }
 .as-form input, .as-form select, .as-form textarea { width: 100%; min-width: 0; box-sizing: border-box; padding: 6px 8px; border: 1px solid var(--as-line); border-radius: 8px; background: var(--bg-main); color: var(--color-111); font: inherit; font-size: 13px; }
 .as-form textarea { resize: vertical; line-height: 1.5; }
+/* 日時入力。iOS / iPadOS（Safari・WKWebView）はネイティブの見た目のままだと箱が崩れ、値が中央に寄るため、
+   管理画面（admin.css）・大会（tournaments.css）と同じように箱に収めて左詰めにする。Mac Safari には -webkit-touch-callout が無い */
+.as-form input[type="datetime-local"] { display: block; max-width: 100%; }
+@supports (-webkit-touch-callout: none) {
+    .as-form input[type="datetime-local"] { -webkit-appearance: none; appearance: none; height: 33px; line-height: 1.5; text-align: left; text-align-last: left; }
+    .as-form input[type="datetime-local"]::-webkit-date-and-time-value { text-align: left; min-width: 0; width: 100%; }
+    .as-form input[type="datetime-local"]::-webkit-datetime-edit { padding: 0; margin: 0; min-width: 0; display: inline-flex; align-items: center; text-align: left; }
+    .as-form input[type="datetime-local"]::-webkit-datetime-edit-fields-wrapper { padding: 0; }
+}
 .as-form__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
 .as-form__msg { margin-right: auto; font-size: 12px; color: var(--as-down); }
 .as-form__danger { color: var(--as-down); border-color: currentColor; }
@@ -125,8 +136,17 @@
 .as-bars i { display: block; height: 12px; border-radius: 4px; background: var(--as-accent); min-width: 2px; transition: width .35s ease; }
 .as-bars b { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--color-222); }
 
-/* --- 吹き出し（ページに1つ） --- */
-.as-tip { position: fixed; z-index: 90; max-width: 300px; padding: 7px 10px; border-radius: 9px; background: rgba(28, 28, 28, .95); color: #fff; font-size: 12px; line-height: 1.55; white-space: pre-line; pointer-events: none; opacity: 0; transform: translateY(3px); transition: opacity .1s ease, transform .1s ease; }
+/* --- 吹き出し（ページに1つ）。対象の要素の上（入らなければ下）に固定して出し、矢印で指す --- */
+.as-tip { --ax: 50%; position: fixed; z-index: 90; max-width: min(320px, calc(100vw - 16px)); padding: 8px 11px; border: 1px solid rgba(0, 0, 0, .1); border-radius: 11px; background: #fff; color: #222; font-size: 12.5px; line-height: 1.55; box-shadow: 0 8px 24px -8px rgba(0, 0, 0, .22), 0 2px 6px rgba(0, 0, 0, .06); pointer-events: none; opacity: 0; transform: translateY(4px); transition: opacity .16s ease, transform .22s cubic-bezier(.32, .72, 0, 1); }
+.as-tip.is-below { transform: translateY(-4px); }
 .as-tip.is-on { opacity: 1; transform: none; }
+.as-tip::after { content: ""; position: absolute; left: var(--ax); bottom: -6px; width: 10px; height: 10px; margin-left: -5px; border: solid rgba(0, 0, 0, .1); border-width: 0 1px 1px 0; background: inherit; transform: rotate(45deg); }
+.as-tip.is-below::after { top: -6px; bottom: auto; border-width: 1px 0 0 1px; }
+.as-tip__line { display: block; overflow-wrap: anywhere; }
+.as-tip__line + .as-tip__line { margin-top: 2px; }
+.as-tip__line--main { font-weight: 600; }
+.as-tip__k { margin-right: 6px; color: var(--as-mut); font-size: 11.5px; font-weight: 600; }
+.dark .as-tip { border-color: rgba(255, 255, 255, .12); background: #2a2a2a; color: #eee; box-shadow: 0 8px 24px -8px rgba(0, 0, 0, .7); }
+.dark .as-tip::after { border-color: rgba(255, 255, 255, .12); }
 
-@media (prefers-reduced-motion: reduce) { .as-tile, .as-bars i, .as-copy, .as-btn { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .as-tile, .as-bars i, .as-copy, .as-btn, .as-tip { transition: none; } }

@@ -13,12 +13,12 @@
     const MAX_BATCH_METRICS = 12;
     const MAX_CONCURRENT_REQUESTS = 4;
     const CHART_FONT = "-apple-system, BlinkMacSystemFont, 'Hiragino Kaku Gothic ProN', 'Segoe UI', 'Yu Gothic UI', 'Meiryo', Roboto, 'Noto Sans JP', sans-serif";
-    const PALETTE = ['#5b7fd6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#6250d6', '#e34948', '#4cc9f0', '#8bc34a', '#b07cd8', '#d98e5f', '#5fd8b0'];
-    const OTHER_COLOR = '#b9b9b9';
-    const IN_COLOR = '#1fa863', OUT_COLOR = '#e5534b';
+    const PALETTE = ['#356ae6', '#f26b1d', '#10a36e', '#f2a900', '#e5468c', '#7a4dea', '#e23a3a', '#14b0d6', '#7cb518', '#b44fd8', '#c77a2f', '#2bc4a0'];
+    const OTHER_COLOR = '#b4b4b4';
+    const IN_COLOR = '#16a34a', OUT_COLOR = '#e5383b';
     const KINDS = {
-        release: ['リリース', '#5b7fd6'], campaign: ['企画', '#eda100'], tournament: ['大会', '#1baf7a'], outage: ['障害', '#e34948'],
-        game_update: ['ブロスタ', '#6250d6'], notice: ['お知らせ', '#4cc9f0'], config: ['設定', '#8d6e63'], deploy: ['デプロイ', '#9a9a9a'], other: ['その他', '#b07cd8'],
+        release: ['リリース', '#356ae6'], campaign: ['企画', '#f2a900'], tournament: ['大会', '#10a36e'], outage: ['障害', '#e23a3a'],
+        game_update: ['ブロスタ', '#7a4dea'], notice: ['お知らせ', '#14b0d6'], config: ['設定', '#a1714f'], deploy: ['デプロイ', '#8f8f8f'], other: ['その他', '#b44fd8'],
     };
     const KIND_NAMES = { game_update: 'ブロスタアップデート', outage: '障害', config: '設定変更', notice: 'お知らせ・告知', campaign: '企画', tournament: '大会', release: 'リリース', deploy: 'デプロイ', other: 'その他' };
     const RANGES = [[7, '7日'], [30, '30日'], [90, '90日'], [365, '1年'], ['all', '全期間']];
@@ -310,21 +310,67 @@
     const visibleNotes = (notes) => notes.filter((n) => S.kinds[n.kind] !== false);
 
     // ---------- 吹き出し（ページに1つ） ----------
-    let tipEl = null;
-    function showTip(target, x, y) {
-        if (!tipEl) { tipEl = document.createElement('div'); tipEl.className = 'as-tip'; document.body.appendChild(tipEl); }
-        tipEl.textContent = target.dataset.tip;
-        tipEl.classList.add('is-on');
-        const w = tipEl.offsetWidth, h = tipEl.offsetHeight;
-        tipEl.style.left = Math.max(6, Math.min(x - w / 2, document.documentElement.clientWidth - w - 6)) + 'px';
-        tipEl.style.top = (y - h - 12 < 6 ? y + 16 : y - h - 12) + 'px';
+    // 中身は固定なので、マウスには追従させず、対象の要素の上（入らなければ下）に固定して出す。タッチでは「?」を押すと開閉する
+    let tipEl = null, tipFor = null, lastPointer = 'mouse';
+    const TIP_KEY = /^(記録開始|注意|単位|前期間): ?(.*)$/;
+    function fillTip(text) {
+        tipEl.replaceChildren();
+        text.split('\n').forEach((line, i) => {
+            const row = document.createElement('span');
+            row.className = 'as-tip__line';
+            const m = line.match(TIP_KEY);
+            if (m) {
+                const k = document.createElement('span');
+                k.className = 'as-tip__k';
+                k.textContent = m[1];
+                row.append(k, m[2]);
+            } else {
+                row.textContent = line;
+                if (i === 0 && /^[-+]?[\d,.]+\D{0,6}$/.test(line)) row.classList.add('as-tip__line--main');
+            }
+            tipEl.appendChild(row);
+        });
     }
-    const hideTip = () => { if (tipEl) tipEl.classList.remove('is-on'); };
-    const tipTarget = (e) => (e.target.closest ? e.target.closest('.as [data-tip]') : null);
-    document.addEventListener('pointermove', (e) => { const t = tipTarget(e); if (t) showTip(t, e.clientX, e.clientY); else hideTip(); });
-    document.addEventListener('focusin', (e) => { const t = tipTarget(e); if (t) { const r = t.getBoundingClientRect(); showTip(t, r.left + r.width / 2, r.top); } });
-    document.addEventListener('focusout', hideTip);
+    function showTip(target) {
+        if (!tipEl) { tipEl = document.createElement('div'); tipEl.className = 'as-tip'; tipEl.setAttribute('role', 'tooltip'); document.body.appendChild(tipEl); }
+        if (tipFor === target && tipEl.classList.contains('is-on')) return;
+        tipFor = target;
+        fillTip(target.dataset.tip || '');
+        tipEl.classList.remove('is-on', 'is-below');
+        const r = target.getBoundingClientRect();
+        const vw = document.documentElement.clientWidth;
+        const w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+        const cx = r.left + r.width / 2;
+        const left = Math.max(8, Math.min(cx - w / 2, vw - w - 8));
+        const below = r.top - h - 10 < 60;  // 上のナビゲーションに重なるときは下に出す
+        tipEl.classList.toggle('is-below', below);
+        tipEl.style.left = left + 'px';
+        tipEl.style.top = (below ? r.bottom + 10 : r.top - h - 10) + 'px';
+        tipEl.style.setProperty('--ax', Math.max(14, Math.min(cx - left, w - 14)) + 'px');
+        void tipEl.offsetWidth;  // 出る向きを決めてから表示の動きを始める
+        tipEl.classList.add('is-on');
+    }
+    const hideTip = () => { tipFor = null; if (tipEl) tipEl.classList.remove('is-on'); };
+    const tipTarget = (el) => (el && el.closest ? el.closest('.as [data-tip]') : null);
+    document.addEventListener('pointerdown', (e) => { lastPointer = e.pointerType || 'mouse'; }, { capture: true, passive: true });
+    document.addEventListener('pointerover', (e) => {
+        if (e.pointerType === 'touch') return;
+        const t = tipTarget(e.target);
+        if (t) showTip(t);
+    });
+    document.addEventListener('pointerout', (e) => {
+        if (e.pointerType === 'touch' || !tipFor) return;
+        if (tipTarget(e.target) === tipFor && !tipFor.contains(e.relatedTarget)) hideTip();
+    });
+    document.addEventListener('click', (e) => {
+        if (lastPointer !== 'touch') return;
+        const t = tipTarget(e.target);
+        if (t && t.classList.contains('as-help')) { if (tipFor === t) hideTip(); else showTip(t); } else hideTip();
+    });
+    document.addEventListener('focusin', (e) => { const t = tipTarget(e.target); if (t && t.matches(':focus-visible')) showTip(t); });
+    document.addEventListener('focusout', (e) => { if (tipTarget(e.target) === tipFor) hideTip(); });
     window.addEventListener('scroll', hideTip, { passive: true });
+    window.addEventListener('resize', hideTip, { passive: true });
 
     // ---------- グラフ共通部品 ----------
     function theme() {
@@ -332,11 +378,11 @@
         const v = (n) => cs.getPropertyValue(n).trim();
         return {
             card: v('--as-card') || '#fff',
-            mut: v('--color-777') || '#777',
+            mut: v('--as-mut') || '#666',
             legend: v('--as-legend') || '#555',
             grid: v('--color-eee') || '#eee',
             band: v('--as-band') || 'rgba(0,0,0,.05)',
-            accent: v('--as-accent') || '#5b7fd6',
+            accent: v('--as-accent') || '#356ae6',
         };
     }
     function baseOptions(th, unit) {
@@ -498,10 +544,10 @@
             const single = series.length === 1;
             const color = s.key === '(other)' ? OTHER_COLOR : (single ? th.accent : PALETTE[i % PALETTE.length]);
             const base = { label: s.label, data: s.points.map((p) => p[1]), borderColor: color, backgroundColor: color, spanGaps: false };
-            if (useBars) return { ...base, type: 'bar', borderRadius: 3, maxBarThickness: 26, stack: stacked ? 's' : undefined, backgroundColor: single ? color + 'cc' : color };
+            if (useBars) return { ...base, type: 'bar', borderRadius: 3, maxBarThickness: 26, stack: stacked ? 's' : undefined, backgroundColor: single ? color + 'e6' : color };
             return { ...base, type: 'line', tension: 0.25, pointRadius: periods.length <= 31 ? 2 : 0, pointHoverRadius: 4, borderWidth: 2,
                 fill: stacked ? (i === 0 ? 'origin' : '-1') : (single ? 'origin' : false),
-                backgroundColor: stacked ? color + '55' : (single ? th.accent + '1f' : color) };
+                backgroundColor: stacked ? color + '5c' : (single ? th.accent + '24' : color) };
         });
         if (prev && prev.series[0]) {
             const pv = prev.series[0].points.map((p) => p[1]);
@@ -593,8 +639,8 @@
             data: {
                 labels: periods.map((p) => axisLabel(p, G.grain)),
                 datasets: [
-                    { type: 'bar', label: '発行', data: vin, backgroundColor: IN_COLOR + 'cc', borderRadius: 3, maxBarThickness: 26, stack: 's' },
-                    { type: 'bar', label: '消費', data: vout.map((v) => (v == null ? null : -v)), backgroundColor: OUT_COLOR + 'cc', borderRadius: 3, maxBarThickness: 26, stack: 's' },
+                    { type: 'bar', label: '発行', data: vin, backgroundColor: IN_COLOR + 'e6', borderRadius: 3, maxBarThickness: 26, stack: 's' },
+                    { type: 'bar', label: '消費', data: vout.map((v) => (v == null ? null : -v)), backgroundColor: OUT_COLOR + 'e6', borderRadius: 3, maxBarThickness: 26, stack: 's' },
                     { type: 'line', label: '差し引き', data: vin.map((v, i) => (v == null && vout[i] == null ? null : (v || 0) - (vout[i] || 0))), borderColor: th.accent, backgroundColor: th.accent, borderWidth: 2, pointRadius: 0, tension: 0.25 },
                 ],
             },
@@ -685,7 +731,7 @@
             el.dataset.tip = [plainUnit && now != null && Math.abs(now) >= 10000 ? fmt(now, m.unit) : '', helpText(m)].filter(Boolean).join('\n');
             el.dataset.tab = m.tab;
             mount(el.querySelector('canvas'), {
-                type: 'line', data: { labels: cur.map((p) => p[0]), datasets: [{ data: cur.map((p) => p[1]), borderColor: th.accent, borderWidth: 1.6, pointRadius: 0, tension: 0.3, fill: 'origin', backgroundColor: th.accent + '1a' }] },
+                type: 'line', data: { labels: cur.map((p) => p[0]), datasets: [{ data: cur.map((p) => p[1]), borderColor: th.accent, borderWidth: 1.6, pointRadius: 0, tension: 0.3, fill: 'origin', backgroundColor: th.accent + '26' }] },
                 options: { responsive: true, maintainAspectRatio: false, animation: false, events: [], plugins: { legend: { display: false }, tooltip: { enabled: false } }, scales: { x: { display: false }, y: { display: false, beginAtZero: m.kind !== 'snapshot' } } },
             });
         }));
