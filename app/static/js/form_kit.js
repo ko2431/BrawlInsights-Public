@@ -313,7 +313,7 @@
             set(data.is_valid ? { s: 'ok', t: data.text || T('使用できます', 'Available') } : { s: 'err', t: data.text || T('このユーザー名は使用できません', "This username can't be used") });
         }, 550);
         function check() {
-            const v = normalizeTag(input.value);
+            const v = input.value.trim(); // タグ用の normalizeTag は英数字以外を消すので使わない
             const my = ++seq;
             if (opt.current != null && v === opt.current) return set({ s: 'none' });
             if (!v) return set({ s: 'idle', t: T('2〜32文字。日本語や絵文字も使用できます。', '2–32 characters. Emoji are allowed too.') });
