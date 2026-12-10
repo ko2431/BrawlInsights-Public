@@ -79,6 +79,8 @@
                            class="form-input"
                            x-model="playerTagInput"
                            @input.debounce.700ms="validateTagRealtime()"
+                           @compositionstart="tagComposing = true"
+                           @compositionend="onTagCompositionEnd()"
                            @blur="onTagBlur()"
                            @keydown.enter.prevent="selectByTag()"
                            placeholder="#XXXXXXX"
@@ -416,6 +418,13 @@
     <script src="{{ url_for('static', path='/js/glass_tabs.js') }}?v={{ app_version }}"></script>
     
     <script>
+        // 入力欄の下の判定（B-121）。色とアイコンは components.css の .form-field-status が中のクラスから決める。
+        // プレイヤー名・サーバーの文は HTML として入るので、エスケープしてから入れる
+        function profileImageTagStatus(ok, text) {
+            const esc = String(text == null ? '' : text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+            return `<span class="${ok ? 'text-green-500' : 'text-red-500'}">${esc}</span>`;
+        }
+
         function profileImageTool(config) {
             return {
                 lang: config.lang,
@@ -441,6 +450,7 @@
                 isSelectingPlayer: false,
                 isSubmittingJob: false,
                 tagStatus: '',
+                tagComposing: false, // 日本語キーボードで変換中か
                 job: null,
                 pollingTimerId: null,
                 imageSaved: false,
@@ -454,7 +464,8 @@
                 // ---- タグ入力の自動矯正 ----
                 formatTagInput(raw) {
                     if (!raw) return '';
-                    let tag = raw.trim();
+                    // 全角の英数字・＃（日本語キーボードの変換で入るもの）は NFKC で半角にしてから整える
+                    let tag = raw.normalize('NFKC').trim();
                     // 先頭の連続する # を除去してから1つ付与
                     tag = tag.replace(/^#+/, '');
                     tag = '#' + tag;
@@ -467,6 +478,13 @@
                     return tag;
                 },
 
+                // 日本語キーボードの変換中に値を書き換えると、変換中の文字と二重になって文字が増える。
+                // 変換中は触らず、確定（compositionend）の時点で整えて判定する（Safari は確定の後に input が来るので1拍待つ）
+                onTagCompositionEnd() {
+                    this.tagComposing = false;
+                    setTimeout(() => { if (!this.tagComposing) this.validateTagRealtime(); }, 0);
+                },
+
                 onTagBlur() {
                     // フォーカスが外れたら完全矯正 → 即バリデーション
                     if (this.playerTagInput) {
@@ -476,6 +494,7 @@
                 },
 
                 async validateTagRealtime() {
+                    if (this.tagComposing) return; // 変換中は値を書き換えない（確定後に onTagCompositionEnd から呼ぶ）
                     // 完全矯正してから判定
                     if (this.playerTagInput) {
                         this.playerTagInput = this.formatTagInput(this.playerTagInput);
@@ -494,14 +513,12 @@
                         });
                         const data = await response.json();
                         if (data.is_valid) {
-                            this.tagStatus = `<span class="text-green-500">✅ ${data.player_name} (${data.formatted_tag})</span>`;
+                            this.tagStatus = profileImageTagStatus(true, `${data.player_name} (${data.formatted_tag})`);
                             this.playerTagInput = data.formatted_tag;
                         } else {
-                            this.tagStatus = `<span class="text-red-500">❌ ${
-                                data.message || (this.lang === 'ja'
-                                    ? 'プレイヤーが見つかりませんでした。'
-                                    : 'Player not found.')
-                            }</span>`;
+                            this.tagStatus = profileImageTagStatus(false, data.message || (this.lang === 'ja'
+                                ? 'プレイヤーが見つかりませんでした'
+                                : 'Player not found'));
                         }
                     } catch {
                         // ネットワークエラー時はサイレント失敗
@@ -544,11 +561,9 @@
                 async selectByTag() {
                     const raw = this.playerTagInput.trim();
                     if (!raw) {
-                        this.tagStatus = `<span class="text-red-500">❌ ${
-                            this.lang === 'ja'
-                                ? 'プレイヤータグを入力してください。'
-                                : 'Please enter a player tag.'
-                        }</span>`;
+                        this.tagStatus = profileImageTagStatus(false, this.lang === 'ja'
+                            ? 'プレイヤータグを入力してください'
+                            : 'Enter a player tag');
                         return;
                     }
 
@@ -567,16 +582,14 @@
                         const data = await response.json();
 
                         if (!data.is_valid) {
-                            this.tagStatus = `<span class="text-red-500">❌ ${
-                                data.message || (this.lang === 'ja'
-                                    ? 'プレイヤーを確認できませんでした。'
-                                    : 'Failed to verify the player.')
-                            }</span>`;
+                            this.tagStatus = profileImageTagStatus(false, data.message || (this.lang === 'ja'
+                                ? 'プレイヤーを確認できませんでした'
+                                : "Couldn't verify the player"));
                             return;
                         }
 
                         // 成功
-                        this.tagStatus = `<span class="text-green-500">✅ ${data.player_name} (${data.formatted_tag})</span>`;
+                        this.tagStatus = profileImageTagStatus(true, `${data.player_name} (${data.formatted_tag})`);
                         this.playerTagInput = data.formatted_tag;
 
                         const knownPlayer = this.findKnownPlayer(data.formatted_tag);
@@ -594,11 +607,9 @@
 
                     } catch (error) {
                         console.error('Failed to validate player tag:', error);
-                        this.tagStatus = `<span class="text-red-500">❌ ${
-                            this.lang === 'ja'
-                                ? 'プレイヤー確認中にエラーが発生しました。'
-                                : 'An error occurred while verifying the player.'
-                        }</span>`;
+                        this.tagStatus = profileImageTagStatus(false, this.lang === 'ja'
+                            ? 'プレイヤーの確認中にエラーが発生しました'
+                            : 'An error occurred while verifying the player');
                     } finally {
                         this.isSelectingPlayer = false;
                     }

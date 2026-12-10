@@ -3194,8 +3194,11 @@ function feedbackHandler() {
             if (!this.canPress) {
                 return;
             }
+            // 内容が短いときは、ボタンはグレーのまま小さなお知らせで理由を出す（B-126）
             if (!this.isLongEnough) {
-                window.alert(ja ? 'フィードバックの内容が短すぎるため、送信できません。' : 'Your feedback is too short to send.');
+                window.biNotice(ja
+                    ? `内容が短すぎるため送信できません\n${this.minChars}文字以上でご入力ください`
+                    : `Your feedback is too short to send\nPlease enter at least ${this.minChars} characters`, 'ng');
                 return;
             }
             if (!window.confirm(this.confirmText())) {

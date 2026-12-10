@@ -326,52 +326,139 @@
     margin-bottom: 5px; /* グループ間のマージン */
 }
 
-.form-field-status {
-    font-size: 0.85em;
-    margin-top: 4px;
-    min-height: 1.2em; /* メッセージがないときも高さを確保 */
-    color: #666; /* デフォルトの色 */
+/* ---------------------------------------------------------------- 入力欄の下の判定（B-121）
+   B-119 のシートの .sheet-status・B-123 の .fk-status と同じ見た目（線のアイコン・色・何もないときは畳む）。
+   - 判定: 各ページは今までどおり中身（<span class="text-red-500">…</span> など）を書くだけ。色とアイコンは中身のクラスから決まる
+   - 結果（.server-response）: 保存・追加などの結果。success・error で色が変わり、どちらもなければ灰色の案内
+     （管理画面だけ、文が「…」で終わると js/form_status.js が data-state="wait" を付け、くるくるにする）
+   アイコンは ::before のマスクで、文は今までどおり流れる（中に <b> などがあっても崩れない）。
+   ページごとの上書き（掲示板のシートで隠す・余白）が効くように、詳細度は低くしておく */
+:root {
+    --ffs-ok: #1e9e45;
+    --ffs-err: #e5352b;
+    --ffs-warn: #b96f00;
+    --ffs-sub: #8a8a8e;
+    --ffs-ink: #3a3a3c;
+    --ffs-ease: cubic-bezier(.32, .72, 0, 1);
+    --ffs-icon-ok: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9.2'/%3E%3Cpath d='M7.9 12.3l2.7 2.7 5.5-5.8'/%3E%3C/svg%3E");
+    --ffs-icon-err: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9.2'/%3E%3Cpath d='M9.2 9.2l5.6 5.6M14.8 9.2l-5.6 5.6'/%3E%3C/svg%3E");
+    --ffs-icon-warn: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9.2'/%3E%3Cpath d='M12 7.6v5.2M12 16.3h.01'/%3E%3C/svg%3E");
+    --ffs-icon-info: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9.2'/%3E%3Cpath d='M12 11v5.3M12 7.8h.01'/%3E%3C/svg%3E");
+    --ffs-icon-wait: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='8.5' opacity='.25'/%3E%3Cpath d='M12 3.5a8.5 8.5 0 0 1 8.5 8.5'/%3E%3C/svg%3E");
 }
-.form-field-status .text-green-500,
-.form-field-status.text-green-500 { /* Tailwind CSS風クラス名（実際の色は適宜調整） */
-    color: green;
-}
-.form-field-status .text-yellow-500,
-.form-field-status.text-yellow-500 {
-    color: gold;
-}
-.form-field-status .text-red-500,
-.form-field-status.text-red-500 {
-    color: red;
-}
-.dark .form-field-status .text-green-500,
-.dark .form-field-status.text-green-500 {
-    color: rgb(38, 223, 38);
-}
-.dark .form-field-status .text-yellow-500,
-.dark .form-field-status.text-yellow-500 {
-    color: rgb(249, 219, 48);
-}
-.dark .form-field-status .text-red-500,
-.dark .form-field-status.text-red-500 {
-    color: rgb(250, 57, 57);
+.dark {
+    --ffs-ok: #4fd07a;
+    --ffs-err: #ff7a70;
+    --ffs-warn: #f0b43c;
+    --ffs-sub: #98989f;
+    --ffs-ink: #e5e5ea;
 }
 
-.form-field-status.server-response { /* サーバーからのレスポンス用 */
+/* 判定 */
+:where(.form-field-status) {
+    position: relative;
+    margin-top: 5px;
+    padding-left: 18px; /* アイコン 15px ＋間 3px */
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--ffs-sub);
+    animation: ffsIn .42s var(--ffs-ease) both;
+}
+:where(.form-field-status)::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: calc((1.4em - 15px) / 2);
+    width: 15px;
+    height: 15px;
+    background-color: currentColor;
+    -webkit-mask: var(--ffs-icon, var(--ffs-icon-info)) center / 100% 100% no-repeat;
+    mask: var(--ffs-icon, var(--ffs-icon-info)) center / 100% 100% no-repeat;
+}
+/* 何もないときは畳む（Alpine の x-html・x-text が空にしたとき） */
+:where(.form-field-status):empty {
+    display: none;
+}
+/* 中身が入れ替わったときは、小さく下りてくる */
+:where(.form-field-status) > * {
+    animation: ffsIn .42s var(--ffs-ease) both;
+}
+@keyframes ffsIn {
+    from { opacity: 0; transform: translateY(-3px); }
+    to { opacity: 1; transform: none; }
+}
+/* 状態（中身のクラス、または自分のクラス） */
+:where(.form-field-status):is(.text-green-500, .success, :has(.text-green-500)) {
+    --ffs-icon: var(--ffs-icon-ok);
+    color: var(--ffs-ok);
+}
+:where(.form-field-status):is(.text-yellow-500, .warning, :has(.text-yellow-500)) {
+    --ffs-icon: var(--ffs-icon-warn);
+    color: var(--ffs-warn);
+}
+:where(.form-field-status):is(.text-red-500, .error, :has(.text-red-500)) {
+    --ffs-icon: var(--ffs-icon-err);
+    color: var(--ffs-err);
+}
+/* 中の色は外側にそろえる（アイコンと文を同じ色に） */
+:where(.form-field-status) :is(.text-green-500, .text-yellow-500, .text-red-500) {
+    color: inherit;
+}
+
+/* 結果（保存・追加など）。form_kit の上のエラー（.fk-alert）と同じ形の帯 */
+:where(.form-field-status.server-response) {
     margin-top: 8px;
-    padding: 8px;
-    border-radius: 8px;
-    font-size: 0.9em;
+    padding: 9px 12px 9px 35px; /* アイコン 17px ＋左右の余白 */
+    border-radius: 12px;
+    background-color: rgba(120, 120, 128, .1);
+    font-size: 13.5px;
+    line-height: 1.45;
+    color: var(--ffs-ink);
 }
-.form-field-status.server-response.success {
-    background-color: #d4edda;
-    color: #155724;
-    border: 1px solid #c3e6cb;
+:where(.form-field-status.server-response)::before {
+    left: 12px;
+    top: calc(9px + (1.45em - 17px) / 2);
+    width: 17px;
+    height: 17px;
 }
-.form-field-status.server-response.error {
-    background-color: #f8d7da;
-    color: #721c24;
-    border: 1px solid #f5c6cb;
+:where(.form-field-status.server-response).success {
+    background-color: rgba(30, 158, 69, .1);
+}
+:where(.form-field-status.server-response).error {
+    background-color: rgba(229, 53, 43, .09);
+}
+.dark :where(.form-field-status.server-response) {
+    background-color: rgba(120, 120, 128, .2);
+}
+.dark :where(.form-field-status.server-response).success {
+    background-color: rgba(79, 208, 122, .12);
+}
+.dark :where(.form-field-status.server-response).error {
+    background-color: rgba(255, 122, 112, .12);
+}
+/* 処理中（管理画面の js/form_status.js が付ける）。色は案内と同じ灰色 */
+:where(.form-field-status)[data-state="wait"] {
+    --ffs-icon: var(--ffs-icon-wait);
+    color: var(--ffs-sub);
+}
+:where(.form-field-status.server-response)[data-state="wait"] {
+    background-color: rgba(120, 120, 128, .1);
+}
+.dark :where(.form-field-status.server-response)[data-state="wait"] {
+    background-color: rgba(120, 120, 128, .2);
+}
+:where(.form-field-status)[data-state="wait"]::before {
+    animation: ffsSpin .9s linear infinite;
+}
+@keyframes ffsSpin {
+    to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+    :where(.form-field-status),
+    :where(.form-field-status) > * {
+        animation: none;
+    }
 }
 
 /* --- 見出し --- */

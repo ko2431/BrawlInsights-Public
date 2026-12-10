@@ -358,8 +358,7 @@
 .dark .profile-image-tool__search-btn:hover { background: #fff; }
 
 .profile-image-tool__tag-status {
-    margin: 6px 2px 0;
-    font-size: 13px;
+    margin: 6px 0 0 2px; /* 見た目は components.css の .form-field-status（B-121） */
 }
 
 /* =============================================== */
