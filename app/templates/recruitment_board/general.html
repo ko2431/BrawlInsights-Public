@@ -152,7 +152,7 @@
 
 {# 投稿作成モーダル (ログインユーザーのみ) #}
 {% if current_user %}
-<div id="post-modal-overlay" data-back-closable data-sheet-draft="general" class="post-modal-overlay">
+<div id="post-modal-overlay" data-back-closable data-sheet-esc data-sheet-draft="general" class="post-modal-overlay">
     <div class="post-modal-content post-modal-content--tall">
         <header class="post-modal-header">
             <button id="modal-close-btn" data-back-close class="post-modal-close-btn" aria-label="{% if lang == 'ja' %}キャンセル{% else %}Cancel{% endif %}"></button>
@@ -300,7 +300,7 @@
 {% endif %}
 
 {# 通報モーダル #}
-<div id="report-modal-overlay" data-back-closable class="post-modal-overlay report-modal-overlay">
+<div id="report-modal-overlay" data-back-closable data-sheet-esc class="post-modal-overlay report-modal-overlay">
     <div class="post-modal-content report-modal-content">
         <header class="post-modal-header">
             <button id="report-modal-cancel-btn" data-back-close class="post-modal-close-btn" aria-label="{% if lang == 'ja' %}キャンセル{% else %}Cancel{% endif %}"></button>

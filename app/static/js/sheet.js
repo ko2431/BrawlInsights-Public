@@ -7,6 +7,8 @@
 // - 入力欄の下の判定（.form-field-status）: 絵文字をやめて線のアイコン、何もないときは畳む
 // - 下書き: data-sheet-draft="キー" のモーダルは、入力中の内容を sessionStorage に残し、最初に開いたときに黙って戻す。
 //   投稿できたら各ページが BISheet.clearDraft(モーダル) を呼ぶ
+// - Esc で閉じる: data-sheet-esc を付けたモーダルは、一番手前に開いているときに Esc で閉じるボタンを押す
+//   （掲示板の4種のうち3種・アカウント・大会などは各ページの処理で閉じるので付けない。付けるのは自前の処理がないページ）
 // - 上の赤い文: BISheet.alert(モーダル, 文) で中身の一番上に出す（投稿・トークンの贈呈の失敗。閉じたら消える。文が空なら消す）
 //   （検討メモ docs/plans/toast_expand_plan_2026-12-08.md の 8.1 の3。見た目は form_kit の .fk-alert と同じ）
 (function () {
@@ -455,6 +457,32 @@
             }
         }).observe(ov, { attributes: true, attributeFilter: ['class'] });
     }
+    // ---------------------------------------------------------------- Esc で閉じる
+    // 一番手前に開いているもの（[data-back-closable].active の中で z-index が一番大きいもの）が
+    // data-sheet-esc の付いたモーダルのときだけ閉じる。手前にログインの案内などがあればそちらの処理に任せる。
+    // それらの処理より先に判断するため、capture で受ける
+    function topOverlay() {
+        let top = null;
+        let topZ = -Infinity;
+        document.querySelectorAll('[data-back-closable].active').forEach((el) => {
+            const z = parseInt(getComputedStyle(el).zIndex, 10) || 0;
+            if (z >= topZ) { top = el; topZ = z; }
+        });
+        return top;
+    }
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape' || e.isComposing || e.defaultPrevented) return;
+        // すりガラスの一覧が開いていれば、そちらを先に閉じる（glass_pop.js）
+        const F = window.BIGlassPop || window.BIBoardFilter;
+        if (F && typeof F.currentPop === 'function' && F.currentPop()) return;
+        const ov = topOverlay();
+        if (!ov || !ov.hasAttribute('data-sheet-esc')) return;
+        const btn = ov.querySelector('[data-back-close]') || ov.querySelector('.post-modal-close-btn');
+        if (!btn) return;
+        e.preventDefault();
+        btn.click();
+    }, true);
+
     function init() {
         document.querySelectorAll('.post-modal-overlay').forEach(enhance);
     }

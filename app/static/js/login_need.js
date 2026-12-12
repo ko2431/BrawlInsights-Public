@@ -18,7 +18,7 @@
         search: { icon: 'lock', t: T('ログインすると検索オプションを利用できます', 'Log in to use search options') },
         reward: { icon: 'lock', t: T('ログインするとこの報酬を受け取れます', 'Log in to receive this reward') },
         stats: { icon: 'chart', t: T('ログインするとメインアカウントのデータを表示できます', "Log in to show your main account's data"), d: T('分布の中での自分の位置を確認できます。', 'See where you stand in the distribution.') },
-        random: { icon: 'lock', t: T('ログインするとメインアカウントのキャラで絞り込めます', "Log in to filter by your main account's brawlers") },
+        random: { icon: 'lock', t: T('ログインすると登録アカウントのキャラクターで絞り込めます', "Log in to filter by your registered account's brawlers") },
         power11: { icon: 'lock', t: T('ログインするとパワー11のキャラのみを絞り込んで表示できます', 'Log in to show only your Power 11 brawlers') },
         profileTicket: { icon: 'lock', t: T('ログインすると広告スキップチケットで生成できます', 'Log in to generate with ad skip tickets') },
         notify: { icon: 'bell', t: T('ログインすると通知を利用できます', 'Log in to use notifications') },

@@ -46,6 +46,7 @@ from app.services.board_service import get_or_create_theme_brawler_post, get_or_
 from app.exceptions.custom_exceptions import BrawlStarsAPIError, DataBaseError
 from app.utils.utils import confirm_tag, format_tag, format_utc_date, format_utc_datetime
 from app.utils.utils import build_brawler_tier_groups, brawler_name_sort_key, get_brawler_display_name
+from app.utils.utils import BRAWLER_RARITY_LABELS_JA, BRAWLER_RARITY_LABELS_EN
 from app.utils.nav_context import nav_template_vars, resolve_nav_context
 from app.services.map_mode_catalog import ensure_catalog, get_map_by_id, get_map_names_by_id, get_mode_slug_to_id, get_mode_by_id, get_mode_theme, get_mode_board_colors, mode_icon_candidates, MODE_THEME_BY_ID
 from app.services.trophy_stats_service import get_trophy_stats

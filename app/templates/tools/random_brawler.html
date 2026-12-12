@@ -1,258 +1,332 @@
-{# /app/templates/tools/random_brawler.html #}
+{# /app/templates/tools/random_brawler.html
+   キャラクタールーレット（B-128）。抽選・絞り込み・履歴はブラウザの中（js/pages/random_brawler.js）。
+   検討メモ docs/plans/random_brawler_plan_2026-12-10.md #}
 {% extends "base.html" %}
 
 {% block title %}{% if lang == "ja" %}【ブロスタ】キャラクタールーレット{% else %}Random Brawler Selector{% endif %} - Brawl Insights{% endblock %}
-{% block og_description %}{% if lang == "ja" %}現在のブロスタの全キャラからランダムに選べるルーレットツールです。{% else %}A roulette tool to randomly select a brawler to play.{% endif %}{% endblock %}
+{% block og_description %}{% if lang == "ja" %}ブロスタのキャラクターをランダムに選べるルーレットツールです。所持キャラやレア度・クラスでの絞り込み、複数体の同時抽選、履歴確認にも対応しています。{% else %}A roulette tool to randomly pick Brawl Stars brawlers. Filter by owned brawlers, rarity, or class, draw multiple at once, and view your history.{% endif %}{% endblock %}
 
 {% block head_extra %}
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/tools.css') }}?v={{ app_version }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/components/sheet.css') }}?v={{ app_version }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/random_brawler.css') }}?v={{ app_version }}">
 {% endblock %}
 
 {% block content %}
-<div class="tools-page__container">
-    {# 戻るボタン #}
+{% set ja = lang == "ja" %}
+<div class="tools-page__container rb" x-data="rbApp()" x-init="init()" @keydown.window="onKey($event)">
     {% if platform != "web" %}
     <div class="back-button__container"
          x-data="{ showManualBackButton: localStorage.getItem('brawlInsightsShowNavBar') !== 'true' }"
          x-show="showManualBackButton"
-         style="display: none;" {# FOUC(ちらつき)防止 #}>
+         style="display: none;">
         <div class="back-button" role="button" tabindex="0">{{ back_button_inner() }}</div>
     </div>
     {% endif %}
 
-    <h1 class="page-title--main random-brawler-page-title--main">{% if lang == "ja" %}キャラクタールーレット{% else %}Random Brawler Selector{% endif %}</h1>
-    
-    <p class="tools-page__description">
-        {% if lang == "ja" %}ランダムにキャラクターを決めるツールです。「どんなキャラを使おうかな？」と迷ったときにぜひ活用してください。{% else %}A tool to randomly decide which brawler to use. Use it when you are wondering "Which brawler should I play?"{% endif %}
-    </p>
+    <h1 class="page-title--main rb__title">{% if ja %}キャラクタールーレット{% else %}Random Brawler Selector{% endif %}</h1>
+    <p class="rb__lead">{% if ja %}ランダムにキャラクターを決めるツールです。キャラ選びに迷ったときなどにぜひご活用ください！{% else %}A tool to randomly pick brawlers. Give it a try when you can't decide who to play!{% endif %}</p>
 
-    {# UI実装エリア #}
-    <div x-data="randomBrawlerApp()">
-        <div class="random-brawler__container">
-            {# キャラクターアイコン表示フィールド #}
-            <div class="random-brawler__field">
-                <img :src="imageUrl" 
-                     :class="{'opacity-50': isSpinning || currentBrawlerId === 'mystery', 'opacity-100': !isSpinning && currentBrawlerId !== 'mystery'}" 
-                     class="random-brawler__icon" 
-                     alt="Brawler Icon" x-cloak>
+    {# ルーレット｜履歴 #}
+    <div class="rb-seg" role="tablist">
+        <span class="rb-seg__pill" :style="`transform: translateX(${tab === 'roulette' ? 0 : 100}%)`"></span>
+        <button type="button" class="rb-seg__item" role="tab" :class="{ 'is-on': tab === 'roulette' }" :aria-selected="tab === 'roulette'" @click="tab = 'roulette'">{% if ja %}ルーレット{% else %}Roulette{% endif %}</button>
+        <button type="button" class="rb-seg__item" role="tab" :class="{ 'is-on': tab === 'history' }" :aria-selected="tab === 'history'" @click="tab = 'history'">
+            {% if ja %}履歴{% else %}History{% endif %}<span class="rb-seg__count" x-show="history.length" x-text="history.length" x-cloak></span>
+        </button>
+    </div>
+
+    {# ---------------------------------------------------------------- ルーレット #}
+    <section class="rb-pane" x-show="tab === 'roulette'">
+        <div class="rb-stage" x-ref="stage" aria-live="polite"></div>
+
+        {# 結果の操作（結果が出るまでは押せない。場所は空けておく） #}
+        <div class="rb-acts" :class="{ 'is-ready': phase === 'done' }">
+            <button type="button" class="rb-act" :disabled="phase !== 'done'" @click="copyResult()">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="6.5" y="6.5" width="10" height="10" rx="2.5"/><path d="M13.5 6.5V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v6.5a2 2 0 0 0 2 2h1.5"/></svg>
+                <span>{% if ja %}コピー{% else %}Copy{% endif %}</span>
+            </button>
+            <button type="button" class="rb-act" x-show="canShare" :disabled="phase !== 'done'" @click="shareResult()" x-cloak>
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 12.5V3M6.5 6.5 10 3l3.5 3.5"/><path d="M6 9.5H5a2 2 0 0 0-2 2V15a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3.5a2 2 0 0 0-2-2h-1"/></svg>
+                <span>{% if ja %}共有{% else %}Share{% endif %}</span>
+            </button>
+        </div>
+
+        {# スタート｜引く数 #}
+        <div class="rb-ctrl">
+            <button type="button" class="rb-go" :class="{ 'is-stop': phase === 'spinning', 'is-busy': phase === 'stopping' }" :disabled="phase === 'stopping'" @click="toggle()">
+                <span x-text="goLabel"></span>
+            </button>
+            <div class="rb-step" :class="{ 'is-locked': phase === 'spinning' || phase === 'stopping' }" role="group" aria-label="{% if ja %}引く数{% else %}Number of picks{% endif %}">
+                <button type="button" class="rb-step__btn" @click="setCount(count - 1)" :disabled="count <= 1 || phase === 'spinning' || phase === 'stopping'" aria-label="{% if ja %}引く数を減らす{% else %}Decrease count{% endif %}">
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8h9"/></svg>
+                </button>
+                <span class="rb-step__val"><b x-text="count"></b>{% if ja %}体{% else %}<small x-text="count === 1 ? ' pick' : ' picks'"></small>{% endif %}</span>
+                <button type="button" class="rb-step__btn" @click="setCount(count + 1)" :disabled="count >= 10 || phase === 'spinning' || phase === 'stopping'" aria-label="{% if ja %}引く数を増やす{% else %}Increase count{% endif %}">
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8h9M8 3.5v9"/></svg>
+                </button>
             </div>
-            
-            {# キャラクター名表示エリア #}
-            <div class="random-brawler__name-container">
-                <span class="random-brawler__name" x-text="currentBrawlerName" x-cloak></span>
-            </div>
-            
-            {# スタート/ストップ操作ボタン #}
-            <div class="random-brawler__actions">
-                <button type="button" :class="buttonClass" @click="toggle" x-text="buttonText" x-cloak></button>
-            </div>
-            
-            {# オプション #}
-            <div class="random-brawler__options">
-                <label class="random-brawler__option-label">
-                    <input type="checkbox" class="form-checkbox" x-model="skipAnimation" :disabled="isSpinning">
-                    <span>{% if lang == "ja" %}演出をスキップ{% else %}Skip Animation{% endif %}</span>
-                </label>
-                
-                {% if player_account_options | length > 1 %}
-                {# 登録アカウントが複数ある場合は、絞り込みの対象アカウントを切り替えられる #}
-                <div class="random-brawler__option-label" style="cursor: default;">
-                    <span>{% if lang == "ja" %}対象:{% else %}Account:{% endif %}</span>
-                    <select class="player-account-select" x-model="selectedAccountTag" @change="onAccountChange()" :disabled="isSpinning">
-                        <template x-for="account in playerAccounts" :key="account.tag">
-                            <option :value="account.tag" x-text="account.name" :selected="account.tag === selectedAccountTag"></option>
-                        </template>
-                    </select>
+        </div>
+
+        {# 対象・オプション #}
+        <div class="rb-list">
+            <button type="button" class="rb-cell rb-cell--target" @click="openSheet()" :disabled="busy">
+                <span class="rb-cell__icon rb-cell__icon--blue"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M5.5 10h9M8 15h4"/></svg></span>
+                <span class="rb-cell__main">
+                    <span class="rb-cell__label">{% if ja %}対象{% else %}Brawlers{% endif %}</span>
+                    <span class="rb-cell__sub" x-text="targetLabel"></span>
+                </span>
+                <span class="rb-cell__value"><b x-text="candidates.length"></b>{% if ja %}体{% endif %}</span>
+                <svg class="rb-cell__chev" viewBox="0 0 10 16" aria-hidden="true"><path d="M2 2l6 6-6 6"/></svg>
+            </button>
+            <label class="rb-cell" :class="{ 'has-sub': noRepeat }">
+                <span class="rb-cell__icon rb-cell__icon--green"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5a6 6 0 1 0 1.8-4.3M4 3.5v3.2h3.2"/></svg></span>
+                <span class="rb-cell__main">
+                    <span class="rb-cell__label">{% if ja %}出たキャラクターを外す{% else %}Exclude drawn brawlers{% endif %}</span>
+                    <span class="rb-cell__sub">{% if ja %}一巡するまで同じキャラクターが出なくなります{% else %}No repeats until every brawler has been drawn{% endif %}</span>
+                </span>
+                <input type="checkbox" class="rb-switch" x-model="noRepeat" @change="save()" :disabled="busy">
+            </label>
+            {# 残りの数とリセット（スイッチとは別の行・別のボタン） #}
+            <div class="rb-cell rb-cell--progress" x-show="noRepeat" x-transition.opacity.duration.300ms x-cloak>
+                <div class="rb-prog">
+                    <div class="rb-prog__top">
+                        <span class="rb-prog__label">{% if ja %}残り<b x-text="remaining.length"></b> / <span x-text="candidates.length"></span>体{% else %}<b x-text="remaining.length"></b> / <span x-text="candidates.length"></span> left{% endif %}</span>
+                    </div>
+                    <span class="rb-prog__bar"><i :style="`width: ${candidates.length ? (candidates.length - remaining.length) / candidates.length * 100 : 0}%`"></i></span>
                 </div>
-                {% endif %}
+                <button type="button" class="rb-mini rb-mini--ghost" @click="resetDrawn()" :disabled="busy || remaining.length >= candidates.length">{% if ja %}リセット{% else %}Reset{% endif %}</button>
+            </div>
+            <label class="rb-cell">
+                <span class="rb-cell__icon rb-cell__icon--orange"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10.5" r="6.5"/><path d="M10 6.5v4l2.5 1.5M8 2.5h4"/></svg></span>
+                <span class="rb-cell__main">
+                    <span class="rb-cell__label">{% if ja %}自動で止める{% else %}Stop automatically{% endif %}</span>
+                </span>
+                <input type="checkbox" class="rb-switch" x-model="autoStop" @change="onAutoStop()" :disabled="busy">
+            </label>
+            <label class="rb-cell">
+                <span class="rb-cell__icon rb-cell__icon--gray"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4.5l6 5.5-6 5.5zM11 4.5l6 5.5-6 5.5z"/></svg></span>
+                <span class="rb-cell__main">
+                    <span class="rb-cell__label">{% if ja %}演出をスキップ{% else %}Skip animation{% endif %}</span>
+                </span>
+                <input type="checkbox" class="rb-switch" x-model="skipAnim" @change="onSkipAnim()" :disabled="busy">
+            </label>
+        </div>
+    </section>
 
-                <label class="random-brawler__option-label" 
-                       :class="{'opacity-50 cursor-not-allowed': !hasMainAccount}">
-                    <input type="checkbox" class="form-checkbox" 
-                           x-model="useOwnedOnly" 
-                           :disabled="isSpinning"
-                           @click="handleMainAccountCheck($event, 'owned')">
-                    <span>{% if lang == "ja" %}{% if player_account_options | length > 1 %}所持キャラのみ{% else %}メインアカウントの所持キャラのみ{% endif %}{% else %}Only Owned Brawlers{% endif %}</span>
-                </label>
+    {# ---------------------------------------------------------------- 履歴 #}
+    <section class="rb-pane" x-show="tab === 'history'" x-cloak>
+        <template x-if="!history.length">
+            <div class="rb-empty">
+                <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="21" r="13"/><path d="M20 13.5V21l5 3"/></svg>
+                <p>{% if ja %}履歴はまだありません{% else %}No history yet{% endif %}</p>
+                <span>{% if ja %}ルーレットの結果はこの端末に最新100件まで保存されます{% else %}Up to 100 recent results are saved on this device{% endif %}</span>
+            </div>
+        </template>
+        <template x-if="history.length">
+            <div>
+                <div class="rb-hhead">
+                    <div class="rb-seg rb-seg--sm">
+                        <span class="rb-seg__pill" :style="`transform: translateX(${histView === 'list' ? 0 : 100}%)`"></span>
+                        <button type="button" class="rb-seg__item" :class="{ 'is-on': histView === 'list' }" @click="histView = 'list'">{% if ja %}一覧{% else %}List{% endif %}</button>
+                        <button type="button" class="rb-seg__item" :class="{ 'is-on': histView === 'count' }" @click="histView = 'count'">{% if ja %}出た回数{% else %}Counts{% endif %}</button>
+                    </div>
+                    <span class="rb-hhead__meta" x-text="histMeta"></span>
+                </div>
 
-                <label class="random-brawler__option-label" 
-                       :class="{'opacity-50 cursor-not-allowed': !hasMainAccount}">
-                    <input type="checkbox" class="form-checkbox" 
-                           x-model="usePower11Only" 
-                           :disabled="isSpinning"
-                           @click="handleMainAccountCheck($event, 'power11')">
-                    <span>{% if lang == "ja" %}{% if player_account_options | length > 1 %}パワー11のキャラのみ{% else %}メインアカウントのパワー11キャラのみ{% endif %}{% else %}Only Power 11 Brawlers{% endif %}</span>
-                </label>
+                {# 一覧（日ごと） #}
+                <div x-show="histView === 'list'">
+                    <template x-for="g in historyGroups" :key="g.key">
+                        <div class="rb-hgroup">
+                            <p class="rb-hgroup__t" x-text="g.label"></p>
+                            <div class="rb-hlist">
+                                <template x-for="h in g.items" :key="h.t">
+                                    <div class="rb-hrow">
+                                        <span class="rb-hrow__time" x-text="fmtTime(h.t)"></span>
+                                        <div class="rb-hrow__main">
+                                            <div class="rb-hrow__faces">
+                                                <template x-for="id in h.ids" :key="id">
+                                                    <a class="rb-face" :href="guideUrl(id)" :title="nameOf(id)"><img :src="portrait(id)" alt="" loading="lazy"></a>
+                                                </template>
+                                            </div>
+                                            <p class="rb-hrow__names" x-text="h.ids.map(nameOf).join(sep)"></p>
+                                            <p class="rb-hrow__label" x-text="h.label"></p>
+                                        </div>
+                                        <button type="button" class="rb-hrow__del" @click="removeHistory(h, $el.closest('.rb-hrow'))" aria-label="{% if ja %}削除{% else %}Delete{% endif %}">
+                                            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg>
+                                        </button>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+
+                {# 出た回数 #}
+                <div x-show="histView === 'count'">
+                    <div class="rb-hsort">
+                        <button type="button" :class="{ 'is-on': countSort === 'desc' }" @click="countSort = 'desc'">{% if ja %}多い順{% else %}Most{% endif %}</button>
+                        <button type="button" :class="{ 'is-on': countSort === 'asc' }" @click="countSort = 'asc'">{% if ja %}少ない順{% else %}Fewest{% endif %}</button>
+                    </div>
+                    <div class="rb-hlist">
+                        <template x-for="(c, i) in counts" :key="c.id">
+                            <a class="rb-crow" :href="guideUrl(c.id)">
+                                <span class="rb-crow__rank" x-text="i + 1"></span>
+                                <img class="rb-crow__img" :src="portrait(c.id)" alt="" loading="lazy">
+                                <span class="rb-crow__name" x-text="nameOf(c.id)"></span>
+                                <span class="rb-crow__bar"><i :style="`width: ${c.n / countMax * 100}%`"></i></span>
+                                <span class="rb-crow__n"><b x-text="c.n"></b>{% if ja %}回{% else %}<small>×</small>{% endif %}</span>
+                            </a>
+                        </template>
+                    </div>
+                    <p class="rb-note">{% if ja %}一度も出ていないキャラクターは表示されません{% else %}Brawlers that have never been drawn are not shown{% endif %}</p>
+                </div>
+
+                <button type="button" class="rb-clear" @click="clearHistory()">{% if ja %}履歴をすべて削除{% else %}Delete all history{% endif %}</button>
+            </div>
+        </template>
+    </section>
+
+    {# バナー広告（いちばん下のまま） #}
+    {% include "components/ad_banner.html" %}
+
+    {# ---------------------------------------------------------------- 対象の絞り込み（シート） #}
+    <div class="post-modal-overlay rb-sheet" :class="{ 'active': sheetOpen }" data-back-closable data-sheet-esc @click.self="closeSheet()">
+        <div class="post-modal-content post-modal-content--tall">
+            <div class="post-modal-header">
+                <button type="button" class="post-modal-close-btn" data-back-close @click="closeSheet()" aria-label="{% if ja %}閉じる{% else %}Close{% endif %}">×</button>
+                <h2 class="post-modal-title">{% if ja %}対象のキャラクター{% else %}Filter brawlers{% endif %}</h2>
+                <button type="button" class="post-button" @click="closeSheet()">{% if ja %}完了{% else %}Done{% endif %}</button>
+            </div>
+            <div class="post-modal-body">
+                {# 元にするキャラクター・保存した条件 #}
+                <div class="post-modal-section">
+                    <p class="rb-sec__t">{% if ja %}元にするキャラクター{% else %}Start from{% endif %}</p>
+                    <div class="rb-chips">
+                        <button type="button" class="rb-chip" :class="{ 'is-on': f.base === 'all' }" @click="setBase('all')">{% if ja %}すべて{% else %}All{% endif %}</button>
+                        <button type="button" class="rb-chip" :class="{ 'is-on': f.base === 'owned', 'is-locked': !hasAccount }" @click="setBase('owned')">
+                            <svg x-show="!hasAccount" class="rb-chip__lock" viewBox="0 0 14 14" aria-hidden="true"><rect x="2.5" y="6" width="9" height="6.5" rx="1.6"/><path d="M4.5 6V4.5a2.5 2.5 0 0 1 5 0V6"/></svg>
+                            {% if ja %}所持キャラ{% else %}Owned{% endif %}
+                        </button>
+                        <button type="button" class="rb-chip" :class="{ 'is-on': f.base === 'p11', 'is-locked': !hasAccount }" @click="setBase('p11')">
+                            <svg x-show="!hasAccount" class="rb-chip__lock" viewBox="0 0 14 14" aria-hidden="true"><rect x="2.5" y="6" width="9" height="6.5" rx="1.6"/><path d="M4.5 6V4.5a2.5 2.5 0 0 1 5 0V6"/></svg>
+                            {% if ja %}パワー11のみ{% else %}Power 11 only{% endif %}
+                        </button>
+                    </div>
+                    <template x-if="accounts.length > 1 && f.base !== 'all'">
+                        <div class="rb-acc">
+                            <span class="rb-acc__t">{% if ja %}アカウント{% else %}Account{% endif %}</span>
+                            <div class="rb-chips rb-chips--sub">
+                                <template x-for="a in accounts" :key="a.tag">
+                                    <button type="button" class="rb-chip rb-chip--sm" :class="{ 'is-on': f.account === a.tag }" @click="setAccount(a.tag)" x-text="a.name"></button>
+                                </template>
+                            </div>
+                        </div>
+                    </template>
+                    <template x-if="presets.length">
+                        <div class="rb-presets">
+                            <div class="rb-presets__head">
+                                <span class="rb-acc__t">{% if ja %}保存した条件{% else %}Saved{% endif %}</span>
+                                <button type="button" class="rb-link" @click="presetEdit = !presetEdit" x-text="presetEdit ? '{% if ja %}完了{% else %}Done{% endif %}' : '{% if ja %}編集{% else %}Edit{% endif %}'"></button>
+                            </div>
+                            <div class="rb-chips rb-chips--sub">
+                                <template x-for="(p, i) in presets" :key="p.name + i">
+                                    <button type="button" class="rb-chip rb-chip--sm rb-chip--preset" :class="{ 'is-on': isCurrentPreset(p), 'is-edit': presetEdit }" @click="presetEdit ? removePreset(i) : applyPreset(p)">
+                                        <span x-text="p.name"></span>
+                                        <svg x-show="presetEdit" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 3.5l5 5M8.5 3.5l-5 5"/></svg>
+                                    </button>
+                                </template>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+
+                {# レア度 #}
+                <div class="post-modal-section">
+                    <p class="rb-sec__t">{% if ja %}レア度{% else %}Rarity{% endif %}<small x-show="f.rarities.length" x-text="`${f.rarities.length}{% if ja %}種類{% else %} selected{% endif %}`"></small></p>
+                    <div class="rb-chips">
+                        <button type="button" class="rb-chip" :class="{ 'is-on': !f.rarities.length }" @click="clearIn('rarities')">{% if ja %}すべて{% else %}All{% endif %}</button>
+                        <template x-for="r in rarities" :key="r.id">
+                            <button type="button" class="rb-chip" :class="{ 'is-on': f.rarities.includes(r.id) }" @click="toggleIn('rarities', r.id)">
+                                <i class="rb-dot" :class="`rb-r${r.id}`"></i><span x-text="r.label"></span>
+                            </button>
+                        </template>
+                    </div>
+                </div>
+
+                {# クラス #}
+                <div class="post-modal-section" x-show="classes.length">
+                    <p class="rb-sec__t">{% if ja %}クラス{% else %}Class{% endif %}<small x-show="f.classes.length" x-text="`${f.classes.length}{% if ja %}種類{% else %} selected{% endif %}`"></small></p>
+                    <div class="rb-chips">
+                        <button type="button" class="rb-chip" :class="{ 'is-on': !f.classes.length }" @click="clearIn('classes')">{% if ja %}すべて{% else %}All{% endif %}</button>
+                        <template x-for="c in classes" :key="c.id">
+                            <button type="button" class="rb-chip" :class="{ 'is-on': f.classes.includes(c.id) }" @click="toggleIn('classes', c.id)">
+                                <img class="rb-chip__cls" :src="classIcon(c.id)" alt=""><span x-text="c.label"></span>
+                            </button>
+                        </template>
+                    </div>
+                </div>
+
+                {# キャラクター（1体ずつのオン・オフ） #}
+                <div class="post-modal-section">
+                    <div class="rb-pick-head">
+                        <p class="rb-sec__t">{% if ja %}キャラクター{% else %}Brawlers{% endif %}<small><b x-text="candidates.length"></b> / <span x-text="matched.length"></span></small></p>
+                        <div class="rb-pick-head__btns">
+                            <button type="button" class="rb-mini" @click="selectAll()" :disabled="f.mode === 'ex' && !f.picks.length">{% if ja %}すべて選択{% else %}Select all{% endif %}</button>
+                            <button type="button" class="rb-mini" @click="selectNone()" :disabled="f.mode === 'in' && !f.picks.length">{% if ja %}すべて解除{% else %}Deselect all{% endif %}</button>
+                        </div>
+                    </div>
+                    <p class="rb-note rb-note--sheet" x-text="f.mode === 'ex'
+                        ? '{% if ja %}キャラクターを押して外す・戻すことができます。条件に合う新キャラクターは自動で加わります。{% else %}Tap to exclude or include. New brawlers that match are added automatically.{% endif %}'
+                        : '{% if ja %}選択したキャラクターのみ抽選されます。{% else %}Only the selected brawlers can be drawn.{% endif %}'"></p>
+                    <div class="rb-search">
+                        <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5l3 3"/></svg>
+                        <input type="search" x-model="q" placeholder="{% if ja %}キャラクター名で検索…{% else %}Search by brawler name…{% endif %}" enterkeyhint="search">
+                    </div>
+                    <div class="rb-grid">
+                        <template x-for="b in gridList" :key="b.id">
+                            <button type="button" class="rb-gcell" :class="{ 'is-off': !isOn(b.id) }" @click="togglePick(b.id)">
+                                <span class="rb-gcell__img"><img :src="portrait(b.id)" alt="" loading="lazy"><i class="rb-gcell__check"><svg viewBox="0 0 12 12"><path d="M2.5 6.3l2.3 2.3 4.7-5"/></svg></i></span>
+                                <span class="rb-gcell__name" x-text="b.name"></span>
+                            </button>
+                        </template>
+                    </div>
+                    <p class="rb-note" x-show="!gridList.length" x-cloak>{% if ja %}条件に合うキャラクターがいません{% else %}No brawlers match{% endif %}</p>
+                </div>
+
+                {# 現在の条件を保存 #}
+                <div class="post-modal-section rb-save">
+                    <template x-if="!saving">
+                        <button type="button" class="rb-save__open" @click="openSave()" :disabled="presets.length >= 10">
+                            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9"/></svg>
+                            <span x-text="presets.length >= 10 ? '{% if ja %}保存できるのは10件までです{% else %}Up to 10 presets can be saved{% endif %}' : '{% if ja %}現在の条件を保存{% else %}Save current settings{% endif %}'"></span>
+                        </button>
+                    </template>
+                    <template x-if="saving">
+                        <form class="rb-save__form" @submit.prevent="savePreset()">
+                            <input type="text" x-ref="presetName" x-model="presetName" maxlength="16" placeholder="{% if ja %}名前（例: トロ上げ用）{% else %}Name (e.g. Trophy push){% endif %}">
+                            <button type="button" class="rb-mini" @click="saving = false; presetName = ''">{% if ja %}キャンセル{% else %}Cancel{% endif %}</button>
+                            <button type="submit" class="rb-mini rb-mini--primary" :disabled="!presetName.trim()">{% if ja %}保存{% else %}Save{% endif %}</button>
+                        </form>
+                    </template>
+                </div>
             </div>
         </div>
     </div>
-
-    {# バナー広告 #}
-    {% include "components/ad_banner.html" %}
 
 </div>
 {% endblock %}
 
 {% block scripts %}
     {{ super() }}
-    
     <script>
-        const brawlersData = [
-            {% for brawler in brawlers %}
-            {
-                id: {{ brawler.id }},
-                name: "{% if lang == 'ja' %}{{ brawler.name_ja | safe }}{% else %}{{ brawler.name_en | safe }}{% endif %}"
-            }{% if not loop.last %},{% endif %}
-            {% endfor %}
-        ];
-
-
-        document.addEventListener('alpine:init', () => {
-            Alpine.data('randomBrawlerApp', () => ({
-                brawlers: brawlersData,
-                isSpinning: false,
-                selectedBrawler: null,
-                currentBrawlerId: 'mystery',
-                currentBrawlerName: '',
-                skipAnimation: false,
-                intervalId: null,
-
-                // メインアカウントフィルタ
-                hasMainAccount: {{ 'true' if owned_ids_by_account else 'false' }},
-                hasUser: {{ 'true' if user else 'false' }},
-                // 登録アカウント(メイン・サブ)ごとの所持キャラ・パワー11キャラ
-                playerAccounts: {{ player_account_options | tojson }},
-                ownedIdsByAccount: {{ owned_ids_by_account | tojson }},
-                power11IdsByAccount: {{ power11_ids_by_account | tojson }},
-                selectedAccountTag: window.BIPlayerAccount.load({{ player_account_options | tojson }}),
-
-                get ownedBrawlerIds() {
-                    return this.ownedIdsByAccount[this.selectedAccountTag] || [];
-                },
-                get power11BrawlerIds() {
-                    return this.power11IdsByAccount[this.selectedAccountTag] || [];
-                },
-                onAccountChange() {
-                    window.BIPlayerAccount.save(this.selectedAccountTag);
-                },
-                useOwnedOnly: false,
-                usePower11Only: false,
-
-                get imageUrl() {
-                    if (this.currentBrawlerId === 'mystery') {
-                        return `{{ url_for('static', path='/images/ui/mystery.png') }}`;
-                    }
-                    return `{{ url_for('static', path='/images/brawler_pins/') }}` + this.currentBrawlerId + '.png';
-                },
-
-                get buttonText() {
-                    if (this.isSpinning) {
-                        return '{% if lang == "ja" %}ストップ{% else %}Stop{% endif %}';
-                    }
-                    if (this.selectedBrawler) {
-                        return '{% if lang == "ja" %}もう一度選択{% else %}Select Again{% endif %}';
-                    }
-                    return '{% if lang == "ja" %}ルーレットスタート！{% else %}Start Roulette!{% endif %}';
-                },
-
-                get buttonClass() {
-                    return this.isSpinning ? 'button button--danger' : 'button button--primary';
-                },
-
-                handleMainAccountCheck(event, type) {
-                    if (this.isSpinning) {
-                        event.preventDefault();
-                        return;
-                    }
-                    if (!this.hasMainAccount) {
-                        event.preventDefault();
-                        if (this.hasUser) {
-                            window.biNotice("{% if lang == 'ja' %}メインアカウントの情報を取得できませんでした\n時間をおいて再度お試しください{% else %}Couldn't load your main account\nPlease try again later{% endif %}", 'ng');
-                        } else {
-                            if (window.BINeedLogin) window.BINeedLogin.open('random');
-                        }
-                        return;
-                    }
-
-                    // 排他制御
-                    if (type === 'owned' && !this.useOwnedOnly) {
-                        this.usePower11Only = false;
-                    } else if (type === 'power11' && !this.usePower11Only) {
-                        this.useOwnedOnly = false;
-                    }
-                },
-
-                start() {
-                    const candidates = this.getCandidates();
-                    if (candidates.length === 0) {
-                        window.biNotice("{% if lang == 'ja' %}条件に合うキャラクターがいません\n条件を変更してください{% else %}No brawlers match\nTry changing the filters{% endif %}", 'info');
-                        return;
-                    }
-
-                    if (this.skipAnimation) {
-                        this.pickRandom(true);
-                        return;
-                    }
-                    this.isSpinning = true;
-                    this.selectedBrawler = null;
-                    
-                    // アニメーション用に50ミリ秒間隔でランダムにキャラを切り替え
-                    this.intervalId = setInterval(() => {
-                        this.pickRandom(false);
-                    }, 50);
-                },
-
-                stop() {
-                    if (!this.isSpinning) return;
-                    clearInterval(this.intervalId);
-                    this.intervalId = null;
-                    this.isSpinning = false;
-                    
-                    // 結果を確定させるために最後にもう一度選別する（同じキャラが連続でも構わないとするが再抽選でよりランダム感を演出）
-                    this.pickRandom(true);
-                },
-
-                toggle() {
-                    if (this.isSpinning) {
-                        this.stop();
-                    } else {
-                        this.start();
-                    }
-                },
-
-                getCandidates() {
-                    let candidates = this.brawlers;
-                    if (this.usePower11Only) {
-                        const power11Ids = this.power11BrawlerIds;
-                        candidates = this.brawlers.filter(b => power11Ids.includes(b.id));
-                    } else if (this.useOwnedOnly) {
-                        const ownedIds = this.ownedBrawlerIds;
-                        candidates = this.brawlers.filter(b => ownedIds.includes(b.id));
-                    }
-                    return candidates;
-                },
-
-                pickRandom(isFinal) {
-                    let candidates = this.getCandidates();
-                    
-                    // スキップ時や複数回連続で確定させる場合、同じキャラが連続で選ばれないようにする
-                    if (isFinal && this.selectedBrawler && candidates.length > 1) {
-                        candidates = candidates.filter(b => b.id !== this.selectedBrawler.id);
-                    }
-                    
-                    if (candidates.length === 0) return; // 全キャラが1体しかいないなどのフォールバックは getCandidates で制御済み
-                    
-                    const randomIndex = Math.floor(Math.random() * candidates.length);
-                    const brawler = candidates[randomIndex];
-                    
-                    this.currentBrawlerId = brawler.id;
-                    this.currentBrawlerName = brawler.name;
-                    
-                    if (isFinal) {
-                        this.selectedBrawler = brawler;
-                    }
-                }
-            }));
-        });
+        window.RB_DATA = {{ rb_data | tojson }};
+        window.RB_URLS = {
+            portrait: "{{ url_for('static', path='/images/brawler_borderless_portraits/') }}",
+            cls: "{{ url_for('static', path='/images/class/') }}",
+            guide: "{{ url_for('brawler_guide', lang=lang, brawler_id=0) }}",
+        };
     </script>
+    <script src="{{ url_for('static', path='/js/sheet.js') }}?v={{ app_version }}"></script>
+    <script src="{{ url_for('static', path='/js/pages/random_brawler.js') }}?v={{ app_version }}"></script>
 {% endblock %}
