@@ -150,3 +150,19 @@
 .dark .as-tip::after { border-color: rgba(255, 255, 255, .12); }
 
 @media (prefers-reduced-motion: reduce) { .as-tile, .as-bars i, .as-copy, .as-btn, .as-tip { transition: none; } }
+
+/* レポートと閲覧用トークン */
+.as-exports { display: flex; flex-wrap: wrap; gap: 6px; margin: -3px 0 10px; }
+.as-exports a { text-decoration: none; }
+.as-exports [aria-expanded="true"] { background: var(--as-accent-soft); color: var(--as-accent); }
+.as-tokens { margin-bottom: 12px; }
+.as-tokens .as-form { margin-top: 9px; }
+.as-tokens fieldset { padding: 0; margin: 0; border: 0; min-width: 0; font-size: 12px; }
+.as-tokens .as-check { display: inline-flex; align-items: center; gap: 4px; margin: 5px 10px 0 0; font-size: 13px; }
+.as-tokens .as-check input { width: auto; }
+.as-tokens [data-secret] input { font-family: monospace; }
+.as-tokens .as-section { margin-top: 10px; }
+.as-token-row { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 7px 0; border-top: 1px solid var(--as-line); font-size: 13px; overflow-wrap: anywhere; }
+.as-token-row .as-copy { flex: none; }
+.as-token-row p { margin: 2px 0; }
+.as-tokens button:disabled { opacity: .6; cursor: wait; }

@@ -819,3 +819,6 @@ async def test_cached_series_batch_skips_db_on_full_cache_hit(monkeypatch):
     monkeypatch.setattr(stats_query, "acquire_shared_db", fail_acquire)
     results = await stats_query.cached_series_batch(["users.total"], QDAY, QDAY, grain="day", by=None, where=(), top=10)
     assert results == [sample]
+
+
+# [この部分は公開用リポジトリでは非公開にされています]

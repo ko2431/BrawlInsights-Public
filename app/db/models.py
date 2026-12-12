@@ -1340,6 +1340,7 @@ class UsageStats(Base):
     reactions = Column(Integer, nullable=False, server_default='0')
 
 
+# [この部分は公開用リポジトリでは非公開にされています]
 class StatsDaily(Base):
     """
     管理者向け統計の日ごとの値（docs/plans/admin_stats_plan_2026-12-06.md 6.1・10.1）。

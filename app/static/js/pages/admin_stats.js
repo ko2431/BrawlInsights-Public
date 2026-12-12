@@ -993,6 +993,8 @@
     });
     root.querySelector('[data-ctl="compare"]').addEventListener('change', (e) => { S.compare = e.target.checked; save(); render(); });
 
+    // [この部分は公開用リポジトリでは非公開にされています]
+
     // ---------- 開始 ----------
     getJson(API.catalog).then((cat) => {
         CAT = { tabs: cat.tabs, metrics: Object.fromEntries(cat.metrics.map((m) => [m.key, m])), canAnnotate: !!cat.can_annotate };
