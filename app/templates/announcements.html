@@ -1,5 +1,6 @@
 {# /app/templates/announcements.html #}
 {% extends "base.html" %}
+{% from "components/back_link.html" import back_link_inner %}
 
 {% block title %}{% if lang == "ja" %}お知らせ{% else %}News{% endif %} - Brawl Insights{% endblock %}
 {% block og_description %}{% if lang == "ja" %}このサイトのお知らせを掲載しています。{% else %}This page contains news about this site.{% endif %}{% endblock %}
@@ -13,14 +14,9 @@
 {% set chip_labels = {1: ("緊急", "Urgent"), 2: ("お知らせ", "Notice"), 3: ("アップデート", "Update"), 4: ("プレゼント企画", "Giveaway"), 5: ("当選発表", "Results")} %}
 <div class="announcements-page__container" id="announcementsPage"
      data-detail-base="{{ url_for('announcements', lang=lang) }}" data-page-size="20">
-    {% if platform != "web" %}
-    <div class="back-button__container"
-         x-data="{ showManualBackButton: localStorage.getItem('brawlInsightsShowNavBar') !== 'true' }"
-         x-show="showManualBackButton"
-         style="display: none;" {# FOUC(ちらつき)防止 #}>
-        <div class="back-button" role="button" tabindex="0">{{ back_button_inner() }}</div>
-    </div>
-    {% endif %}
+    {# アプリ版の汎用の戻るボタンは出さず、上と下（アプリ版だけ）に「ホーム」を置く。
+       汎用の戻るボタンだと、個別画面の「お知らせ一覧」から来たときに個別画面へ戻り、行き来が繰り返されるため #}
+    <a class="back-link ann-detail__list-link" href="{{ url_for('home', lang=lang) }}" data-back-link data-back-link-top>{{ back_link_inner('ホーム' if lang == "ja" else 'Home') }}</a>
 
     <h1 class="page-title--main announcements-page-title--main">{% if lang == "ja" %}お知らせ{% else %}News{% endif %}</h1>
 
@@ -47,7 +43,7 @@
          x-data="{ showManualBackButton: localStorage.getItem('brawlInsightsShowNavBar') !== 'true' }"
          x-show="showManualBackButton"
          style="display: none;" {# FOUC(ちらつき)防止 #}>
-        <div class="back-button" role="button" tabindex="0">{{ back_button_inner() }}</div>
+        <a class="back-link" href="{{ url_for('home', lang=lang) }}" data-back-link>{{ back_link_inner('ホーム' if lang == "ja" else 'Home') }}</a>
     </div>
     {% endif %}
 </div>
