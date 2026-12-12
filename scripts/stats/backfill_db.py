@@ -77,7 +77,10 @@ async def backfill_flow(db: asyncpg.Connection, args: argparse.Namespace) -> int
 
 async def fix_activity(db: asyncpg.Connection, args: argparse.Namespace) -> int:
     """毎日の記録が DAU などを書いた日（12-05〜）を、AS15 の決まりで書き直す。"""
-    first = await db.fetchval("SELECT min(date) FROM stats_daily WHERE metric = ANY($1::text[])", list(stats_jobs.ACTIVITY_METRICS))
+    first = await db.fetchval(
+        "SELECT min(date) FROM stats_daily WHERE metric = ANY($1::text[]) AND source='live'",
+        list(stats_jobs.ACTIVITY_METRICS),
+    )
     if first is None:
         return 0
     yesterday = stats_jobs.jst_yesterday()
@@ -85,6 +88,9 @@ async def fix_activity(db: asyncpg.Connection, args: argparse.Namespace) -> int:
     written = 0
     while day <= yesterday:
         if args.dry_run:
+            if await stats_jobs.activity_protected(db, day):
+                day += datetime.timedelta(days=1)
+                continue
             rows = await stats_jobs._activity_rows(db, day)
             old = await db.fetchval(
                 "SELECT count(*) FROM stats_daily WHERE date = $1 AND metric = ANY($2::text[])", day, list(stats_jobs.ACTIVITY_METRICS)

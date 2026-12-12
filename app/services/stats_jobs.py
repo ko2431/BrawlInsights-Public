@@ -35,6 +35,7 @@ HISTORY_BUCKET_SQL = """CASE
     WHEN jsonb_array_length(viewed_accounts) < 500 THEN '250-499'
     ELSE '500+' END"""
 ACTIVE_DAYS = 30
+ACTIVITY_LIVE_START = datetime.date(2026, 12, 6)  # 01:47頃に通常計測を開始
 ACTIVITY_METRICS = ("users.dau", "users.dau_pv", "users.wau", "users.mau", "users.activity_days_recorded")
 PLATFORM_BITS = {"web": 1, "ios": 2, "android": 4, "app": 8}
 
@@ -142,8 +143,11 @@ async def _activity_rows(db: asyncpg.Connection, day: datetime.date) -> list[tup
     計測を始める前の日は書かない（「0」ではなく「記録なし」。AS15）。WAU は7日・MAU は30日の記録がそろうまで書かない。
     """
     rows: list[tuple[str, dict, float]] = []
-    # 計測を始めた日（この日より前は user_activity_daily が無い）
-    first = await db.fetchval("SELECT min(date) FROM user_activity_daily")
+    # 復元途中の古い1日だけで、通常計測の開始日や集計窓を広げない。
+    first = await db.fetchval(
+        "SELECT min(date) FROM user_activity_daily WHERE date >= $1",
+        min(day, ACTIVITY_LIVE_START),
+    )
     if first is None or day < first:
         return rows
     dau = await db.fetchrow(
@@ -180,12 +184,31 @@ async def _activity_rows(db: asyncpg.Connection, day: datetime.date) -> list[tup
     return rows
 
 
+async def lock_activity_day(db: asyncpg.Connection, day: datetime.date) -> None:
+    """呼び出し側のトランザクション内で、復元と通常の活動再集計を直列化する。"""
+    await db.execute("SELECT pg_advisory_xact_lock(8304, $1::int)", day.toordinal())
+
+
+async def activity_protected(db: asyncpg.Connection, day: datetime.date) -> bool:
+    """実測以外の活動指標や復元済みの日を、日次処理で書き換えない。"""
+    return await db.fetchval(
+        """SELECT EXISTS(SELECT 1 FROM stats_daily WHERE date=$1 AND source <> 'live'
+           AND (metric = ANY($2::text[]) OR metric='backfill.owner'))""",
+        day, list(ACTIVITY_METRICS),
+    )
+
+
 async def write_activity(db: asyncpg.Connection, day: datetime.date) -> int:
     """その日の DAU などを書き直す（前の行を消してから書く。書かない指標の古い行を残さないため）。"""
-    rows = await _activity_rows(db, day)
     async with db.transaction():
+        if day < ACTIVITY_LIVE_START:
+            await lock_activity_day(db, day)
+        if await activity_protected(db, day):
+            return 0
+        rows = await _activity_rows(db, day)
         await db.execute(
-            "DELETE FROM stats_daily WHERE date = $1 AND metric = ANY($2::text[])", day, list(ACTIVITY_METRICS)
+            "DELETE FROM stats_daily WHERE date = $1 AND metric = ANY($2::text[]) AND source='live'",
+            day, list(ACTIVITY_METRICS)
         )
         return await set_daily(db, day, rows)
 
