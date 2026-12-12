@@ -345,16 +345,19 @@ async def set_daily(
         v.append(float(value))
     if not m:
         return 0
-    await db.execute(
+    # 追い実行の推計で実測を、手動の旧統計コピーで直接記録した値を上書きしない。
+    status = await db.execute(
         """
         INSERT INTO stats_daily (date, metric, dims, value, source, updated_at)
         SELECT $1, t.m, t.d, t.v, $5, now() FROM unnest($2::text[], $3::text[], $4::float8[]) AS t(m, d, v)
         ON CONFLICT (date, metric, dims) DO UPDATE
             SET value = EXCLUDED.value, source = EXCLUDED.source, updated_at = now()
+        WHERE EXCLUDED.source = 'live' OR stats_daily.source = EXCLUDED.source
+           OR (EXCLUDED.source = 'estimate' AND stats_daily.source = 'db')
         """,
         day, m, d, v, source,
     )
-    return len(m)
+    return int(status.split()[-1])
 
 
 # ---------- Redis からの取り分け（途中で止まっても、続きから・二重にならずに書く） ----------

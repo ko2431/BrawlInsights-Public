@@ -167,7 +167,8 @@ def _add(key, label, unit, kind, category, tab, **kw) -> None:
 LIVE_1206 = "2026-12-06 01:47から（計測開始）"
 LIVE_1207 = "2026-12-07 12:03から（計測開始）"
 SNAP_1205 = "2026-12-05から（日次スナップショット）"
-USAGE = "2025-05-23から（旧統計データから移行。UTC日付でJST16時頃の値）"
+USAGE = "2025-05-23から（旧統計は当日16時頃、移行後は翌朝の集計時点。いずれもJST）"
+LARGE_COUNT_NOTE = "集計がタイムアウトした場合は推計値。旧統計では実測と推計の区別がありません。"
 
 # ---------- ユーザー（利用） ----------
 _add("users.dau", "DAU（ログイン閲覧ユーザー）", "人", "distinct", "usage", "users", dims=("platform", "lang"),
@@ -369,12 +370,12 @@ _add("api.call", "外部API呼び出し", "回", "flow", "system", "collection",
      since=LIVE_1206, hourly=True, note="マップ周期などAPIクライアントを経由しない公式API呼び出しは含まれません")
 _add("api.latency", "外部API応答時間の分布", "回", "flow", "system", "collection", total="sum", dims=("provider", "bucket"),
      since=LIVE_1206, hourly=True, hidden=True)
-_add("players.total", "プレイヤー数", "人", "snapshot", "system", "collection", since=USAGE, note="COUNTがタイムアウトした日は推計値")
-_add("players.viewed", "閲覧済みプレイヤー（レベル20以上）", "人", "snapshot", "system", "collection", since=USAGE)
-_add("players.auto_acquire", "自動取得対象プレイヤー（レベル30以上）", "人", "snapshot", "system", "collection", since=USAGE)
-_add("players.invalid", "無効プレイヤー", "人", "snapshot", "system", "collection", since=USAGE)
-_add("players.inactive", "非アクティブプレイヤー（レベル10）", "人", "snapshot", "system", "collection", since=USAGE)
-_add("player_logs.total", "プレイヤーログ数", "件", "snapshot", "system", "collection", since=USAGE, note="COUNTがタイムアウトした日は推計値")
+_add("players.total", "プレイヤー数", "人", "snapshot", "system", "collection", since=USAGE, note=LARGE_COUNT_NOTE)
+_add("players.viewed", "閲覧済みプレイヤー（レベル20以上）", "人", "snapshot", "system", "collection", since=USAGE, note=LARGE_COUNT_NOTE)
+_add("players.auto_acquire", "自動取得対象プレイヤー（レベル30以上）", "人", "snapshot", "system", "collection", since=USAGE, note=LARGE_COUNT_NOTE)
+_add("players.invalid", "無効プレイヤー", "人", "snapshot", "system", "collection", since=USAGE, note=LARGE_COUNT_NOTE)
+_add("players.inactive", "非アクティブプレイヤー（レベル10）", "人", "snapshot", "system", "collection", since=USAGE, note=LARGE_COUNT_NOTE)
+_add("player_logs.total", "プレイヤーログ数", "件", "snapshot", "system", "collection", since=USAGE, note=LARGE_COUNT_NOTE)
 _add("battles.total_estimate", "バトル数（推計）", "件", "snapshot", "system", "collection", since=USAGE)
 _add("clubs.total", "クラブ数", "件", "snapshot", "system", "collection", since=USAGE)
 

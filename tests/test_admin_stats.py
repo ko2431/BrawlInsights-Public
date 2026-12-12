@@ -596,6 +596,175 @@ async def test_flow_run_source_replaces_rows_and_skips_days_before_first(flow_ro
     assert not any(date < FLOW_DAY for date, _, _ in rows)  # 最初の行の日より前は書かない
 
 
+# ---------- B-127: 旧統計を介さない累計 ----------
+async def test_daily_totals_replaces_legacy_task(monkeypatch):
+    from app.background_tasks import scheduler, task_registry, task_runner
+    from app.services import stats_totals
+
+    task = task_registry.get_task("stats_daily_totals")
+    assert task.kind == task_registry.TaskKind.DAILY_HEAVY and task.once_per_day and task.needs_db
+    assert (task.cron_hour_utc, task.cron_minute_utc) == (19, 15)
+    assert task_runner._get_handler(task.key) is stats_totals.stats_daily_totals_task
+    isolated = scheduler.AsyncIOScheduler(timezone=datetime.timezone.utc)
+    monkeypatch.setattr(scheduler, "scheduler", isolated)
+    await scheduler.setup_scheduler()
+    job = isolated.get_job(task.key)
+    assert job.args == (task.key,)
+    midnight = _jst(FLOW_DAY, 0)
+    assert job.trigger.get_next_fire_time(None, midnight) == _jst(FLOW_DAY, 4, 15)
+    for key in ("app_usage_stats", "usage_stats"):
+        assert not any(key in job.args for job in isolated.get_jobs())
+        assert task_registry.get_task(key) is None
+        assert task_runner._get_handler(key) is None
+        assert key in task_runner.LEGACY_TASK_NAME_JA
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_direct_daily_totals(flow_rows, monkeypatch):
+    from app.services import stats_totals
+    conn, stats_flow = flow_rows
+
+    async def forbidden(*args, **kwargs):
+        pytest.fail("日次タスクから旧統計をコピーしてはいけない")
+
+    monkeypatch.setattr(stats_flow, "copy_usage_stats", forbidden)
+    async with conn.transaction():
+        await conn.execute("""
+            CREATE TEMP TABLE players (level int, is_invalid bool) ON COMMIT DROP;
+            INSERT INTO players VALUES (0,false),(10,false),(20,false),(30,false),(30,true),(10,true);
+            CREATE TEMP TABLE player_logs ON COMMIT DROP AS SELECT generate_series(1,7);
+            CREATE TEMP TABLE clubs (is_invalid bool) ON COMMIT DROP;
+            INSERT INTO clubs VALUES (false),(false),(true);
+            UPDATE users SET pv_count = 12, is_invalid = (id = 900102) WHERE id IN (900101, 900102);
+            UPDATE messages SET is_deleted = true WHERE user_id = 900101 AND created_at >= '2099-01-01';
+        """)
+        pv = await conn.fetchval("SELECT sum(pv_count) FROM users WHERE NOT is_invalid")
+        await stats_jobs.stats_daily_snapshot_task(conn, day=FLOW_DAY)
+        assert not await conn.fetchval("SELECT 1 FROM stats_daily WHERE date=$1 AND metric='players.total'", FLOW_DAY)
+        for _ in range(2):
+            result = await stats_totals.stats_daily_totals_task(conn, day=FLOW_DAY)
+            assert result == {"day": FLOW_DAY.isoformat(), "rows": 14, "estimated": []}
+        values = {
+            (r["metric"], r["dims"]): (r["value"], r["source"])
+            for r in await conn.fetch("SELECT * FROM stats_daily WHERE date=$1", FLOW_DAY)
+        }
+        assert values["users.pv_total", ""] == (pv, "live")
+        assert values["battles.total_estimate", ""] == values["db.table_rows", "table=battles"]
+        assert values["battles.total_estimate", ""][1] == "estimate"
+        assert values["players.total", ""] == (4, "live")
+        assert values["players.viewed", ""] == (2, "live")
+        assert values["players.auto_acquire", ""] == (2, "live")
+        assert values["players.invalid", ""] == (2, "live")
+        assert values["players.inactive", ""] == (1, "live")
+        assert values["player_logs.total", ""] == (7, "live")
+        assert values["clubs.total", ""] == (2, "live")
+        assert values["board.posts_total", ""] == (2, "live")
+        assert values["board.posts_total", "type=team"] == (1, "live")
+        assert values["board.posts_total", "type=friend"] == (1, "live")
+        assert values["board.posts_total", "type=general"] == (0, "live")
+        assert values["board.messages_total", ""] == (3, "live")
+        assert values["board.reactions_total", ""] == (0, "live")
+        assert not await conn.fetchval("SELECT 1 FROM usage_stats WHERE date=$1", FLOW_DAY)
+
+
+@pytest.mark.asyncio(loop_scope="session")
+@pytest.mark.parametrize("timed_out", ["players", "player_logs"])
+async def test_daily_totals_timeout_isolated_and_exact_wins(test_db_pool, monkeypatch, timed_out):
+    from app.services import stats_totals
+
+    async with test_db_pool.acquire() as conn:
+        await _clear_stats_tables(conn)
+        await _ensure_users(conn, [])
+        # 最頻値を取得できるよう、各レベルを複数行ずつ用意する。
+        await conn.execute("""
+            INSERT INTO players (tag, name, icon_id, current_trophies, highest_trophies, season_trophies,
+                average_highest_trophies, average_power, max_power_brawlers, gadgets, star_powers, gears,
+                team_victories, solo_victories, duo_victories, unlocked_brawlers, max_tier_brawlers,
+                previous_names, previous_clubs, level, is_invalid)
+            SELECT '#STATSEST' || i, 'stats test', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, '{}', '{}',
+                   (i % 4) * 10, i % 5 = 0
+            FROM generate_series(1, 40) i;
+            ANALYZE players;
+            ANALYZE player_logs;
+        """)
+        expected = await stats_totals._count(conn, "players")
+        assert await stats_totals._estimate(conn, "players") == expected
+        original = stats_totals._count
+
+        async def timeout(db, table):
+            if table == timed_out:
+                async with db.transaction():
+                    await db.execute("SET LOCAL statement_timeout = '10ms'")
+                    await db.execute("SELECT pg_sleep(1)")
+            return await original(db, table)
+
+        async def sources():
+            return {r["metric"]: r["source"] for r in await conn.fetch("SELECT * FROM stats_daily WHERE date=$1", FLOW_DAY)}
+
+        monkeypatch.setattr(stats_totals, "_count", timeout)
+        result = await stats_totals.stats_daily_totals_task(conn, day=FLOW_DAY)
+        assert result["estimated"] == [timed_out]
+        for metric, source in (await sources()).items():
+            assert source == ("estimate" if metric.startswith(timed_out + ".") else "live")
+        monkeypatch.setattr(stats_totals, "_count", original)
+        await stats_totals.stats_daily_totals_task(conn, day=FLOW_DAY)
+        monkeypatch.setattr(stats_totals, "_count", timeout)
+        result = await stats_totals.stats_daily_totals_task(conn, day=FLOW_DAY)
+        assert not result["estimated"]
+        assert set((await sources()).values()) == {"live"}
+        await conn.execute("DELETE FROM players WHERE tag LIKE '#STATSEST%'")
+        await _clear_stats_tables(conn)
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_daily_totals_partial_failure_retries(test_db_pool, monkeypatch):
+    from app.services import stats_totals
+
+    checkpoint = {}
+
+    async def save(**kwargs):
+        checkpoint.update(kwargs)
+
+    ctx = SimpleNamespace(should_stop=False, get_checkpoint=checkpoint.copy, save_checkpoint=save)
+    async with test_db_pool.acquire() as conn:
+        await _clear_stats_tables(conn)
+        with monkeypatch.context() as patch:
+            patch.setitem(stats_totals._COUNTS, "players", "SELECT 1/0")
+            with pytest.raises(RuntimeError, match="players"):
+                await stats_totals.stats_daily_totals_task(conn, ctx, day=FLOW_DAY)
+            assert await conn.fetchval("SELECT count(*) FROM stats_daily WHERE date=$1", FLOW_DAY) == 9
+        # 成功済みのログ数をもう一度数えようとしたら失敗する。
+        with monkeypatch.context() as patch:
+            patch.setitem(stats_totals._COUNTS, "player_logs", "SELECT 1/0")
+            result = await stats_totals.stats_daily_totals_task(conn, ctx, day=FLOW_DAY)
+            assert result["rows"] == 14
+        assert await conn.fetchval("SELECT count(*) FROM stats_daily WHERE date=$1", FLOW_DAY) == 14
+        # 翌日はチェックポイントを引き継がない。
+        tomorrow = FLOW_DAY + datetime.timedelta(days=1)
+        await stats_totals.stats_daily_totals_task(conn, ctx, day=tomorrow)
+        assert await conn.fetchval("SELECT count(*) FROM stats_daily WHERE date=$1", tomorrow) == 14
+        await _clear_stats_tables(conn)
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_snapshot_estimate_source_and_csv(test_db_pool):
+    from app.services import stats_query
+
+    async with test_db_pool.acquire() as conn:
+        await _clear_stats_tables(conn)
+        for i, source in enumerate(("live", "estimate", "live")):
+            await stats_collector.set_daily(conn, QDAY + datetime.timedelta(days=i), [("players.total", {}, 100 + i)], source=source)
+        d2, d3 = QDAY + datetime.timedelta(days=1), QDAY + datetime.timedelta(days=2)
+        daily = await stats_query.series(conn, "players.total", QDAY, d3)
+        assert [p[2] for p in daily["series"][0]["points"]] == ["live", "estimate", "live"]
+        assert ',101.0,estimate' in stats_query.to_csv([daily])
+        for grain in ("week", "month"):
+            for end, expected in ((d2, [101, "estimate"]), (d3, [102, "live"])):
+                data = await stats_query.series(conn, "players.total", QDAY, end, grain=grain)
+                assert data["series"][0]["points"][0][1:] == expected
+        await _clear_stats_tables(conn)
+
+
 # ---------- 段階2: usage_stats の写し（13.2） ----------
 @pytest.mark.asyncio(loop_scope="session")
 async def test_copy_usage_stats_keeps_live_rows(test_db_pool):
@@ -613,6 +782,8 @@ async def test_copy_usage_stats_keeps_live_rows(test_db_pool):
             )
         # d2 は段階1の毎日の記録（live）がある
         await stats_collector.set_daily(conn, d2, [("users.total", {}, 111)])
+        await stats_collector.set_daily(conn, d2, [("users.pv_total", {}, 1234)])
+        await stats_collector.set_daily(conn, d2, [("player_logs.total", {}, 9999)], source="estimate")
         await stats_flow.copy_usage_stats(conn, d1, d2)
         rows = {
             (r["date"], r["metric"], r["dims"]): (r["value"], r["source"])
@@ -622,7 +793,9 @@ async def test_copy_usage_stats_keeps_live_rows(test_db_pool):
         assert rows[(d1, "users.total", "lang=ja")] == (90, "db")
         assert rows[(d2, "users.total", "")] == (111, "live")      # 毎日の記録が始まった後は写さない
         assert (d2, "users.total", "lang=ja") not in rows
-        assert rows[(d2, "players.total", "")] == (5000, "db")      # usage_stats にしかないものは写す
+        assert rows[(d2, "players.total", "")] == (5000, "db")      # 未記録のものは写す
+        assert rows[(d2, "users.pv_total", "")] == (1234, "live")
+        assert rows[(d2, "player_logs.total", "")] == (9999, "estimate")
         assert (d1, "board.posts_total", "") not in rows             # 0 は「記録なし」
         await conn.execute("DELETE FROM usage_stats WHERE date >= '2099-01-01'")
         await _clear_stats_tables(conn)

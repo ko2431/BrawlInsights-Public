@@ -2,7 +2,7 @@
 
 - stats_rollup（毎時7分）: DB・Redis の状態をゲージで記録し、終わった時間のカウンターを Redis から DB に移す。
 - stats_daily_snapshot（毎日 JST 4:10）: 前日（JST）の DAU・WAU・MAU と、その時点の断面を stats_daily に書く。
-  前日までの3日分の「その日に起きた件数」（stats_flow。13章）を数え直し、usage_stats の直近の行を写す。
+  前日までの3日分の「その日に起きた件数」（stats_flow。13章）を数え直す。大きな表の件数は stats_totals の別タスクで記録する。
   あわせて、バージョン履歴・企画・公式大会の期間を注釈（stats_annotations）に足す。
 どれも小さい表（users 約8.5万行など）か、集計済みの表・システムの統計だけを読む。battles などの大きい表は読まない。
 """
@@ -198,6 +198,7 @@ async def _user_rows(db: asyncpg.Connection, day: datetime.date) -> list[tuple[s
         """
         SELECT
             count(*) FILTER (WHERE NOT is_invalid) AS total,
+            COALESCE(sum(pv_count) FILTER (WHERE NOT is_invalid), 0) AS pv_total,
             count(*) FILTER (WHERE NOT is_invalid AND lang = 'ja') AS ja,
             count(*) FILTER (WHERE NOT is_invalid AND lang = 'en') AS en,
             count(*) FILTER (WHERE is_invalid) AS invalid,
@@ -224,6 +225,7 @@ async def _user_rows(db: asyncpg.Connection, day: datetime.date) -> list[tuple[s
     )
     rows += [
         ("users.total", {}, u["total"]),
+        ("users.pv_total", {}, u["pv_total"]),
         ("users.total", {"lang": "ja"}, u["ja"]),
         ("users.total", {"lang": "en"}, u["en"]),
         ("users.invalid", {}, u["invalid"]),
@@ -317,13 +319,23 @@ async def _table_rows(db: asyncpg.Connection) -> list[tuple[str, dict, float]]:
         """
         SELECT c.relname, pg_total_relation_size(c.oid) AS bytes, GREATEST(c.reltuples, 0)::bigint AS est_rows
         FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-        WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p') AND pg_total_relation_size(c.oid) >= $1
+        WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p') AND (c.relname = 'battles' OR pg_total_relation_size(c.oid) >= $1)
         """,
         TABLE_SIZE_MIN_BYTES,
     ):
         rows.append(("db.table_bytes", {"table": r["relname"]}, r["bytes"]))
         rows.append(("db.table_rows", {"table": r["relname"]}, r["est_rows"]))
+        if r["relname"] == "battles":
+            # 旧統計の系列も同じ推計行数で継続する。バトル本体は読まない。
+            rows.append(("battles.total_estimate", {}, r["est_rows"]))
     return rows
+
+
+async def _write_tables(db: asyncpg.Connection, day: datetime.date) -> int:
+    rows = await _table_rows(db)
+    async with db.transaction():
+        written = await set_daily(db, day, (r for r in rows if r[0] == "db.table_bytes"))
+        return written + await set_daily(db, day, (r for r in rows if r[0] != "db.table_bytes"), source="estimate")
 
 
 # ---------- 注釈 ----------
@@ -406,11 +418,9 @@ async def stats_daily_snapshot_task(db: asyncpg.Connection, ctx=None, *, day: da
         ("users", lambda: snapshot(lambda: _user_rows(db, day))),
         ("settings", lambda: snapshot(lambda: _setting_rows(db))),
         ("push_devices", lambda: snapshot(lambda: _push_device_rows(db))),
-        ("tables", lambda: snapshot(lambda: _table_rows(db))),
+        ("tables", lambda: _write_tables(db, day)),
         # その日に起きた件数（前日までの3日分を数え直す。あとから決まるもの＝画像生成の完了・24時間以内の返信などをそろえる）
         ("flow", lambda: stats_flow.run_flow(db, redo_from, day, source="live")),
-        # usage_stats（UTC 7時＝JST 16時の記録）の直近の行を写す（AS14。古い記録のタスクは段階3まで残す）
-        ("usage_stats", lambda: stats_flow.copy_usage_stats(db, redo_from, day)),
     ):
         try:
             written += await run()

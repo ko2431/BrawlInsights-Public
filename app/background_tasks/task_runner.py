@@ -880,6 +880,7 @@ async def _execute_run(run: dict[str, Any], shutdown_event: asyncio.Event) -> No
     heartbeat_task = asyncio.create_task(ctx.heartbeat_loop(), name=f"heartbeat-{run_id}")
 
     try:
+        # [この部分は公開用リポジトリでは非公開にされています]
         if handler is None:
             raise RuntimeError(f"未登録のタスクです: {task_key}")
 

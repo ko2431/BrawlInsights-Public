@@ -7,7 +7,7 @@
   内訳ありの行は0なら書かない。中央値などは対象がなければ書かない。
 - 読むのは小さい表だけ（いちばん大きい messages でも約83万行）。日付のインデックスが無い大きめの表は、
   主キーの二分探索で「その日の id の範囲」を求めてから読む。
-あわせて、usage_stats（旧来の1日1行の記録）を stats_daily に写す。
+手動の遡りに限り、旧統計 usage_stats からのコピーも行える。
 """
 from __future__ import annotations
 
@@ -417,7 +417,7 @@ async def run_flow(
 
 
 # ---------- usage_stats を写す ----------
-# usage_stats にしかないもの（毎日写し続ける）。値は削除・無効を除いた累計など
+# 日次の直接記録に移す前の旧統計。値は削除・無効を除いた累計など
 USAGE_ALWAYS: tuple[tuple[str, dict[str, str], str], ...] = (
     ("users.pv_total", {}, "total_user_pv_count"),
     ("players.total", {}, "players"),

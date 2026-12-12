@@ -16,7 +16,7 @@ from app.services.brawl_service import Brawler, get_available_brawlers, record_p
 # [この部分は公開用リポジトリでは非公開にされています]
 from app.services.map_mode_catalog import fill_slugs_from_legacy_modes, sync_maps_and_modes_from_bsinfo
 # [この部分は公開用リポジトリでは非公開にされています]
-from app.services.user_service import record_usage_stats, USER_ACTIVITY_KEY
+from app.services.user_service import USER_ACTIVITY_KEY
 from app.services import stats_collector
 from app.services.profile_image_renderer import PROFILE_IMAGE_OUTPUT_DIR
 from app.services.rating_service import (
@@ -36,22 +36,6 @@ from tdigest import TDigest
 # プレイヤーアップデートのループは player_update.py（worker.py はここから読み込む）
 from app.background_tasks.player_update import player_update_task_loop  # noqa: E402,F401
 from app.services.player_update_schedule import sync_with_levels as sync_update_schedule_with_levels  # noqa: E402
-
-
-async def update_usage_stats_task(db: asyncpg.Connection, ctx=None) -> None:
-    """アプリの日次統計スナップショットを記録する。旧キー usage_stats の互換ハンドラでもある。"""
-    logger.info("使用統計のアップデートタスクを開始します")
-    try:
-        if ctx is not None:
-            await ctx.set_progress(step="usage_stats", message="アプリ統計を記録中です")
-        await record_usage_stats(db)
-        logger.info("使用統計のアップデートタスクが完了しました")
-    except asyncio.CancelledError:
-        logger.warning("使用統計のアップデートタスクがキャンセルされました")
-        raise
-    except Exception as e:
-        logger.error(f"使用統計のアップデートタスクでエラーが発生しました: {e}", exc_info=True)
-        raise
 
 
 # [この部分は公開用リポジトリでは非公開にされています]

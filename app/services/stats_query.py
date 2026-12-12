@@ -24,7 +24,7 @@ from app.services.stats_collector import JST, LATENCY_BUCKETS_MS
 from app.services.stats_registry import Metric
 
 CACHE_TTL_SECONDS = 60
-CACHE_KEY = "stats:q:{}"
+CACHE_KEY = "stats:q:v2:{}"
 OTHER_KEY = "(other)"
 TOTAL_KEY = "total"
 GRAINS = ("hour", "day", "week", "month")
@@ -90,8 +90,8 @@ async def _fetch(
     hourly: bool,
     group_dims: tuple[str, ...],
     where: tuple[tuple[str, str], ...],
-) -> list[tuple[Any, tuple[str, ...], float, bool]]:
-    """(日 or 時間, 内訳の値の並び, 値, live を含むか) の一覧。"""
+) -> list[tuple[Any, tuple[str, ...], float, str]]:
+    """(日 or 時間, 内訳の値の並び, 値, 出どころ) の一覧。"""
     for key in group_dims + tuple(k for k, _ in where):
         if key not in metric.dims:
             raise QueryError(f"{metric.key}に内訳「{key}」はありません")
@@ -103,12 +103,13 @@ async def _fetch(
             datetime.datetime.combine(end + datetime.timedelta(days=1), datetime.time.min, tzinfo=JST),
         ]
         range_sql = f"{time_col} >= $2 AND {time_col} < $3"
-        source_sql = "TRUE"
+        source_sql = "'live'::text"
     else:
         table, time_col = "stats_daily", "date"
         params = [metric.key, start, end]
         range_sql = f"{time_col} >= $2 AND {time_col} <= $3"
-        source_sql = "bool_or(source = 'live')"
+        source_sql = """CASE WHEN bool_or(source = 'estimate') THEN 'estimate'
+                             WHEN bool_or(source = 'live') THEN 'live' ELSE 'db' END"""
     conds = [f"metric = $1", range_sql]
     # 内訳なしの行を使うのは、合計の出し方が row で、内訳も絞り込みも指定しないときだけ
     if metric.total == "row" and not group_dims and not where:
@@ -123,11 +124,11 @@ async def _fetch(
     group_cols = "".join(f", {_dim_sql(k)} AS g{i}" for i, k in enumerate(group_dims))
     group_by = ", ".join(str(i + 1) for i in range(len(group_dims) + 1))
     sql = (
-        f"SELECT {time_col} AS t{group_cols}, sum(value) AS v, {source_sql} AS live FROM {table} "
+        f"SELECT {time_col} AS t{group_cols}, sum(value) AS v, {source_sql} AS origin FROM {table} "
         f"WHERE {' AND '.join(conds)} GROUP BY {group_by}"
     )
     rows = await db.fetch(sql, *params)
-    return [(r["t"], tuple(r[f"g{i}"] or "" for i in range(len(group_dims))), float(r["v"]), bool(r["live"])) for r in rows]
+    return [(r["t"], tuple(r[f"g{i}"] or "" for i in range(len(group_dims))), float(r["v"]), r["origin"]) for r in rows]
 
 
 async def first_date(db: asyncpg.Connection, metric_key: str) -> datetime.date | None:
@@ -135,15 +136,11 @@ async def first_date(db: asyncpg.Connection, metric_key: str) -> datetime.date |
 
 
 # ---------- まとめる ----------
-def _aggregate(kind: str, items: list[tuple[datetime.date, float]]) -> float | None:
-    """1つの期間の値（items は日付順の (日, 値)）。"""
-    if not items:
-        return None
-    if kind in ("flow", "cumulative"):
-        return sum(v for _, v in items)
-    if kind == "snapshot":
-        return items[-1][1]
-    return sum(v for _, v in items) / len(items)  # gauge・stat・distinct
+def _combined_source(sources: Iterable[str]) -> str:
+    kinds = set(sources)
+    if "estimate" in kinds:
+        return "estimate"
+    return "live" if "live" in kinds else "db"
 
 
 def _to_daily_diffs(points: dict[Any, float]) -> dict[Any, float]:
@@ -156,19 +153,6 @@ def _to_daily_diffs(points: dict[Any, float]) -> dict[Any, float]:
             out[t] = value - prev
         prev = value
     return out
-
-
-def _bucket_points(
-    rows: Iterable[tuple[Any, tuple[str, ...], float, bool]], grain: str, hourly: bool
-) -> tuple[dict[tuple[str, ...], dict[Any, list[tuple[Any, float]]]], dict[Any, bool]]:
-    """内訳ごと・期間ごとに (日時, 値) を集める。"""
-    groups: dict[tuple[str, ...], dict[Any, list[tuple[Any, float]]]] = defaultdict(lambda: defaultdict(list))
-    live: dict[Any, bool] = {}
-    for t, group, value, is_live in rows:
-        period = t.astimezone(JST).replace(tzinfo=None) if hourly else _period_of(t, grain)
-        groups[group][period].append((t, value))
-        live[period] = live.get(period, False) or is_live
-    return groups, live
 
 
 def _period_last_day(period: Any, grain: str) -> datetime.date:
@@ -212,7 +196,7 @@ async def _base_series(
     grain: str,
     by: str | None,
     where: tuple[tuple[str, str], ...],
-) -> tuple[dict[str, dict[Any, float]], dict[Any, bool]]:
+) -> tuple[dict[str, dict[Any, float]], dict[tuple[str, Any], str]]:
     """内訳の値（なしは total）→ 期間 → 値。"""
     hourly = grain == "hour"
     group_dims = (by,) if by else ()
@@ -221,28 +205,37 @@ async def _base_series(
         fetch_start = start - datetime.timedelta(days=1)
         rows = await _fetch(db, metric, fetch_start, end, hourly=hourly, group_dims=group_dims, where=where)
         per_group: dict[tuple[str, ...], dict[Any, float]] = defaultdict(dict)
-        live_of: dict[Any, bool] = {}
-        for t, group, value, is_live in rows:
+        source_of = {}
+        for t, group, value, source in rows:
             per_group[group][t] = per_group[group].get(t, 0.0) + value
-            live_of[t] = live_of.get(t, False) or is_live
+            source_of[group, t] = source
         cutoff = datetime.datetime.combine(start, datetime.time.min, tzinfo=JST) if hourly else start
         rows = [
-            (t, group, v, live_of.get(t, True))
+            (t, group, v, source_of[group, t])
             for group, pts in per_group.items()
             for t, v in _to_daily_diffs(pts).items()
             if t >= cutoff
         ]
     else:
         rows = await _fetch(db, metric, start, end, hourly=hourly, group_dims=group_dims, where=where)
-    groups, live = _bucket_points(rows, grain, hourly)
+    groups = defaultdict(list)
+    for t, group, value, source in rows:
+        period = t.astimezone(JST).replace(tzinfo=None) if hourly else _period_of(t, grain)
+        groups[group[0] if by else TOTAL_KEY, period].append((t, value, source))
     out: dict[str, dict[Any, float]] = {}
-    for group, periods in groups.items():
-        key = group[0] if by else TOTAL_KEY
-        for period, items in periods.items():
-            value = _aggregate(metric.kind, sorted(items))
-            if value is not None:
-                out.setdefault(key, {})[period] = value
-    return out, live
+    sources = {}
+    for (key, period), items in groups.items():
+        if metric.kind == "snapshot":
+            # 週・月の断面では最後に記録された日の値と出どころを組で使う。
+            _, value, source = max(items)
+        else:
+            value = sum(v for _, v, _ in items)
+            if metric.kind not in ("flow", "cumulative"):
+                value /= len(items)
+            source = _combined_source(src for _, _, src in items)
+        out.setdefault(key, {})[period] = value
+        sources[key, period] = source
+    return out, sources
 
 
 def _top(metric: Metric, data: dict[str, dict[Any, float]], top: int) -> dict[str, dict[Any, float]]:
@@ -287,7 +280,7 @@ def _percentile(counts: dict[str, float], q: float) -> float | None:
 
 async def _latency_series(
     db: asyncpg.Connection, metric: Metric, start, end, grain, by, where, top
-) -> tuple[dict[str, dict[Any, float]], dict[Any, bool]]:
+) -> tuple[dict[str, dict[Any, float]], dict[tuple[str, Any], str]]:
     base = stats_registry.get(metric.derive["base"])
     group_key = metric.derive["by"]
     qs = [v for k, v in where if k == "q"] or (["p95"] if by else ["p50", "p95"])
@@ -303,15 +296,16 @@ async def _latency_series(
     rows = await _fetch(db, base, start, end, hourly=hourly, group_dims=group_dims, where=other_where)
     counts: dict[str, dict[Any, dict[str, float]]] = defaultdict(lambda: defaultdict(lambda: defaultdict(float)))
     weights: dict[str, float] = defaultdict(float)
-    live: dict[Any, bool] = {}
-    for t, group, value, is_live in rows:
+    origins = defaultdict(set)
+    for t, group, value, source in rows:
         period = t.astimezone(JST).replace(tzinfo=None) if hourly else _period_of(t, grain)
         name = group[0] if by == group_key else TOTAL_KEY
         counts[name][period][group[-1]] += value
         weights[name] += value
-        live[period] = live.get(period, False) or is_live
+        origins[name, period].add(source)
     names = sorted(counts, key=lambda n: weights[n], reverse=True)[:top] if by == group_key else [TOTAL_KEY]
     out: dict[str, dict[Any, float]] = {}
+    sources = {}
     for name in names:
         for q, q_val in parsed_qs:
             key = name if by == group_key else q
@@ -319,16 +313,17 @@ async def _latency_series(
                 value = _percentile(bucket_counts, q_val)
                 if value is not None:
                     out.setdefault(key, {})[period] = value
-    return out, live
+                    sources[key, period] = _combined_source(origins[name, period])
+    return out, sources
 
 
 async def _ratio_series(
     db: asyncpg.Connection, metric: Metric, start, end, grain, by, where, top
-) -> tuple[dict[str, dict[Any, float]], dict[Any, bool]]:
+) -> tuple[dict[str, dict[Any, float]], dict[tuple[str, Any], str]]:
     num_metric = stats_registry.get(metric.derive["num"])
     den_metric = stats_registry.get(metric.derive["den"])
-    num, live = await _base_series(db, num_metric, start, end, grain, by, where)
-    den, _ = await _base_series(db, den_metric, start, end, grain, by, where)
+    num, sources = await _base_series(db, num_metric, start, end, grain, by, where)
+    den, den_sources = await _base_series(db, den_metric, start, end, grain, by, where)
     out: dict[str, dict[Any, float]] = {}
     for key, points in _top(den_metric, den, top).items():
         if key == OTHER_KEY:
@@ -336,7 +331,9 @@ async def _ratio_series(
         for period, d in points.items():
             if d:
                 out.setdefault(key, {})[period] = num.get(key, {}).get(period, 0.0) / d * 100
-    return out, live
+                if den_sources[key, period] == "estimate":
+                    sources[key, period] = "estimate"
+    return out, sources
 
 
 # ---------- 出口 ----------
@@ -369,14 +366,21 @@ async def series(
         by = metric.dims[0]  # 足せない指標は、最初の内訳ごとに出す
 
     if metric.derive and metric.derive["op"] == "latency":
-        data, live = await _latency_series(db, metric, start, end, grain, by, where, top)
+        data, sources = await _latency_series(db, metric, start, end, grain, by, where, top)
         group_dim = by or "q"
     elif metric.derive:
-        data, live = await _ratio_series(db, metric, start, end, grain, by, where, top)
+        data, sources = await _ratio_series(db, metric, start, end, grain, by, where, top)
         group_dim = by
     else:
-        data, live = await _base_series(db, metric, start, end, grain, by, where)
+        data, sources = await _base_series(db, metric, start, end, grain, by, where)
         data = _top(metric, data, top)
+        if OTHER_KEY in data:
+            rest = defaultdict(set)
+            for (key, period), source in sources.items():
+                if key not in data:
+                    rest[period].add(source)
+            for period, origins in rest.items():
+                sources[OTHER_KEY, period] = _combined_source(origins)
         group_dim = by
 
     if metric.derive and metric.derive["op"] == "ratio":
@@ -399,7 +403,7 @@ async def series(
         points = []
         for period in periods:
             value = data[key].get(period)
-            source = "live" if live.get(period) else "db"
+            source = sources.get((key, period), "db")
             if value is None and fill_zero and latest is not None and period <= latest and _period_last_day(period, grain) >= first:
                 value, source = 0.0, "fill"  # 記録が始まった後で、起きなかった期間
             if value is None:
