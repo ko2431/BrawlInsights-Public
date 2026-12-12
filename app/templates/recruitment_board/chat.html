@@ -3521,7 +3521,7 @@ No email address is required to create an account.{% endif %}">{% if lang == "ja
                     const button = document.createElement('button');
                     button.type = 'button';
                     button.className = 'chat-menu__action-btn';
-                    button.dataset.icon = 'bell';
+                    button.dataset.icon = targetMode === 'off' ? 'bellOff' : 'bell';
                     button.textContent = getThreadNotificationMenuLabel(state, targetMode);
                     button.onclick = () => updateThreadNotificationMode(targetMode);
                     return button;
