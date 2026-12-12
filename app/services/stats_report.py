@@ -39,7 +39,11 @@ def _summary(metric, points, days):
     else:
         value = sum(values)
     formatted = f"{value:,.1f}" if value % 1 else f"{value:,.0f}"
-    return value, f"{formatted}{metric.unit}"
+    sources = {s for _, _, s in points}
+    suffix = ""
+    if "log" in sources or "mixed" in sources:
+        suffix = "（ログ復元）" if sources == {"log"} else "（混在）"
+    return value, f"{formatted}{metric.unit}{suffix}"
 
 
 def render(start, end, results, events) -> str:
@@ -70,6 +74,10 @@ def render(start, end, results, events) -> str:
             partial = datetime.date(2026, 12, 7)
         if partial and start - days * DAY <= partial <= end:
             notes.add(f"{partial}は一部の指標が途中からの計測のため、該当指標は比較対象外です。")
+        elif result["series"] and result["series"][0].get("partial"):
+            notes.add(f"{label}は部分記録のため比較対象外です。")
+        elif any(src in ("log", "mixed") for _, _, src in points) and {s for _, _, s in points} != {"log"}:
+            notes.add(f"{label}は計測方法が異なるため比較対象外です。")
         elif cur is not None and prev:
             pct = (cur / prev - 1) * 100
             change = f"{pct:+.1f}%"

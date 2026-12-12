@@ -161,6 +161,9 @@ async def _activity_rows(db: asyncpg.Connection, day: datetime.date) -> list[tup
         """,
         day,
     )
+    # 活動は増分同期のため、行がない場合は記録漏れと0人を区別できない。
+    if not dau["n"]:
+        return rows
     rows.append(("users.dau", {}, dau["n"]))
     rows.append(("users.dau_pv", {}, dau["pv"]))
     for platform in ("web", "ios", "android", "app"):
@@ -175,11 +178,14 @@ async def _activity_rows(db: asyncpg.Connection, day: datetime.date) -> list[tup
         window_start = day - datetime.timedelta(days=days - 1)
         if window_start < first:
             continue
+        # 欠測日のない窓のみ採用する。初日の部分記録は参照時に表示する。
         n = await db.fetchval(
-            "SELECT count(DISTINCT user_id) FROM user_activity_daily WHERE date >= $1 AND date <= $2",
-            window_start, day,
+            """SELECT count(DISTINCT user_id) FROM user_activity_daily
+               WHERE date BETWEEN $1 AND $2 HAVING count(DISTINCT date) = $3""",
+            window_start, day, days,
         )
-        rows.append((metric, {}, n))
+        if n is not None:
+            rows.append((metric, {}, n))
     rows.append(("users.activity_days_recorded", {}, (day - first).days + 1))
     return rows
 
@@ -206,6 +212,12 @@ async def write_activity(db: asyncpg.Connection, day: datetime.date) -> int:
         if await activity_protected(db, day):
             return 0
         rows = await _activity_rows(db, day)
+        # 増分同期側で活動行を確認できない場合も既存の実測値を残す。
+        if not rows and await db.fetchval(
+            """SELECT EXISTS(SELECT 1 FROM stats_daily WHERE date=$1 AND metric=ANY($2::text[])
+               AND source='live' AND value <> 0)""", day, list(ACTIVITY_METRICS)
+        ):
+            return 0
         await db.execute(
             "DELETE FROM stats_daily WHERE date = $1 AND metric = ANY($2::text[]) AND source='live'",
             day, list(ACTIVITY_METRICS)

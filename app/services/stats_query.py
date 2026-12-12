@@ -22,9 +22,12 @@ from app.db.db import acquire_shared_db
 from app.services import stats_registry
 from app.services.stats_collector import JST, LATENCY_BUCKETS_MS
 from app.services.stats_registry import Metric
+from app.services.stats_jobs import ACTIVITY_LIVE_START
+
+ACTIVITY_WINDOWS = {"users.dau": 1, "users.dau_pv": 1, "users.wau": 7, "users.mau": 30}
 
 CACHE_TTL_SECONDS = 60
-CACHE_KEY = "stats:q:v2:{}"
+CACHE_KEY = "stats:q:v3:{}"
 OTHER_KEY = "(other)"
 TOTAL_KEY = "total"
 GRAINS = ("hour", "day", "week", "month")
@@ -109,7 +112,8 @@ async def _fetch(
         params = [metric.key, start, end]
         range_sql = f"{time_col} >= $2 AND {time_col} <= $3"
         source_sql = """CASE WHEN bool_or(source = 'estimate') THEN 'estimate'
-                             WHEN bool_or(source = 'live') THEN 'live' ELSE 'db' END"""
+                             WHEN min(source) <> max(source) THEN 'mixed'
+                             ELSE min(source) END"""
     conds = [f"metric = $1", range_sql]
     # 内訳なしの行を使うのは、合計の出し方が row で、内訳も絞り込みも指定しないときだけ
     if metric.total == "row" and not group_dims and not where:
@@ -140,7 +144,9 @@ def _combined_source(sources: Iterable[str]) -> str:
     kinds = set(sources)
     if "estimate" in kinds:
         return "estimate"
-    return "live" if "live" in kinds else "db"
+    if len(kinds) > 1:
+        return "mixed"
+    return next(iter(kinds), "db")
 
 
 def _to_daily_diffs(points: dict[Any, float]) -> dict[Any, float]:
@@ -196,6 +202,7 @@ async def _base_series(
     grain: str,
     by: str | None,
     where: tuple[tuple[str, str], ...],
+    partial: set | None = None,
 ) -> tuple[dict[str, dict[Any, float]], dict[tuple[str, Any], str]]:
     """内訳の値（なしは total）→ 期間 → 値。"""
     hourly = grain == "hour"
@@ -225,6 +232,15 @@ async def _base_series(
     out: dict[str, dict[Any, float]] = {}
     sources = {}
     for (key, period), items in groups.items():
+        # 活動指標は欠測と実測開始日の部分記録を集計後も識別する。
+        window = ACTIVITY_WINDOWS.get(metric.key)
+        if partial is not None and window and not hourly:
+            left = max(period, start)
+            right = min(_period_last_day(period, grain), end)
+            if len(items) < (right - left).days + 1 or (
+                left - datetime.timedelta(days=window - 1) <= ACTIVITY_LIVE_START <= right
+            ):
+                partial.add((key, period))
         if metric.kind == "snapshot":
             # 週・月の断面では最後に記録された日の値と出どころを組で使う。
             _, value, source = max(items)
@@ -318,21 +334,26 @@ async def _latency_series(
 
 
 async def _ratio_series(
-    db: asyncpg.Connection, metric: Metric, start, end, grain, by, where, top
+    db: asyncpg.Connection, metric: Metric, start, end, grain, by, where, top, partial
 ) -> tuple[dict[str, dict[Any, float]], dict[tuple[str, Any], str]]:
     num_metric = stats_registry.get(metric.derive["num"])
     den_metric = stats_registry.get(metric.derive["den"])
-    num, sources = await _base_series(db, num_metric, start, end, grain, by, where)
-    den, den_sources = await _base_series(db, den_metric, start, end, grain, by, where)
+    num, sources = await _base_series(db, num_metric, start, end, grain, by, where, partial)
+    den, den_sources = await _base_series(db, den_metric, start, end, grain, by, where, partial)
     out: dict[str, dict[Any, float]] = {}
     for key, points in _top(den_metric, den, top).items():
         if key == OTHER_KEY:
             continue  # 「その他」の割合は分子を同じようにまとめないと出せないので出さない
         for period, d in points.items():
+            # DAUとMAUで観測日が違う期間を割り算しない。
+            if metric.key == "calc.dau_mau" and (
+                period not in num.get(key, {}) or (grain != "day" and (key, period) in partial)
+            ):
+                continue
             if d:
                 out.setdefault(key, {})[period] = num.get(key, {}).get(period, 0.0) / d * 100
-                if den_sources[key, period] == "estimate":
-                    sources[key, period] = "estimate"
+                den_source = den_sources[key, period]
+                sources[key, period] = _combined_source((sources.get((key, period), den_source), den_source))
     return out, sources
 
 
@@ -365,20 +386,23 @@ async def series(
     if metric.total == "none" and not by and not where and metric.dims and not metric.derive:
         by = metric.dims[0]  # 足せない指標は、最初の内訳ごとに出す
 
+    partial = set()
     if metric.derive and metric.derive["op"] == "latency":
         data, sources = await _latency_series(db, metric, start, end, grain, by, where, top)
         group_dim = by or "q"
     elif metric.derive:
-        data, sources = await _ratio_series(db, metric, start, end, grain, by, where, top)
+        data, sources = await _ratio_series(db, metric, start, end, grain, by, where, top, partial)
         group_dim = by
     else:
-        data, sources = await _base_series(db, metric, start, end, grain, by, where)
+        data, sources = await _base_series(db, metric, start, end, grain, by, where, partial)
         data = _top(metric, data, top)
         if OTHER_KEY in data:
             rest = defaultdict(set)
             for (key, period), source in sources.items():
                 if key not in data:
                     rest[period].add(source)
+                    if (key, period) in partial:
+                        partial.add((OTHER_KEY, period))
             for period, origins in rest.items():
                 sources[OTHER_KEY, period] = _combined_source(origins)
         group_dim = by
@@ -392,11 +416,12 @@ async def series(
 
     periods = _all_periods(start, end, grain)
     hourly = grain == "hour"
-    if by:
+    if by and metric.key not in ACTIVITY_WINDOWS:
         data = {k: v for k, v in data.items() if any(x for x in v.values())}
     latest = max((p for points in data.values() for p in points), default=None)
     # 件数（flow）は、記録が始まった後で行の無い期間を 0 にする（毎時のカウンターは、起きなかった時間に行を書かない）
-    fill_zero = metric.kind == "flow" and not metric.derive and first is not None
+    fill_zero = (metric.kind == "flow" and not metric.derive and first is not None
+                 and metric.key not in ACTIVITY_WINDOWS and not metric.key.startswith("log."))
     series_out = []
     order = sorted(data, key=lambda k: (k == OTHER_KEY, -sum(abs(v) for v in data[k].values())))
     for key in order:
@@ -410,7 +435,11 @@ async def series(
                 points.append([_period_label(period, hourly), None, None])
             else:
                 points.append([_period_label(period, hourly), round(value, 4), source])
-        series_out.append({"key": key, "label": _label(metric, group_dim, key), "points": points})
+        item = {"key": key, "label": _label(metric, group_dim, key), "points": points}
+        incomplete = [_period_label(p, hourly) for p in periods if p in data[key] and (key, p) in partial]
+        if incomplete:
+            item["partial"] = incomplete
+        series_out.append(item)
     return {
         "metric": metric.key, "label": metric.label, "unit": metric.unit, "kind": metric.kind, "grain": grain,
         "from": start.isoformat(), "to": end.isoformat(), "by": by, "where": [list(w) for w in where],
@@ -486,14 +515,15 @@ async def cached_series_batch(
 
 
 def to_csv(results: list[dict[str, Any]]) -> str:
-    lines = ["period,metric,group,value,source"]
+    lines = ["period,metric,group,value,source,partial"]
     for result in results:
         for s in result["series"]:
+            incomplete = set(s.get("partial", ()))
             for period, value, source in s["points"]:
                 if value is None:
                     continue
                 group = str(s["key"]).replace('"', '""')
-                lines.append(f'{period},{result["metric"]},"{group}",{value},{source}')
+                lines.append(f'{period},{result["metric"]},"{group}",{value},{source},{int(period in incomplete)}')
     return "\n".join(lines) + "\n"
 
 

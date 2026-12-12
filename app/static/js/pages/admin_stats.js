@@ -396,6 +396,30 @@
             pointRadius: estimated.map((flag) => flag ? 4 : (points.length <= 31 ? 2 : 0)),
         };
     }
+    const sourceWords = document.documentElement.lang === 'en'
+        ? { log: 'From logs', mixed: 'Mixed sources', estimate: 'Estimate', partial: 'Partial data' }
+        : { log: 'ログ復元', mixed: '集計元が混在', estimate: '推計', partial: '部分記録' };
+    function sourceSuffix(source, partial) {
+        const words = [sourceWords[source], partial && sourceWords.partial].filter(Boolean);
+        return words.length ? `（${words.join('・')}）` : '';
+    }
+    function pointNotes(series) {
+        const partial = new Set(series?.partial);
+        return (series?.points || []).map(([day, , source]) => sourceSuffix(source, partial.has(day)));
+    }
+    function periodNote(series, points) {
+        const partial = new Set(series?.partial);
+        const sources = new Set(points.filter((p) => p[1] != null).map((p) => p[2]));
+        const source = sources.has('mixed') || (sources.has('log') && sources.size > 1)
+            ? 'mixed' : sources.has('log') ? 'log' : '';
+        return sourceSuffix(source, points.some((p) => partial.has(p[0]) || p[1] == null));
+    }
+    function comparable(series, prev) {
+        if (!series || series.partial?.length || prev?.partial?.length) return false;
+        const points = prev ? [...series.points, ...prev.points] : series.points;
+        if (points.some((p) => p[1] == null || p[2] === 'mixed')) return false;
+        return !points.some((p) => p[2] === 'log') || points.every((p) => p[2] === 'log');
+    }
     function baseOptions(th, unit) {
         return {
             responsive: true, maintainAspectRatio: false, animation: { duration: 250 }, interaction: { mode: 'index', intersect: false },
@@ -404,7 +428,7 @@
                 tooltip: {
                     backgroundColor: 'rgba(28,28,28,.94)', titleColor: '#fff', bodyColor: '#fff', padding: 8, cornerRadius: 9,
                     titleFont: { size: 12 }, bodyFont: { size: 12 }, boxWidth: 8, boxHeight: 8, usePointStyle: true,
-                    callbacks: { label: (it) => `${it.dataset.label}: ${fmt(it.parsed.y, unit)}${it.dataset.estimated?.[it.dataIndex] ? '（推計）' : ''}` },
+                    callbacks: { label: (it) => `${it.dataset.label}: ${fmt(it.parsed.y, unit)}${it.dataset.pointNotes?.[it.dataIndex] || (it.dataset.estimated?.[it.dataIndex] ? sourceSuffix('estimate') : '')}` },
                 },
             },
             scales: {
@@ -543,8 +567,9 @@
         const totalSeries = series.length === 1 && series[0].key === 'total' ? series[0] : null;
         const now = totalSeries ? periodValue(m.kind, totalSeries.points.map((p) => p[1])) : null;
         const prevNow = prev && prev.series[0] ? periodValue(m.kind, prev.series[0].points.map((p) => p[1])) : null;
+        const comparePrev = prev?.series[0] && comparable(totalSeries, prev.series[0]);
         const latestEstimate = totalSeries && m.kind === 'snapshot' && totalSeries.points.filter((p) => p[1] != null).pop()?.[2] === 'estimate';
-        const nowHtml = totalSeries ? `<div class="as-card__now"><b>${fmt(now, m.unit)}</b><span class="as-card__cap">${valueWord(m.kind)}${latestEstimate ? '（推計）' : ''}</span>${prev ? deltaHtml(now, prevNow, m.unit) : ''}</div>` : '';
+        const nowHtml = totalSeries ? `<div class="as-card__now"><b>${fmt(now, m.unit)}</b><span class="as-card__cap">${valueWord(m.kind)}${latestEstimate ? sourceSuffix('estimate') : periodNote(totalSeries, totalSeries.points)}</span>${prev ? deltaHtml(now, comparePrev ? prevNow : null, m.unit) : ''}</div>` : '';
         const vnotes = visibleNotes(notes);
         body.innerHTML = `${nowHtml}<div class="as-chart${spec.span === 2 ? ' as-chart--l' : ''}"><canvas></canvas></div>${fallbackNote(G)}`;
 
@@ -555,15 +580,15 @@
         const datasets = series.map((s, i) => {
             const single = series.length === 1;
             const color = s.key === '(other)' ? OTHER_COLOR : (single ? th.accent : PALETTE[i % PALETTE.length]);
-            const base = { label: s.label, data: s.points.map((p) => p[1]), borderColor: color, backgroundColor: color, spanGaps: false };
+            const base = { label: s.label, pointNotes: pointNotes(s), data: s.points.map((p) => p[1]), borderColor: color, backgroundColor: color, spanGaps: false };
             if (useBars) return { ...base, type: 'bar', borderRadius: 3, maxBarThickness: 26, stack: stacked ? 's' : undefined, backgroundColor: single ? color + 'e6' : color };
             return { ...base, type: 'line', tension: 0.25, pointRadius: periods.length <= 31 ? 2 : 0, pointHoverRadius: 4, borderWidth: 2, ...estimateStyle(s.points),
                 fill: stacked ? (i === 0 ? 'origin' : '-1') : (single ? 'origin' : false),
                 backgroundColor: stacked ? color + '5c' : (single ? th.accent + '24' : color) };
         });
-        if (prev && prev.series[0]) {
+        if (comparePrev) {
             const pv = prev.series[0].points.map((p) => p[1]);
-            datasets.push({ type: 'line', label: '前期間', data: periods.map((_, i) => (i < pv.length ? pv[i] : null)), borderColor: th.mut, borderDash: [4, 4], borderWidth: 1.5, pointRadius: 0, fill: false, tension: 0.25, ...estimateStyle(prev.series[0].points) });
+            datasets.push({ type: 'line', label: '前期間', pointNotes: pointNotes(prev.series[0]), data: periods.map((_, i) => (i < pv.length ? pv[i] : null)), borderColor: th.mut, borderDash: [4, 4], borderWidth: 1.5, pointRadius: 0, fill: false, tension: 0.25, ...estimateStyle(prev.series[0].points) });
         }
         const o = baseOptions(th, m.unit);
         if (stacked) { o.scales.x.stacked = true; o.scales.y.stacked = true; }
@@ -601,7 +626,7 @@
         const datasets = results.map((r, i) => {
             const color = PALETTE[i % PALETTE.length];
             const pts = r.series[0] ? r.series[0].points.map((p) => p[1]) : periods.map(() => null);
-            return { label: card._data.labels[i], data: pts, borderColor: color, backgroundColor: color, tension: 0.25, borderWidth: 2, pointRadius: periods.length <= 31 ? 2 : 0, fill: false, ...estimateStyle(r.series[0]?.points || []) };
+            return { label: card._data.labels[i], pointNotes: pointNotes(r.series[0]), data: pts, borderColor: color, backgroundColor: color, tension: 0.25, borderWidth: 2, pointRadius: periods.length <= 31 ? 2 : 0, fill: false, ...estimateStyle(r.series[0]?.points || []) };
         });
         const o = baseOptions(th, spec.unit || metricOf(items[0].metric).unit);
         o.plugins.legend = legendOn(th);
@@ -734,12 +759,14 @@
             const now = periodValue(m.kind, cur.map((p) => p[1]));
             const before = withPrev ? periodValue(m.kind, prev.map((p) => p[1])) : null;
             const partial = res.first && res.first > from;
+            const note = periodNote(res.series[0], cur);
+            const safePrev = comparable(res.series[0]);
             const plainUnit = m.unit && !['%', 'バイト', '秒', '分', 'ミリ秒'].includes(m.unit);
             const num = now != null && Math.abs(now) >= 10000 ? nf(now / 10000, Math.abs(now) >= 1000000 ? 0 : 1) + '万' : fmt(now, '', false);
             const valueEl = el.querySelector('.as-tile__value');
             valueEl.innerHTML = plainUnit ? `${esc(num)}<small>${esc(m.unit)}</small>` : esc(fmt(now, m.unit, true));
-            const footLeft = !withPrev ? '' : (partial ? `<span class="as-card__cap">${esc(res.first.slice(5).replace('-', '/'))}〜</span>` : deltaHtml(now, before, m.unit));
-            el.querySelector('.as-tile__foot').innerHTML = footLeft + `<span class="as-card__cap">${valueWord(m.kind)}</span>`;
+            const footLeft = !withPrev ? '' : (partial ? `<span class="as-card__cap">${esc(res.first.slice(5).replace('-', '/'))}〜</span>` : deltaHtml(now, safePrev ? before : null, m.unit));
+            el.querySelector('.as-tile__foot').innerHTML = footLeft + `<span class="as-card__cap">${valueWord(m.kind)}${note}</span>`;
             el.dataset.tip = [plainUnit && now != null && Math.abs(now) >= 10000 ? fmt(now, m.unit) : '', helpText(m)].filter(Boolean).join('\n');
             el.dataset.tab = m.tab;
             mount(el.querySelector('canvas'), {
@@ -757,7 +784,8 @@
             try {
                 const res = await fetchSeries({ metric: k, from, to, grain: 'day' });
                 if (!res.first || res.first > from || !res.series || !res.series[0]) return null;
-                const vals = res.series[0].points.map((p) => p[1] || 0);
+                if (!comparable(res.series[0])) return null;
+                const vals = res.series[0].points.map((p) => p[1]);
                 const recent = vals.slice(-7), base = vals.slice(0, 28);
                 const a = recent.reduce((s, v) => s + v, 0) / 7, b = base.reduce((s, v) => s + v, 0) / 28;
                 if (!b || Math.max(a, b) < 3) return null;
@@ -915,7 +943,7 @@
         } else if (d.moversTo) {
             lines.push(`- 対象: ${d.moversTo}までの7日間と直前4週間の1日平均比較（JST）`);
         } else {
-            lines.push(`- 期間: ${P.from}〜${P.to}（${grainWord[P.grain]}）。日付基準はJST。データ種別: live＝日次/毎時集計 / db＝DB集計 / estimate＝推計 / fill＝記録開始後の0件補完`);
+            lines.push(`- 期間: ${P.from}〜${P.to}（${grainWord[P.grain]}）。日付基準はJST。データ種別: live＝日次/毎時集計 / db＝DB集計 / log＝ログ復元 / mixed＝集計元が混在 / estimate＝推計 / fill＝記録開始後の0件補完`);
         }
         const def = (m) => { if (m) lines.push(`- ${m.key}: ${m.desc || m.label}（単位: ${m.unit || 'なし'}・種類: ${m.kind}）${m.since ? ' 記録開始: ' + m.since : ''}${m.note ? ' 注意: ' + m.note : ''}`); };
         const table = (series, labels) => {
@@ -927,7 +955,7 @@
                 const row = series.map((s) => {
                     const point = s.points?.[i];
                     if (point?.[1] == null) return '';
-                    return point[2] === 'estimate' ? `${point[1]}（推計）` : point[1];
+                    return `${point[1]}${sourceSuffix(point[2], s.partial?.includes(p))}`;
                 });
                 if (row.some((v) => v !== '')) lines.push(`| ${p} | ${row.join(' | ')} |`);
             });
