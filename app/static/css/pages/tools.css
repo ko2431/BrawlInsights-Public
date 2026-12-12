@@ -400,13 +400,14 @@
 .all-maps-section {
     margin-top: 12px;
 }
-/* 見出しはスクロール中、絞り込みのバーのすぐ下に貼り付く（そのセクションの間だけ。位置は glass_tabs.js が書き出す --gtabs-stuck-bottom）。
-   裏のマップが透けて読みにくくならないよう、上のぼかし（.gtabs-edge）と同じ半透明の背景とぼかしを敷く */
+/* スクロール中は見出しのぼかしを絞り込みバーの下端までつなげる。
+   glass_tabs.js の下端計算で生じる丸め誤差を吸収するため、1px 重ねる */
 .all-maps-section__heading {
     position: sticky;
-    top: calc(var(--gtabs-stuck-bottom, 0px) + 4px);
-    z-index: 28;
+    top: calc(var(--gtabs-stuck-bottom, 1px) - 1px);
+    z-index: 29; /* 先に描画される .gtabs-edge の上、絞り込みバーの下 */
     margin: 0 0 8px;
+    border-radius: 14px 14px 0 0;
     background: rgba(255, 255, 255, .82);
     -webkit-backdrop-filter: saturate(1.5) blur(12px);
     backdrop-filter: saturate(1.5) blur(12px);
@@ -420,7 +421,7 @@
     align-items: center;
     gap: 8px;
     width: 100%;
-    padding: 4px 2px 7px;
+    padding: 4px 9px 7px;
     border: none;
     border-bottom: 2px solid color-mix(in srgb, var(--section-accent) 45%, transparent);
     background: none;
