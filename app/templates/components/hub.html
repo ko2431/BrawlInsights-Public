@@ -73,7 +73,8 @@
 
     {# お知らせ（今の【New】の段落の代わり。× で閉じると、そのお知らせは端末で出さなくなる） #}
     {% if hub.notice %}
-    <div class="hub-notice" x-show="!noticeClosed && !editing" x-cloak data-notice="{{ hub.notice.id }}">
+    {# subtabs があるお知らせは、そのサブタブを見ている間だけ出す #}
+    <div class="hub-notice" x-show="!noticeClosed && !editing{% if hub.notice.subtabs %} && {{ hub.notice.subtabs|tojson|forceescape }}.includes(sub){% endif %}" x-cloak data-notice="{{ hub.notice.id }}">
         <span class="hub-notice__tag">NEW</span>
         {% if hub.notice.href %}<a href="{{ hub.notice.href }}" class="hub-notice__text">{{ hub.notice.html|safe }}</a>
         {% else %}<span class="hub-notice__text">{{ hub.notice.html|safe }}</span>{% endif %}

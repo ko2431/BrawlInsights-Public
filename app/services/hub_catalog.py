@@ -146,7 +146,7 @@ ITEMS: dict[str, dict[str, Any]] = {i["id"]: i for i in (
           endpoint="brawler_guide_menu", tag="guide", icon_scale=1.05),
     _item("cost_calc", "magenta", "ui/power_point.png", ("育成", "計算機"), ("Level-Up Cost", "Calculator"), endpoint="cost_calc", slim=True),
     _item("random_brawler", "cyan", "ui/brawlers.png", ("キャラクター", "ルーレット"), ("Random Brawler", "Selector"),
-          endpoint="random_brawler", slim=True, icon_scale=1.05),
+          endpoint="random_brawler", slim=True, icon_scale=1.05, badge="renewal", badge_until=datetime.date(2026, 12, 26)),
     _item("map_rotation", "lime", "ui/refresh.png", ("マップ", "周期"), ("Map", "Rotation"), endpoint="map_rotation",
           live="rotation", live_ja=("マップ周期",), live_en=("Map Rotation",)),
     _item("all_maps", "yellow", (("mode_icons/gemGrab.png", 38, 40, 56, 1), ("mode_icons/soloShowdown.png", 73, 72, 36, 2)),
@@ -200,13 +200,22 @@ _TOOLS_MAPS = ("map_rotation", "all_maps", "trophy_table")
 _TOOLS_REWARDS = ("starrdrop_chances", "box_simulator", "starrdrop_calc", "reward_calc", "trophy_reward_calc")
 _TOOLS_OTHERS = ("tournament", "brawl_videos", "app_faq")
 
-# お知らせ（タブの上の1行。× で閉じると、その id は出さない）。until は UTC の日付（その日の終わりまで）、None は無期限
+# お知らせ（タブの上の1行。× で閉じると、その id は出さない）。until は UTC の日付（その日の終わりまで）、None は無期限。
+# href は URL、endpoint は url_for の名前（どちらも無ければリンクなし）。subtabs は出すサブタブ（None ならすべて）
 UI_NOTICE = {
     "id": "hub-ui-2026-11",
     "ja": "<b>タブのUI</b>が刷新。ダークモードに対応し、コンテンツの<b>並び替え</b>もできるように！",
     "en": "The <b>tab UI</b> has been renewed, with dark mode support and <b>reordering</b> of contents!",
     "href": None,
     "until": datetime.date(2026, 12, 5),
+}
+RANDOM_BRAWLER_NOTICE = {
+    "id": "random-brawler-2026-12",
+    "ja": "<b>キャラクタールーレット</b>が刷新。対象の詳しい絞り込みや<b>複数体の同時抽選</b>、履歴の確認ができるように！",
+    "en": "The <b>Random Brawler Selector</b> has been renewed, with detailed filters, <b>multiple picks at once</b>, and history!",
+    "endpoint": "random_brawler",
+    "subtabs": ("all", "brawlers"),
+    "until": datetime.date(2026, 12, 26),
 }
 
 HUBS: dict[str, dict[str, Any]] = {
@@ -232,7 +241,7 @@ HUBS: dict[str, dict[str, Any]] = {
         ),
     },
     "tools": {
-        "title_ja": "ツール", "title_en": "Tools", "ad_unit": "tools_hub", "notice": UI_NOTICE,
+        "title_ja": "ツール", "title_en": "Tools", "ad_unit": "tools_hub", "notice": RANDOM_BRAWLER_NOTICE,
         "subtabs": (
             # 大会開催ツールは「すべて」でもいちばん先頭（今と同じ）
             _sub("all", "mastery_gold.png", "mastery", "すべて", "All",
@@ -459,9 +468,21 @@ def build(request, lang: str, hub: str, *, account_orders: dict | None = None, t
         "title": HUBS[hub]["title_ja"] if ja else HUBS[hub]["title_en"],
         "ad_unit": HUBS[hub]["ad_unit"],
         "subtabs": subtabs,
-        "notice": {"id": notice["id"], "html": notice["ja"] if ja else notice["en"], "href": notice["href"]}
-        if notice and _active(notice["until"], now) else None,
+        "notice": _notice(notice, request, lang, ja) if notice and _active(notice["until"], now) else None,
         "js": js,
+    }
+
+
+def _notice(notice: dict[str, Any], request: Any, lang: str, ja: bool) -> dict[str, Any]:
+    """お知らせを画面に渡す形にする（リンクの解決・出すサブタブ）。"""
+    href = notice.get("href")
+    if not href and notice.get("endpoint"):
+        href = str(cached_url_for({"request": request}, notice["endpoint"], lang=lang))
+    return {
+        "id": notice["id"],
+        "html": notice["ja"] if ja else notice["en"],
+        "href": href,
+        "subtabs": list(notice["subtabs"]) if notice.get("subtabs") else None,
     }
 
 
