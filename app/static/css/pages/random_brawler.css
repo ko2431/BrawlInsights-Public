@@ -11,8 +11,9 @@
     --rb-ink: #111;
     --rb-stage: linear-gradient(180deg, #f5f6f9 0%, #eef0f4 100%);
     --rb-ease: cubic-bezier(.32, .72, 0, 1);
-    max-width: 640px;
 }
+/* 見出し・説明はほかのツールと同じ（page-title--main・tools-page__description）。タブから下だけ幅を絞る */
+.rb-main { max-width: 640px; }
 .dark .rb {
     --rb-accent: #4a9df0;
     --rb-accent-soft: rgba(74, 157, 240, .18);
@@ -24,8 +25,6 @@
     --rb-stage: linear-gradient(180deg, #2b2b2e 0%, #262628 100%);
 }
 .rb [x-cloak] { display: none !important; }
-.rb__title { margin-bottom: 6px; padding-bottom: 0; border-bottom: 0; }
-.rb__lead { margin: 0 0 12px; font-size: 13.5px; line-height: 1.55; color: var(--rb-sub); }
 
 /* ---------------------------------------------------------------- セグメント */
 .rb-seg {
@@ -524,9 +523,6 @@
 .rb-save__form input { flex: 1; min-width: 0; height: 36px; padding: 0 10px; border: 0; border-radius: 10px; background: var(--sheet-ground); color: inherit; font-size: 16px; outline: none; }
 .rb-save__form input:focus { box-shadow: 0 0 0 2px var(--sheet-accent); }
 
-@media (max-width: 839px) {
-    .rb__title { font-size: 26px; }
-}
 @media (prefers-reduced-motion: reduce) {
     .rb-bandrow.is-pop .rb-strip__it.is-hit { animation: none; }
 }

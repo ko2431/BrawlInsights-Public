@@ -3428,6 +3428,13 @@
 .opacity-50 { opacity: 0.5; }
 .opacity-100 { opacity: 1; }
 
+/* キャラクタールーレットの見出し（長いので、狭い画面では小さくして1行に収める） */
+@media (max-width: 539px) {
+    .random-brawler-page-title--main {
+        font-size: 31px;
+    }
+}
+
 @media (max-width: 539px) {
     .skin-ranking-page-title--main {
         font-size: 31px;

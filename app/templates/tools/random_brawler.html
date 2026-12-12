@@ -24,8 +24,13 @@
     </div>
     {% endif %}
 
-    <h1 class="page-title--main rb__title">{% if ja %}キャラクタールーレット{% else %}Random Brawler Selector{% endif %}</h1>
-    <p class="rb__lead">{% if ja %}ランダムにキャラクターを決めるツールです。キャラ選びに迷ったときなどにぜひご活用ください！{% else %}A tool to randomly pick brawlers. Give it a try when you can't decide who to play!{% endif %}</p>
+    <h1 class="page-title--main random-brawler-page-title--main">{% if ja %}キャラクタールーレット{% else %}Random Brawler Selector{% endif %}</h1>
+    <p class="tools-page__description">
+        {% if ja %}ランダムにキャラクターを決めるツールです。キャラ選びに迷ったときなどにぜひご活用ください！{% else %}A tool to randomly pick brawlers. Give it a try when you can't decide who to play!{% endif %}
+    </p>
+
+    {# タブから下（PC では幅を絞る） #}
+    <div class="rb-main">
 
     {# ルーレット｜履歴 #}
     <div class="rb-seg" role="tablist">
@@ -186,6 +191,8 @@
             </div>
         </template>
     </section>
+
+    </div>
 
     {# バナー広告（いちばん下のまま） #}
     {% include "components/ad_banner.html" %}
