@@ -19,7 +19,7 @@ from pydantic import BaseModel, Field
 from app.core.logger import logger
 # [この部分は公開用リポジトリでは非公開にされています]
 from app.core.templating import cached_url_for, templates
-from app.db.db import get_shared_db, get_db_connection_for_bg_task
+from app.db.db import get_shared_db, get_db_connection_for_bg_task, is_transient_pg_error, log_transient_pg_warning
 from app.core.cache import get_cache, set_cache
 from app.services.player_account_service import build_player_account_options, get_player_accounts_brawler_data, resolve_user_player_tag
 from app.services.brawl_service import (Player, get_player, get_player_from_db, calc_num_of_available_brawlers, get_available_brawlers,

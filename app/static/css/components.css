@@ -1488,6 +1488,56 @@
 .dark .home-special-reward--green .home-special-reward__title { color: #e8fcf0; }
 .dark .home-special-reward--blue .home-special-reward__title { color: #e8f2fc; }
 .dark .home-special-reward--purple .home-special-reward__title { color: #f2e8fc; }
+/* 大会開催ツールの告知（関わっている大会の名前と状態・公開の大会の件数。チェックイン中はバナーごと赤）。
+   左に主催・副主催の札、右に状態の札（ツールタブの帯の .hub-s-role・.hub-s-state を、バナーの色に合わせたもの） */
+.home-special-reward__title b { font-variant-numeric: tabular-nums; }
+.home-special-reward__role {
+    flex: none;
+    padding: 0 7px;
+    border-radius: 7px;
+    background: #1f8f3a;
+    color: #fff;
+    font-size: 11.5px;
+    font-weight: 700;
+    line-height: 1.7;
+}
+.dark .home-special-reward__role { background: #e8fcf0; color: #1a452d; }
+.home-special-reward--red .home-special-reward__role { background: #c4302b; }
+.dark .home-special-reward--red .home-special-reward__role { background: #fce8e8; color: #5a1a1a; }
+.home-special-reward__state {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .62);
+    color: #2c5e3f;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.3;
+    white-space: nowrap;
+}
+.dark .home-special-reward__state { background: rgba(0, 0, 0, .22); color: #cfeedd; }
+.home-special-reward__state--live { color: #1f8f3a; }
+.dark .home-special-reward__state--live { color: #7be39a; }
+.home-special-reward__state--alert { color: #c4302b; }
+.dark .home-special-reward__state--alert { background: rgba(0, 0, 0, .28); color: #ffb3ae; }
+.home-special-reward__state--alert::before,
+.home-special-reward__state--live::before {
+    content: "";
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+}
+/* 大会開催ツールの赤い丸（tournaments.css の .tn-live-dot）と同じ点滅 */
+.home-special-reward__state--alert::before { background: #ff3b30; animation: home-tn-pulse 1.4s ease-in-out infinite; }
+.home-special-reward__state--live::before { background: #28a745; }
+@keyframes home-tn-pulse { 50% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) {
+    .home-special-reward__state--alert::before { animation: none; }
+}
 .home-special-reward__info {
     flex-shrink: 0;
     display: inline-flex;

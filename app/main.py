@@ -154,7 +154,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="Brawl Insights",
     description="ブロスタの戦績Webアプリ",
-    version="15.4.122",
+    version="15.4.124",
     lifespan=lifespan, # lifespan を指定
     docs_url=None,    # Swagger UI を無効化
     redoc_url=None    # ReDoc を無効化
@@ -1063,8 +1063,8 @@ async def home(request: Request, lang: str, db: asyncpg.Connection | None = Depe
         else:
             logger.warning(f"ホーム特別報酬バナーの取得中にエラーが発生しました: {e}", exc_info=True)
 
-    # 大会開催ツールの告知バナー（大会管理画面の「公開設定」で切り替える）
-    tournament_home_banner = False
+    # 大会開催ツールの告知バナー（大会管理画面の「公開設定」で切り替える）。関わっている大会の状態か、公開の大会の件数
+    tournament_home_banner = None
     # [この部分は公開用リポジトリでは非公開にされています]
 
     context = {
