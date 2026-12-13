@@ -403,25 +403,27 @@
                             {% if lang == "ja" %}スペシャルミッション{% else %}Special Mission{% endif %}
                         </span>
 
+                        {% if lang == "ja" %}
                         <div class="info-item bonus-token-info-item" style="width: 100%; flex-direction: column; align-items: flex-start;">
                             {% if not is_survey_cleared %}
                             {# アンケートの回が切り替わったらリンクとaccount.pyのギフトコードを更新する #}
-                            <a href="https://forms.gle/6G73YAPndEL83caN8" style="text-decoration: none; display: block;" target="_blank">
+                            <a href="https://forms.gle/9R1R2A9iZXfWsyEaA" style="text-decoration: none; display: block;" target="_blank">
                             {% endif %}
                                 <div class="info-item__value bonus-token-button bonus-mission-button {% if is_survey_cleared %}cleared{% endif %}" {% if is_survey_cleared %}style="cursor: default;"{% endif %}>
                                     <span style="font-weight: bold; margin-right: 6px;">+100</span>
                                     {% if is_survey_cleared %}
                                         <img src="{{ url_for('static', path='/images/ui/checkmark.png') }}" class="cleared-icon" alt="Cleared">
                                     {% endif %}
-                                    <span>{% if lang == "ja" %}第7弾アンケートに回答{% else %}Complete 7th User Survey{% endif %}</span>
+                                    <span>第8弾アンケートに回答</span>
                                 </div>
                             {% if not is_survey_cleared %}
                             </a>
                             {% endif %}
-                            {% if lang == "ja" and not is_survey_cleared %}
+                            {% if not is_survey_cleared %}
                             <span style="font-size: 0.8em; margin-top: 2px;">もれなく100トークン+抽選で2名にブロスタパス！</span>
                             {% endif %}
                         </div>
+                        {% endif %}
                         <div class="info-item bonus-token-info-item" style="width: 100%; flex-direction: column; align-items: flex-start;">
                             <a href="https://discord.com/servers/brawl-insights-1129770095158239272" style="text-decoration: none; display: block;" target="_blank">
                                 <div class="info-item__value bonus-token-button bonus-mission-button {% if is_discord_joined %}cleared{% endif %}" {% if is_discord_joined %}style="cursor: default;"{% endif %}>
