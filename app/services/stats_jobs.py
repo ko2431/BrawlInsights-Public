@@ -36,6 +36,8 @@ HISTORY_BUCKET_SQL = """CASE
     ELSE '500+' END"""
 ACTIVE_DAYS = 30
 ACTIVITY_LIVE_START = datetime.date(2026, 12, 6)  # 01:47頃に通常計測を開始
+CUTOVER_MARK = "backfill.cutover"
+CUTOVER_END = ACTIVITY_LIVE_START + datetime.timedelta(days=29)
 ACTIVITY_METRICS = ("users.dau", "users.dau_pv", "users.wau", "users.mau", "users.activity_days_recorded")
 PLATFORM_BITS = {"web": 1, "ios": 2, "android": 4, "app": 8}
 
@@ -195,6 +197,14 @@ async def lock_activity_day(db: asyncpg.Connection, day: datetime.date) -> None:
     await db.execute("SELECT pg_advisory_xact_lock(8304, $1::int)", day.toordinal())
 
 
+async def cutover_complete(db: asyncpg.Connection) -> bool:
+    return await db.fetchval(
+        """SELECT EXISTS(SELECT FROM stats_daily WHERE date=$1 AND metric=$2
+           AND source='log' AND value=1 AND dims ~ '^[0-9a-f]{128}$')""",
+        ACTIVITY_LIVE_START, CUTOVER_MARK,
+    )
+
+
 async def activity_protected(db: asyncpg.Connection, day: datetime.date) -> bool:
     """実測以外の活動指標や復元済みの日を、日次処理で書き換えない。"""
     return await db.fetchval(
@@ -207,7 +217,7 @@ async def activity_protected(db: asyncpg.Connection, day: datetime.date) -> bool
 async def write_activity(db: asyncpg.Connection, day: datetime.date) -> int:
     """その日の DAU などを書き直す（前の行を消してから書く。書かない指標の古い行を残さないため）。"""
     async with db.transaction():
-        if day < ACTIVITY_LIVE_START:
+        if day <= CUTOVER_END:
             await lock_activity_day(db, day)
         if await activity_protected(db, day):
             return 0
@@ -222,6 +232,13 @@ async def write_activity(db: asyncpg.Connection, day: datetime.date) -> int:
             "DELETE FROM stats_daily WHERE date = $1 AND metric = ANY($2::text[]) AND source='live'",
             day, list(ACTIVITY_METRICS)
         )
+        # 通常集計で初めて7日・30日がそろう窓にも補完元を引き継ぐ。
+        boundary = {ACTIVITY_LIVE_START + datetime.timedelta(days=6): "users.wau",
+                    CUTOVER_END: "users.mau"}.get(day)
+        if boundary and await cutover_complete(db):
+            mixed = [r for r in rows if r[0] == boundary]
+            return (await set_daily(db, day, (r for r in rows if r[0] != boundary))
+                    + await set_daily(db, day, mixed, source="mixed"))
         return await set_daily(db, day, rows)
 
 

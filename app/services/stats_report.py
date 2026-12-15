@@ -70,7 +70,9 @@ def render(start, end, results, events) -> str:
         if metric.key.startswith("log."):
             notes.add("ログ復元は日英のアクセスログで観測できた範囲です。実測とは対象経路が異なります。")
         partial = None
-        if metric.since == stats_registry.LIVE_1206 or metric.key == "users.dau":
+        if metric.since == stats_registry.LIVE_1206 or (
+            metric.key == "users.dau" and any(t == "2026-12-06" and src == "live" for t, _, src in points)
+        ):
             partial = datetime.date(2026, 12, 6)
         elif metric.since == stats_registry.LIVE_1207:
             partial = datetime.date(2026, 12, 7)

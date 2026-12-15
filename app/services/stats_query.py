@@ -22,7 +22,7 @@ from app.db.db import acquire_shared_db
 from app.services import stats_registry
 from app.services.stats_collector import JST, LATENCY_BUCKETS_MS
 from app.services.stats_registry import Metric
-from app.services.stats_jobs import ACTIVITY_LIVE_START
+from app.services.stats_jobs import ACTIVITY_LIVE_START, cutover_complete
 
 ACTIVITY_WINDOWS = {"users.dau": 1, "users.dau_pv": 1, "users.wau": 7, "users.mau": 30}
 
@@ -255,15 +255,17 @@ async def _base_series(
         groups[group[0] if by else TOTAL_KEY, period].append((t, value, source))
     out: dict[str, dict[Any, float]] = {}
     sources = {}
+    completed = None
     for (key, period), items in groups.items():
         # 活動指標は欠測と実測開始日の部分記録を集計後も識別する。
         window = ACTIVITY_WINDOWS.get(metric.key)
         if partial is not None and window and not hourly:
             left = max(period, start)
             right = min(_period_last_day(period, grain), end)
-            if len(items) < (right - left).days + 1 or (
-                left - datetime.timedelta(days=window - 1) <= ACTIVITY_LIVE_START <= right
-            ):
+            crosses = left - datetime.timedelta(days=window - 1) <= ACTIVITY_LIVE_START <= right
+            if crosses and completed is None:
+                completed = await cutover_complete(db)
+            if len(items) < (right - left).days + 1 or (crosses and not completed):
                 partial.add((key, period))
         if partial is not None and metric.key.startswith("log.") and grain != "day":
             if len(items) < _period_days(start, end, period, grain):

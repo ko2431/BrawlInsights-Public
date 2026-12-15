@@ -359,6 +359,15 @@ async def test_user_view_sync_splits_days_and_platforms(fake_redis, view_sync, t
             ("2026-12-06", 900002, 1, 1),
         ]
         assert await conn.fetchval("SELECT pv_count FROM users WHERE id = 900001") == 2
+        # 補完後の初日だけは遅延同期で再加算せず、別日と通常の累計は維持する。
+        await conn.execute("INSERT INTO stats_daily(date,metric,dims,value,source) "
+                           "VALUES('2026-12-06','backfill.cutover',repeat('a',128),1,'log')")
+        _put_views(fake_redis, pv={"900001": "2"}, last_viewed={},
+                   activity={"20261206": {"900001:web": "1"}, "20261205": {"900001:web": "1"}})
+        await view_sync.sync_user_view_data_from_redis(conn)
+        assert await conn.fetchval("SELECT pv_count FROM users WHERE id = 900001") == 4
+        assert await conn.fetchval("SELECT pv FROM user_activity_daily WHERE date='2026-12-06' AND user_id=900001") == 1
+        assert await conn.fetchval("SELECT pv FROM user_activity_daily WHERE date='2026-12-05' AND user_id=900001") == 2
         await conn.execute("DELETE FROM users WHERE id IN (900001, 900002)")
         await _clear_stats_tables(conn)
 
