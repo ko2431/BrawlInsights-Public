@@ -67,6 +67,8 @@ def render(start, end, results, events) -> str:
         label = metric.label + ("（ボットを含む）" if metric.key == "req.count" else "")
         change = "—"
         # 初日の計測が途中からの指標を増減ランキングに含めない
+        if metric.key.startswith("log."):
+            notes.add("ログ復元は日英のアクセスログで観測できた範囲です。実測とは対象経路が異なります。")
         partial = None
         if metric.since == stats_registry.LIVE_1206 or metric.key == "users.dau":
             partial = datetime.date(2026, 12, 6)
@@ -76,7 +78,7 @@ def render(start, end, results, events) -> str:
             notes.add(f"{partial}は一部の指標が途中からの計測のため、該当指標は比較対象外です。")
         elif result["series"] and result["series"][0].get("partial"):
             notes.add(f"{label}は部分記録のため比較対象外です。")
-        elif any(src in ("log", "mixed") for _, _, src in points) and {s for _, _, s in points} != {"log"}:
+        elif any(src in ("log", "mixed") for _, _, src in points) and {s for _, v, s in points if v is not None} != {"log"}:
             notes.add(f"{label}は計測方法が異なるため比較対象外です。")
         elif cur is not None and prev:
             pct = (cur / prev - 1) * 100
@@ -102,6 +104,9 @@ def render(start, end, results, events) -> str:
 
 async def report(categories: frozenset[str], start: datetime.date, end: datetime.date) -> str:
     keys = [key for key in KEYS if stats_registry.METRICS[key].category in categories]
+    if start <= stats_registry.LOG_END and end >= stats_registry.LOG_START:
+        keys.extend(k for k in ("log.requests", "log.pageviews", "log.errors")
+                    if stats_registry.METRICS[k].category in categories)
     results = await stats_query.cached_series_batch(
         keys, start - (end - start) - DAY, end, grain="day", by=None, where=(), top=10,
     )

@@ -37,6 +37,51 @@
     const L = (metric, o) => ({ type: 'line', metric, ...o });
     const MULTI = (key, title, unit, metrics, o) => ({ type: 'multi', key, title, unit, metrics, ...o });
     const BY_SERVER = { by: ['server'], initialBy: 'server', fixedBy: true };
+    const logBy = ['route', 'platform', 'lang', 'auth', 'bot'];
+    const LOG_CARDS = {
+        access: [
+            L('log.requests', { by: logBy, span: 2 }),
+            L('log.pageviews', { by: logBy, span: 2 }),
+            L('log.referrer', { by: ['origin'], initialBy: 'origin' }),
+            L('log.players_viewed'),
+        ],
+        system: [
+            L('log.response_time', { by: ['server'], span: 2 }),
+            L('log.errors', { by: ['status', 'route'] }),
+            L('log.error_rate', { by: ['route'] }),
+            L('log.route_time', { by: ['route'], initialBy: 'route', fixedBy: true, span: 2 }),
+        ],
+    };
+    const english = document.documentElement.lang === 'en';
+    const logTitles = {
+        'log.requests': 'Requests', 'log.pageviews': 'Page views', 'log.referrer': 'Referrers',
+        'log.players_viewed': 'Unique player tags viewed per day', 'log.response_time': 'Response time',
+        'log.errors': 'HTTP errors', 'log.error_rate': 'HTTP error rate', 'log.route_time': 'Response time by page',
+    };
+    const logHelp = {
+        'log.requests': 'Requests to Japanese and English routes, including bots. Earlier logs lack login or platform data. Short user agents can prevent bot classification.',
+        'log.pageviews': 'Successful GET requests to known pages, including bots. Excludes API calls and fragments.',
+        'log.referrer': 'Referrers for page views since July 11, 2025. A missing referrer does not necessarily mean direct traffic.',
+        'log.players_viewed': 'Distinct player tags on profile, battle and stats pages since July 11, 2025. Weekly and monthly points show daily averages.',
+        'log.response_time': 'Percentiles estimated from response time buckets. Server breakdown defaults to p95.',
+        'log.errors': 'HTTP 4xx and 5xx responses.',
+        'log.error_rate': 'Percentage of recorded responses with a 4xx or 5xx status.',
+        'log.route_time': 'Estimated p95 response time by page.',
+    };
+    const logDims = { route: 'Page', platform: 'Platform', lang: 'Language', auth: 'Login', bot: 'Bot', origin: 'Referrer', server: 'Server', status: 'Status' };
+    function logLabel(s, by) {
+        if (!english || !inLogs()) return s.label;
+        if (by === 'bot') return ({0: 'Not flagged', 1: 'Bot', unknown: 'Undetermined'})[s.key] || s.label;
+        return ({total: 'Total', unobserved: 'Not recorded', unknown: 'Unknown', '(unknown)': 'Unknown page', '(other)': 'Other',
+            none: 'No referrer', internal: 'Internal', invalid: 'Invalid', other: 'Other sites', in: 'Signed in', out: 'Signed out',
+            app: 'App', ja: 'Japanese', en: 'English', parent: 'Parent', child: 'Child', p50: 'Median', p95: 'p95'})[s.key] || s.label;
+    }
+    const sourcePanel = root.querySelector('.as-source');
+    const logEnd = root.querySelector('[data-ctl="log-end"]');
+    let useLogs = false;
+    const hasLogs = () => sourcePanel && CAT?.logRange && LOG_CARDS[S.tab]?.some(c => metricOf(c.metric));
+    const inLogs = () => useLogs && hasLogs();
+
     const TAB_CARDS = {
         overview: [{ type: 'tiles', span: 2 }, { type: 'movers' }, { type: 'notes' }],
         users: [
@@ -174,8 +219,9 @@
     const jstToday = () => new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
     const addDays = (ymd, n) => new Date(Date.parse(ymd + 'T00:00:00Z') + n * DAY_MS).toISOString().slice(0, 10);
     const daysBetween = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / DAY_MS);
-    const hourlyAllowed = () => S.range !== 'all' && S.range <= HOURLY_MAX_RANGE;
+    const hourlyAllowed = () => !inLogs() && S.range !== 'all' && S.range <= HOURLY_MAX_RANGE;
     function grainOptions() {
+        if (english && inLogs()) return [['auto', 'Auto'], ['day', 'Day'], ['week', 'Week'], ['month', 'Month']];
         const opts = [['auto', '自動'], ['day', '日'], ['week', '週'], ['month', '月']];
         if (hourlyAllowed()) opts.splice(1, 0, ['hour', '時']);
         return opts;
@@ -183,8 +229,10 @@
     function period() {
         // 概要タブは常に昨日までの日次集計、それ以外は1時間ごと選択時のみ今日まで
         const hourly = S.tab !== 'overview' && S.grain === 'hour' && hourlyAllowed();
-        const to = hourly ? jstToday() : addDays(jstToday(), -1);
-        const from = S.range === 'all' ? FIRST_DAY : addDays(to, -(S.range - 1));
+        const to = inLogs() ? (S.range === 'all' ? CAT.logRange.to : logEnd.value) : hourly ? jstToday() : addDays(jstToday(), -1);
+        const first = inLogs() ? CAT.logRange.from : FIRST_DAY;
+        const candidate = S.range === 'all' ? first : addDays(to, -(S.range - 1));
+        const from = inLogs() && candidate < first ? first : candidate;
         const grain = S.tab === 'overview' ? 'day' : hourly ? 'hour' : S.grain !== 'auto' && S.grain !== 'hour' ? S.grain : (S.range === 'all' ? 'month' : S.range >= 365 ? 'week' : 'day');
         return { from, to, grain, days: daysBetween(from, to) + 1 };
     }
@@ -197,6 +245,11 @@
     const nf = (n, d) => (n == null || isNaN(n) ? '—' : Number(n).toLocaleString('ja-JP', { maximumFractionDigits: d == null ? 0 : d, minimumFractionDigits: 0 }));
     function fmt(v, unit, compact) {
         if (v == null || isNaN(v)) return '—';
+        if (inLogs() && unit === '件') return nf(v, 1) + (english ? '' : '件');
+        if (english && inLogs()) {
+            if (unit === 'ミリ秒') return nf(v, 1) + ' ms';
+            if (unit === '回') return nf(v, v % 1 ? 1 : 0);
+        }
         if (unit === '%') return nf(v, 1) + '%';
         if (unit === 'バイト') {
             const u = ['B', 'KB', 'MB', 'GB', 'TB']; let i = 0; let x = v;
@@ -495,6 +548,7 @@
     // ---------- カードの外枠 ----------
     function helpText(m) {
         if (!m) return '';
+        if (english && logHelp[m.key]) return logHelp[m.key];
         return [m.desc, m.since ? `記録開始: ${m.since}` : '', m.note ? `注意: ${m.note}` : '', m.unit ? `単位: ${m.unit}` : ''].filter(Boolean).join('\n');
     }
     function cardHtml(spec, title, help) {
@@ -503,7 +557,7 @@
             <div class="as-card__tools"></div></div><div class="as-card__body"><p class="as-empty">読み込み中…</p></div></section>`;
     }
     const seg = (name, value, opts, small) => `<span class="as-seg${small ? ' as-seg--s' : ''}" data-seg="${name}">${opts.map(([v, l]) => `<button type="button" data-v="${esc(v)}"${String(v) === String(value) ? ' class="is-on"' : ''}>${esc(l)}</button>`).join('')}</span>`;
-    const copyBtn = '<button type="button" class="as-copy" data-act="copy" data-tip="このカードの数値と定義がMarkdown形式でコピーされます">AI用にコピー</button>';
+    const copyBtn = english ? '<button type="button" class="as-copy" data-act="copy" data-tip="Copy values and definitions as Markdown">Copy for AI</button>' : '<button type="button" class="as-copy" data-act="copy" data-tip="このカードの数値と定義がMarkdown形式でコピーされます">AI用にコピー</button>';
 
     function mount(el, config) {
         if (!window.Chart || !el) return null;
@@ -543,12 +597,13 @@
         const byOpts = (spec.by || []).filter((d) => m.dims.some((x) => x.key === d));
         const saved = Object.prototype.hasOwnProperty.call(S.by, spec.key) ? S.by[spec.key] : (spec.initialBy || '');
         const by = byOpts.includes(saved) || (saved === '' && !spec.fixedBy) ? saved : (spec.initialBy || '');
-        const dimLabel = (k) => (m.dims.find((x) => x.key === k) || {}).label || k;
-        const segOpts = [...(spec.fixedBy ? [] : [['', allLabelOf(m)]]), ...byOpts.map((k) => [k, dimLabel(k)])];
+        const dimLabel = (k) => (english && inLogs() && logDims[k]) || (m.dims.find((x) => x.key === k) || {}).label || k;
+        const segOpts = [...(spec.fixedBy ? [] : [['', english && inLogs() ? 'All' : allLabelOf(m)]]), ...byOpts.map((k) => [k, dimLabel(k)])];
         card.querySelector('.as-card__tools').innerHTML = (segOpts.length > 1 ? seg('by', by, segOpts, true) : '') + copyBtn;
         const body = card.querySelector('.as-card__body');
 
-        const canCompare = S.compare && S.range !== 'all' && !by;
+        const canCompare = S.compare && S.range !== 'all' && !by && (!inLogs() ||
+            (m.kind === 'flow' && G.grain === 'day' && addDays(P.from, -P.days) >= CAT.logRange.from));
         const [main, prev, notes] = await Promise.all([
             fetchSeries({ metric: m.key, from: G.from, to: G.to, grain: G.grain, by, where: spec.where, top: spec.top || 8 }),
             canCompare ? fetchSeries({ metric: m.key, from: addDays(G.from, -P.days), to: addDays(G.from, -1), grain: G.grain, where: spec.where }) : null,
@@ -561,15 +616,22 @@
         const hasData = series.some((s) => s.points.some((p) => p[1] != null));
         destroyIn(card);
         if (!hasData) {
+            if (english && inLogs()) {
+                body.innerHTML = '<p class="as-empty">No records for this period</p>';
+                return;
+            }
             body.innerHTML = `<p class="as-empty">この期間の記録はありません${main.first ? `（${esc(main.first)}から記録）` : m.since ? `（${esc(m.since)}）` : ''}</p>`;
             return;
         }
         const totalSeries = series.length === 1 && series[0].key === 'total' ? series[0] : null;
-        const now = totalSeries ? periodValue(m.kind, totalSeries.points.map((p) => p[1])) : null;
+        // 率や日別の重複除外数を、分母の異なる週・月の単純平均として表示しない。
+        const showTotal = totalSeries && !(inLogs() && (m.kind === 'ratio' || (m.kind === 'distinct' && G.grain !== 'day')));
+        const now = showTotal ? periodValue(m.kind, totalSeries.points.map((p) => p[1])) : null;
         const prevNow = prev && prev.series[0] ? periodValue(m.kind, prev.series[0].points.map((p) => p[1])) : null;
         const comparePrev = prev?.series[0] && comparable(totalSeries, prev.series[0]);
         const latestEstimate = totalSeries && m.kind === 'snapshot' && totalSeries.points.filter((p) => p[1] != null).pop()?.[2] === 'estimate';
-        const nowHtml = totalSeries ? `<div class="as-card__now"><b>${fmt(now, m.unit)}</b><span class="as-card__cap">${valueWord(m.kind)}${latestEstimate ? sourceSuffix('estimate') : periodNote(totalSeries, totalSeries.points)}</span>${prev ? deltaHtml(now, comparePrev ? prevNow : null, m.unit) : ''}</div>` : '';
+        const summaryWord = english && inLogs() ? (m.kind === 'flow' ? 'Total' : 'Average') : valueWord(m.kind);
+        const nowHtml = showTotal ? `<div class="as-card__now"><b>${fmt(now, m.unit)}</b><span class="as-card__cap">${summaryWord}${latestEstimate ? sourceSuffix('estimate') : periodNote(totalSeries, totalSeries.points)}</span>${prev ? deltaHtml(now, comparePrev ? prevNow : null, m.unit) : ''}</div>` : '';
         const vnotes = visibleNotes(notes);
         body.innerHTML = `${nowHtml}<div class="as-chart${spec.span === 2 ? ' as-chart--l' : ''}"><canvas></canvas></div>${fallbackNote(G)}`;
 
@@ -580,7 +642,7 @@
         const datasets = series.map((s, i) => {
             const single = series.length === 1;
             const color = s.key === '(other)' ? OTHER_COLOR : (single ? th.accent : PALETTE[i % PALETTE.length]);
-            const base = { label: s.label, pointNotes: pointNotes(s), data: s.points.map((p) => p[1]), borderColor: color, backgroundColor: color, spanGaps: false };
+            const base = { label: logLabel(s, by), pointNotes: pointNotes(s), data: s.points.map((p) => p[1]), borderColor: color, backgroundColor: color, spanGaps: false };
             if (useBars) return { ...base, type: 'bar', borderRadius: 3, maxBarThickness: 26, stack: stacked ? 's' : undefined, backgroundColor: single ? color + 'e6' : color };
             return { ...base, type: 'line', tension: 0.25, pointRadius: periods.length <= 31 ? 2 : 0, pointHoverRadius: 4, borderWidth: 2, ...estimateStyle(s.points),
                 fill: stacked ? (i === 0 ? 'origin' : '-1') : (single ? 'origin' : false),
@@ -862,7 +924,7 @@
 
     // ---------- 定義の一覧にあってカードの無い指標（タブの最後に汎用のカードで出す） ----------
     function genericCards(tab, used) {
-        return Object.values(CAT.metrics).filter((m) => m.tab === tab && !m.hidden && !used.has(m.key)).map((m) => {
+        return Object.values(CAT.metrics).filter((m) => m.tab === tab && !m.key.startsWith('log.') && !m.hidden && !used.has(m.key)).map((m) => {
             const dims = m.dims.map((d) => d.key);
             if (dims[0] === 'n') return { type: 'dist', metric: m.key };
             if (m.derived && dims[0] === 'q') return L(m.key, { by: dims.slice(1) });
@@ -873,6 +935,7 @@
 
     // ---------- 全体 ----------
     function cardsOf(tab) {
+        if (inLogs()) return LOG_CARDS[tab].map(c => ({ ...c, key: c.metric, title: english ? logTitles[c.metric] : null }));
         const list = (TAB_CARDS[tab] || []).slice();
         if (tab !== 'overview') {
             const used = new Set();
@@ -894,7 +957,17 @@
         charts = [];
         renderControls();
         const P = period();
-        root.querySelector('[data-ctl="label"]').textContent = `${P.from.replace(/-/g, '/')}〜${P.to.replace(/-/g, '/')}（${grainWord[P.grain]}）`;
+        const report = root.querySelector('a[download="stats-report.md"]');
+        if (report) {
+            if (!report.dataset.live) {
+                report.dataset.live = report.href;
+                report.dataset.liveLabel = report.textContent;
+            }
+            report.hidden = !!inLogs() && P.days > 90;
+            report.href = inLogs() ? report.dataset.live + '?from=' + P.from + '&to=' + P.to : report.dataset.live;
+            report.textContent = inLogs() ? (english ? 'Report for this period (Markdown)' : '選択期間のレポート（Markdown）') : report.dataset.liveLabel;
+        }
+        root.querySelector('[data-ctl="label"]').textContent = english && inLogs() ? `${P.from} – ${P.to} (${P.grain})` : `${P.from.replace(/-/g, '/')}〜${P.to.replace(/-/g, '/')}（${grainWord[P.grain]}）`;
         const body = root.querySelector('.as-body');
         const cards = cardsOf(S.tab).filter((c) => !c.metric || metricOf(c.metric));
         body.innerHTML = `<div class="as-grid">${cards.map((c) => {
@@ -912,12 +985,24 @@
         if (window.biGlassTabs) window.biGlassTabs.refresh();
     }
     function renderControls() {
-        if (S.grain === 'hour' && !hourlyAllowed()) S.grain = 'auto';
-        root.querySelector('[data-ctl="range"]').outerHTML = seg('range', S.range, RANGES).replace('class="as-seg"', 'class="as-seg" data-ctl="range"');
-        root.querySelector('[data-ctl="grain"]').outerHTML = seg('grain', S.grain, grainOptions()).replace('class="as-seg"', 'class="as-seg" data-ctl="grain"');
+        if (sourcePanel) {
+            sourcePanel.hidden = !hasLogs();
+            sourcePanel.querySelectorAll('button').forEach(b => {
+                const selected = b.dataset.v === (inLogs() ? 'log' : 'live');
+                b.classList.toggle('is-on', selected);
+                b.setAttribute('aria-pressed', String(selected));
+            });
+            sourcePanel.querySelector('small').hidden = !inLogs();
+            logEnd.parentElement.hidden = !inLogs() || S.range === 'all';
+        }
+        if (S.grain === 'hour' && !hourlyAllowed() && !inLogs()) S.grain = 'auto';
+        root.querySelector('[data-ctl="range"]').outerHTML = seg('range', S.range, english && inLogs() ? [[7,'7d'],[30,'30d'],[90,'90d'],[365,'1y'],['all','All']] : RANGES).replace('class="as-seg"', 'class="as-seg" data-ctl="range"');
+        root.querySelector('[data-ctl="grain"]').outerHTML = seg('grain', inLogs() && S.grain === 'hour' ? 'auto' : S.grain, grainOptions()).replace('class="as-seg"', 'class="as-seg" data-ctl="grain"');
         const isOverview = S.tab === 'overview';
+        const P = period();
         root.querySelector('[data-ctl="grain"]').hidden = isOverview;
-        root.querySelector('[data-ctl="compare-wrap"]').hidden = isOverview || S.range === 'all';
+        root.querySelector('[data-ctl="compare-wrap"]').hidden = isOverview || S.range === 'all' ||
+            (inLogs() && (P.grain !== 'day' || addDays(P.from, -P.days) < CAT.logRange.from));
         root.querySelector('[data-ctl="compare"]').checked = !!S.compare;
     }
     function setTab(tab) {
@@ -989,6 +1074,7 @@
         const b = e.target.closest('[data-seg] button');
         if (b) {
             const name = b.parentElement.dataset.seg, v = b.dataset.v;
+            if (name === 'source') { useLogs = v === 'log'; render(); return; }
             if (name === 'range') { S.range = v === 'all' ? 'all' : Number(v); save(); render(); return; }
             if (name === 'grain') { S.grain = v; save(); render(); return; }
             if (name === 'by') {
@@ -1009,13 +1095,13 @@
             const text = cardMarkdown(card);
             if (!text) return;
             const onError = () => {
-                act.textContent = 'コピーに失敗しました';
-                setTimeout(() => { act.textContent = 'AI用にコピー'; }, 1800);
+                act.textContent = english ? 'Copy failed' : 'コピーに失敗しました';
+                setTimeout(() => { act.textContent = english ? 'Copy for AI' : 'AI用にコピー'; }, 1800);
             };
             if (!navigator.clipboard || !navigator.clipboard.writeText) { onError(); return; }
             navigator.clipboard.writeText(text).then(() => {
-                act.classList.add('is-done'); act.textContent = 'コピーしました';
-                setTimeout(() => { act.classList.remove('is-done'); act.textContent = 'AI用にコピー'; }, 1600);
+                act.classList.add('is-done'); act.textContent = english ? 'Copied' : 'コピーしました';
+                setTimeout(() => { act.classList.remove('is-done'); act.textContent = english ? 'Copy for AI' : 'AI用にコピー'; }, 1600);
             }).catch(onError);
         } else if (act.dataset.act === 'note-add' || act.dataset.act === 'note-edit') {
             const note = act.dataset.id ? (card._data.notes || []).find((n) => String(n.id) === act.dataset.id) : null;
@@ -1035,13 +1121,22 @@
         e.preventDefault();
         submitNote(form);
     });
+    logEnd?.addEventListener('change', () => {
+        if (!logEnd.value || !logEnd.validity.valid) { logEnd.value = logEnd.defaultValue; return; }
+        logEnd.defaultValue = logEnd.value;
+        render();
+    });
     root.querySelector('[data-ctl="compare"]').addEventListener('change', (e) => { S.compare = e.target.checked; save(); render(); });
 
     // [この部分は公開用リポジトリでは非公開にされています]
 
     // ---------- 開始 ----------
     getJson(API.catalog).then((cat) => {
-        CAT = { tabs: cat.tabs, metrics: Object.fromEntries(cat.metrics.map((m) => [m.key, m])), canAnnotate: !!cat.can_annotate };
+        if (logEnd && cat.log_range) {
+            logEnd.min = cat.log_range.from;
+            logEnd.max = logEnd.defaultValue = logEnd.value = cat.log_range.to;
+        }
+        CAT = { logRange: cat.log_range, tabs: cat.tabs, metrics: Object.fromEntries(cat.metrics.map((m) => [m.key, m])), canAnnotate: !!cat.can_annotate };
         if (!CAT.tabs.some((t) => t.key === S.tab)) S.tab = 'overview';
         renderTabs();
         render();

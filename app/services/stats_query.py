@@ -26,6 +26,10 @@ from app.services.stats_jobs import ACTIVITY_LIVE_START
 
 ACTIVITY_WINDOWS = {"users.dau": 1, "users.dau_pv": 1, "users.wau": 7, "users.mau": 30}
 
+# 切替日の内訳だけが部分記録。リクエストやページPVの合計は分割しない。
+LOG_DIM_TRANSITIONS = {"bot": datetime.date(2025, 7, 29), "platform": datetime.date(2025, 8, 4),
+                       "server": datetime.date(2026, 4, 9)}
+
 CACHE_TTL_SECONDS = 60
 CACHE_KEY = "stats:q:v3:{}"
 OTHER_KEY = "(other)"
@@ -115,6 +119,12 @@ async def _fetch(
                              WHEN min(source) <> max(source) THEN 'mixed'
                              ELSE min(source) END"""
     conds = [f"metric = $1", range_sql]
+    if metric.key.startswith("log."):
+        # 復元値だけを対象にし、実測開始日以降や別の出所は合算しない。
+        params[1] = max(start, stats_registry.LOG_START)
+        params[2] = min(end, stats_registry.LOG_END)
+        conds.append("source = 'log'")
+        source_sql = "'log'::text"
     # 内訳なしの行を使うのは、合計の出し方が row で、内訳も絞り込みも指定しないときだけ
     if metric.total == "row" and not group_dims and not where:
         conds.append("dims = ''")
@@ -136,6 +146,10 @@ async def _fetch(
 
 
 async def first_date(db: asyncpg.Connection, metric_key: str) -> datetime.date | None:
+    if metric_key.startswith("log."):
+        return await db.fetchval("""
+            SELECT min(date) FROM stats_daily WHERE metric=$1 AND source='log' AND date BETWEEN $2 AND $3
+        """, metric_key, stats_registry.LOG_START, stats_registry.LOG_END)
     return await db.fetchval("SELECT min(date) FROM stats_daily WHERE metric = $1", metric_key)
 
 
@@ -194,6 +208,10 @@ def _all_periods(start: datetime.date, end: datetime.date, grain: str) -> list[A
     return periods
 
 
+def _period_days(start, end, period, grain):
+    return (min(end, _period_last_day(period, grain)) - max(start, period)).days + 1
+
+
 async def _base_series(
     db: asyncpg.Connection,
     metric: Metric,
@@ -225,6 +243,12 @@ async def _base_series(
         ]
     else:
         rows = await _fetch(db, metric, start, end, hourly=hourly, group_dims=group_dims, where=where)
+    if metric.key == "log.errors" and partial is not None and not by and not where:
+        # 応答が観測された日だけ、エラー行がなければ0件。欠測日や不明な内訳は補完しない。
+        recorded = {t for t, *_ in rows}
+        responses = await _fetch(db, stats_registry.get("log.status_count"), start, end,
+                                 hourly=False, group_dims=(), where=())
+        rows.extend((t, (), 0.0, source) for t, _, n, source in responses if n and t not in recorded)
     groups = defaultdict(list)
     for t, group, value, source in rows:
         period = t.astimezone(JST).replace(tzinfo=None) if hourly else _period_of(t, grain)
@@ -240,6 +264,9 @@ async def _base_series(
             if len(items) < (right - left).days + 1 or (
                 left - datetime.timedelta(days=window - 1) <= ACTIVITY_LIVE_START <= right
             ):
+                partial.add((key, period))
+        if partial is not None and metric.key.startswith("log.") and grain != "day":
+            if len(items) < _period_days(start, end, period, grain):
                 partial.add((key, period))
         if metric.kind == "snapshot":
             # 週・月の断面では最後に記録された日の値と出どころを組で使う。
@@ -295,7 +322,7 @@ def _percentile(counts: dict[str, float], q: float) -> float | None:
 
 
 async def _latency_series(
-    db: asyncpg.Connection, metric: Metric, start, end, grain, by, where, top
+    db: asyncpg.Connection, metric: Metric, start, end, grain, by, where, top, partial
 ) -> tuple[dict[str, dict[Any, float]], dict[tuple[str, Any], str]]:
     base = stats_registry.get(metric.derive["base"])
     group_key = metric.derive["by"]
@@ -313,12 +340,15 @@ async def _latency_series(
     counts: dict[str, dict[Any, dict[str, float]]] = defaultdict(lambda: defaultdict(lambda: defaultdict(float)))
     weights: dict[str, float] = defaultdict(float)
     origins = defaultdict(set)
+    observed = defaultdict(set)
     for t, group, value, source in rows:
         period = t.astimezone(JST).replace(tzinfo=None) if hourly else _period_of(t, grain)
         name = group[0] if by == group_key else TOTAL_KEY
         counts[name][period][group[-1]] += value
         weights[name] += value
         origins[name, period].add(source)
+        if metric.key.startswith("log.") and grain != "day":
+            observed[name, period].add(t)
     names = sorted(counts, key=lambda n: weights[n], reverse=True)[:top] if by == group_key else [TOTAL_KEY]
     out: dict[str, dict[Any, float]] = {}
     sources = {}
@@ -330,6 +360,8 @@ async def _latency_series(
                 if value is not None:
                     out.setdefault(key, {})[period] = value
                     sources[key, period] = _combined_source(origins[name, period])
+                    if observed and len(observed[name, period]) < _period_days(start, end, period, grain):
+                        partial.add((key, period))
     return out, sources
 
 
@@ -338,7 +370,9 @@ async def _ratio_series(
 ) -> tuple[dict[str, dict[Any, float]], dict[tuple[str, Any], str]]:
     num_metric = stats_registry.get(metric.derive["num"])
     den_metric = stats_registry.get(metric.derive["den"])
-    num, sources = await _base_series(db, num_metric, start, end, grain, by, where, partial)
+    # エラー率の観測範囲は応答数で判定する。エラーのない日には分子の行がない。
+    numerator_partial = None if metric.key == "log.error_rate" else partial
+    num, sources = await _base_series(db, num_metric, start, end, grain, by, where, numerator_partial)
     den, den_sources = await _base_series(db, den_metric, start, end, grain, by, where, partial)
     out: dict[str, dict[Any, float]] = {}
     for key, points in _top(den_metric, den, top).items():
@@ -388,7 +422,7 @@ async def series(
 
     partial = set()
     if metric.derive and metric.derive["op"] == "latency":
-        data, sources = await _latency_series(db, metric, start, end, grain, by, where, top)
+        data, sources = await _latency_series(db, metric, start, end, grain, by, where, top, partial)
         group_dim = by or "q"
     elif metric.derive:
         data, sources = await _ratio_series(db, metric, start, end, grain, by, where, top, partial)
@@ -416,7 +450,12 @@ async def series(
 
     periods = _all_periods(start, end, grain)
     hourly = grain == "hour"
-    if by and metric.key not in ACTIVITY_WINDOWS:
+    if metric.key.startswith("log."):
+        for dim in {by, *(k for k, _ in where)}:
+            change = LOG_DIM_TRANSITIONS.get(dim)
+            if change and start <= change <= end:
+                partial.update((k, _period_of(change, grain)) for k in data)
+    elif by and metric.key not in ACTIVITY_WINDOWS:
         data = {k: v for k, v in data.items() if any(x for x in v.values())}
     latest = max((p for points in data.values() for p in points), default=None)
     # 件数（flow）は、記録が始まった後で行の無い期間を 0 にする（毎時のカウンターは、起きなかった時間に行を書かない）

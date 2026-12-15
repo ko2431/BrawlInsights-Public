@@ -998,3 +998,53 @@ async def test_cached_series_batch_skips_db_on_full_cache_hit(monkeypatch):
 
 
 # [この部分は公開用リポジトリでは非公開にされています]
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_restored_access_series(test_db_pool):
+    from app.services import stats_query
+    start = datetime.date(2025, 7, 7)
+    end = start + datetime.timedelta(days=2)
+    async with test_db_pool.acquire() as db:
+        await _clear_stats_tables(db)
+        for d, n in ((start, 10), (end, 30)):
+            await stats_collector.set_daily(db, d, [
+                ("log.requests", "auth=unobserved;bot=0;lang=ja;platform=unobserved;route=home", n),
+                ("log.server", "bucket=50;server=parent", n),
+                ("log.status_count", "route=home", n),
+                ("req.count", "route=home", 500),
+            ], source="log")
+        await stats_collector.set_daily(db, end, [("log.errors", "route=home;status=404", 2)], source="log")
+        await stats_collector.set_daily(db, start + datetime.timedelta(days=1), [("log.requests", "route=home", 999)])
+
+        async def read(metric, **kw):
+            return (await stats_query.series(db, metric, start, end, **kw))["series"]
+        result, = await read("log.requests", by="auth")
+        assert result["label"] == "未観測"
+        assert result["points"] == [["2025-07-07", 10, "log"], ["2025-07-08", None, None], ["2025-07-09", 30, "log"]]
+        assert not await read("log.requests", where=(("platform", "ios"),))
+        errors, = await read("log.errors")
+        assert [x[1] for x in errors["points"]] == [0, None, 2]
+        for metric, value in [("log.requests", 40), ("log.error_rate", 5), ("log.response_time", 25)]:
+            item, = await read(metric, grain="week", **({"where": (("q", "p50"),)} if metric == "log.response_time" else {}))
+            assert item["points"] == [["2025-07-07", value, "log"]]
+            assert item["partial"] == ["2025-07-07"]
+        switch = datetime.date(2025, 8, 4)
+        await stats_collector.set_daily(db, switch, [
+            ("log.requests", "platform=ios;route=home", 3),
+            ("log.requests", "platform=unobserved;route=home", 7),
+        ], source="log")
+        total = await stats_query.series(db, "log.requests", switch, switch)
+        assert "partial" not in total["series"][0]
+        for kw in ({"by": "platform"}, {"where": (("platform", "ios"),)}):
+            filtered = await stats_query.series(db, "log.requests", switch, switch, **kw)
+            assert filtered["series"] and all(x["partial"] == ["2025-08-04"] for x in filtered["series"])
+        outside = datetime.date(2026, 12, 6)
+        await stats_collector.set_daily(db, outside, [("log.requests", "route=home", 999)], source="log")
+        assert not (await stats_query.series(db, "log.requests", outside, outside))["series"]
+        with pytest.raises(stats_query.QueryError):
+            await read("log.requests", grain="hour")
+        await _clear_stats_tables(db)
+
+
+# [この部分は公開用リポジトリでは非公開にされています]

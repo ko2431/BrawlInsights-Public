@@ -11,6 +11,7 @@
 """
 from __future__ import annotations
 
+import datetime
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -435,6 +436,54 @@ _add("calc.route_latency", "ページ別応答時間", "ミリ秒", "stat", "sys
 _add("calc.api_latency", "外部API応答時間", "ミリ秒", "stat", "system", "collection", total="none", dims=("q", "provider"),
      since=LIVE_1206, hourly=True, derive={"op": "latency", "base": "api.latency", "by": "provider"})
 
+# 実測とは対象経路が異なるため、復元結果を専用の系列として登録する。
+LOG_START = datetime.date(2025, 7, 4)
+LOG_END = datetime.date(2026, 12, 5)
+LOG_SINCE = f"{LOG_START}〜{LOG_END}の復元済みの日のみ"
+LOG_NOTE = "日英のアクセスログに残る範囲のみ。実測とは対象経路が異なります。"
+LOG_VALUES = {
+    "route": {"(unknown)": "不明なページ"},
+    "auth": {"unobserved": "未観測"},
+    "platform": {"unobserved": "未観測", "unknown": "不明"},
+    "bot": {"unknown": "判定不能", "0": "ボット判定なし"},
+    "server": {"parent": "親", "child": "子"},
+    "origin": {"none": "参照元なし", "internal": "サイト内", "invalid": "解析不能", "other": "その他の外部サイト",
+               "google": "Google", "yahoo": "Yahoo!", "bing": "Bing", "youtube": "YouTube",
+               "x": "X", "discord": "Discord"},
+}
+for _key, _label, _desc in (
+    ("requests", "リクエスト", "日英の経路へのリクエスト数（ボットを含む）"),
+    ("pageviews", "ページPV", "既知の画面へのGETで2xxを返した回数（ボットを含む）"),
+):
+    _add("log." + _key, _label + "（ログ復元）", "回", "flow", "usage", "access", total="sum",
+         dims=("route", "platform", "lang", "auth", "bot"), values=LOG_VALUES, since=LOG_SINCE, desc=_desc,
+         note=LOG_NOTE + " 7/10以前のログイン状態と端末記録開始前の端末は未観測です。短縮されたUAではボットを判定できない場合があります。")
+_add("log.referrer", "参照元（ログ復元）", "回", "flow", "usage", "access", total="sum",
+     dims=("origin",), dim_labels={"origin": "参照元"}, values=LOG_VALUES, since="2025-07-11〜2026-12-05の復元済みの日のみ",
+     desc="ページPVの参照元別件数", note="参照元なしには参照元が送信されなかった場合も含まれます。")
+_add("log.players_viewed", "閲覧されたプレイヤー（ログ復元）", "件", "distinct", "usage", "access",
+     since="2025-07-11〜2026-12-05の復元済みの日のみ", desc="プロフィール・バトル履歴・推移で閲覧されたタグの1日あたりの重複除外数",
+     note="週・月は記録のある日の日平均です。取得の成功や実在は保証されません。")
+for _key, _label, _dims in (
+    ("latency", "応答時間の分布（ページ別）", ("route", "bucket")),
+    ("server", "応答時間の分布（サーバー別）", ("server", "bucket")),
+    ("status_count", "HTTP応答数", ("route",)),
+    ("errors", "HTTPエラー", ("route", "status")),
+):
+    _add("log." + _key, _label + "（ログ復元）", "回", "flow", "system", "system", total="sum",
+         dims=_dims, values=LOG_VALUES, since=LOG_SINCE, hidden=_key != "errors", note=LOG_NOTE)
+_add("log.error_rate", "HTTPエラー率（ログ復元）", "%", "ratio", "system", "system",
+     dims=("route",), values=LOG_VALUES, since=LOG_SINCE, desc="復元したHTTP応答に占める4xx・5xxの割合",
+     note=LOG_NOTE, derive={"op": "ratio", "num": "log.errors", "den": "log.status_count"})
+for _key, _label, _base, _dim in (
+    ("response_time", "応答時間", "server", "server"),
+    ("route_time", "ページ別応答時間", "latency", "route"),
+):
+    _add("log." + _key, _label + "（ログ復元）", "ミリ秒", "stat", "system", "system", total="none",
+         dims=("q", _dim), values=LOG_VALUES, since=LOG_SINCE, desc="復元した応答時間の分布から求めた分位の概算",
+         note=LOG_NOTE + " 内訳別の既定値は95パーセンタイルです。",
+         derive={"op": "latency", "base": "log." + _base, "by": _dim})
+
 METRICS: dict[str, Metric] = {m.key: m for m in _M}
 del _M
 
@@ -457,5 +506,6 @@ def catalog(categories: frozenset[str]) -> dict[str, Any]:
     return {
         "categories": {k: v for k, v in CATEGORIES.items() if k in categories},
         "tabs": tabs,
+        "log_range": {"from": str(LOG_START), "to": str(LOG_END)} if categories & {"usage", "system"} else None,
         "metrics": [m.as_dict() for m in METRICS.values() if m.category in categories],
     }
