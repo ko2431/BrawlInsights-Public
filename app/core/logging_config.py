@@ -43,7 +43,30 @@ def _attach_single_line_filter(logger: logging.Logger) -> None:
     logger.addFilter(SingleLineLogFilter())
 
 
+class UvicornWebSocketConnectionLogFilter(logging.Filter):
+    """uvicorn が WebSocket の接続ごとに出す3行（受け付け・open・closed）を捨てる。
+
+    uvicorn は自身と websockets のログを "uvicorn.error" ロガーで出すため、
+    "websockets" などのロガーのレベルを上げても止まらない。拒否（403 など）や起動・停止の行は残す。
+    """
+
+    _DROP_MESSAGES = frozenset({
+        '%s - "WebSocket %s" [accepted]',
+        "connection open",
+        "connection closed",
+    })
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        return not (isinstance(record.msg, str) and record.msg in self._DROP_MESSAGES)
+
+
 def _silence_websocket_framework_loggers():
+    uvicorn_error_logger = logging.getLogger("uvicorn.error")
+    uvicorn_error_logger.filters = [
+        f for f in uvicorn_error_logger.filters if not isinstance(f, UvicornWebSocketConnectionLogFilter)
+    ]
+    uvicorn_error_logger.addFilter(UvicornWebSocketConnectionLogFilter())
+
     for logger_name in (
         "uvicorn.access",
         "uvicorn.protocols.websockets",
