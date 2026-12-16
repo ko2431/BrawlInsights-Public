@@ -588,6 +588,20 @@ def format_skin_name_en(name: str | None) -> str:
     return " ".join(words)
 
 
+# ゲーム内の色指定タグ（<c00cc00>…</c>・<c2>…</c> など）。BSInfo のアクセサリーの説明文に含まれる
+_GAME_COLOR_TAG_RE = re.compile(r"<c(?:[0-9A-Fa-f]{8}|[0-9A-Fa-f]{6}|[0-9])>|</c>")
+
+
+def strip_game_color_tags(text: str | None) -> str | None:
+    """ゲーム内の色指定タグを除き、中の文字列だけを残す。
+
+    例: "HPが<c00cc00>60％</c>以下" -> "HPが60％以下"
+    """
+    if not text:
+        return text
+    return _GAME_COLOR_TAG_RE.sub("", text)
+
+
 # プレイヤーアイコン関連
 def get_icon_path(icon_id: int | None) -> str:
     if icon_id:

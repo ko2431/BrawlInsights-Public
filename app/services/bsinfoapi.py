@@ -11,7 +11,7 @@ import asyncpg
 from app.core.cache import delete_cache, get_cache, get_redis, set_cache
 from app.core.logger import logger
 from app.services.stats_collector import record_api_call
-from app.utils.utils import format_skin_name_en
+from app.utils.utils import format_skin_name_en, strip_game_color_tags
 
 
 BSINFO_BASE_URL = "https://api.bsinfox.com/"
@@ -644,10 +644,10 @@ def _merge_brawler_accessory_lists(
             "id": accessory_id,
             "name_ja": _as_optional_str(item_ja.get("name")),
             "name_en": _as_optional_str(item_en.get("name")),
-            "description_ja": _as_optional_str(item_ja.get("desc")),
-            "description_en": _as_optional_str(item_en.get("desc")),
-            "buddy_description_ja": _as_optional_str(item_ja.get("buddy_desc")),
-            "buddy_description_en": _as_optional_str(item_en.get("buddy_desc")),
+            "description_ja": _as_optional_desc(item_ja.get("desc")),
+            "description_en": _as_optional_desc(item_en.get("desc")),
+            "buddy_description_ja": _as_optional_desc(item_ja.get("buddy_desc")),
+            "buddy_description_en": _as_optional_desc(item_en.get("buddy_desc")),
         }
         if include_cooldown:
             entry["cooldown"] = _coalesce(_to_float(item_ja.get("cooldown")), _to_float(item_en.get("cooldown")))
@@ -675,8 +675,8 @@ def _merge_gear_responses(
         "id": gear_id,
         "name_ja": _as_optional_str(item_ja.get("name")),
         "name_en": _as_optional_str(item_en.get("name")),
-        "description_ja": _as_optional_str(item_ja.get("desc")),
-        "description_en": _as_optional_str(item_en.get("desc")),
+        "description_ja": _as_optional_desc(item_ja.get("desc")),
+        "description_en": _as_optional_desc(item_en.get("desc")),
     }
 
 
@@ -793,6 +793,14 @@ def _as_optional_str(value: Any) -> str | None:
         return None
     text = str(value).strip()
     return text if text else None
+
+
+def _as_optional_desc(value: Any) -> str | None:
+    """説明文を文字列にし、ゲーム内の色指定タグ（<c00cc00>…</c>）を除く。"""
+    text = _as_optional_str(value)
+    if text is None:
+        return None
+    return _as_optional_str(strip_game_color_tags(text))
 
 
 def _to_int(value: Any) -> int | None:

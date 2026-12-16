@@ -13,16 +13,17 @@ from .context_processors import (
     tournament_notification_processor,
     live_notify_processor,
 )
-from app.utils.utils import format_display_datetime, format_last_played_time
+from app.utils.utils import format_display_datetime, format_last_played_time, strip_game_color_tags
 from app.utils.player_tracking import PRICING_FOR_CLIENT, tracking_remaining_seconds
 # [この部分は公開用リポジトリでは非公開にされています]
 from app.services.map_mode_catalog import mode_icon_candidates
 from app.services.board_colors import board_dark_color
 import functools
+import html
 import re
 from typing import Any, Callable
 from jinja2 import pass_context
-from markupsafe import Markup
+from markupsafe import Markup, escape
 from starlette.datastructures import URL, URLPath
 from starlette.requests import Request
 
@@ -155,16 +156,23 @@ def censor_filter(text: str) -> str:
 templates.env.filters['censor'] = censor_filter
 
 
+# 整数および小数（例: 300 -> <b>300</b>, 1.5 -> <b>1.5</b>）
+_BOLD_NUMBER_PATTERN = re.compile(r"(\d+(?:\.\d+)?%?)")
+
+
 def bold_numbers(text: str | None) -> str | Markup:
     if not text:
         return ""
     if not isinstance(text, str):
         return text
-    
-    # 整数および小数を太字にするregex
-    # 例: 300 -> <b>300</b>, 1.5 -> <b>1.5</b>
-    pattern = r"(\d+(?:\.\d+)?%?)"
-    result = re.sub(pattern, r"<b>\1</b>", text)
-    return Markup(result)
+
+    # 外部APIの説明文を埋め込むため、色指定タグ（<c00cc00>…</c>）を除いてからエスケープする。
+    # キャラクター図鑑の boldNumbersHtml（JS）と同じ処理
+    plain = strip_game_color_tags(html.unescape(text))
+    parts = _BOLD_NUMBER_PATTERN.split(plain)
+    return Markup("").join(
+        Markup("<b>{}</b>").format(part) if index % 2 else escape(part)
+        for index, part in enumerate(parts)
+    )
 
 templates.env.filters['bold_numbers'] = bold_numbers

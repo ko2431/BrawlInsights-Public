@@ -1037,9 +1037,13 @@
                 .replace(/>/g, '&gt;');
         }
 
+        // ゲーム内の色指定タグ（<c00cc00>…</c>・<c2>…</c> など）。BSInfo の説明文に含まれるため、除いて表示する
+        const GAME_COLOR_TAG_PATTERN = /<c(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9])>|<\/c>/gi;
+
         function boldNumbersHtml(text) {
             if (!text) return '';
-            return escapeHtml(decodeHtmlEntities(text)).replace(/(\d+(?:\.\d+)?%?)/g, '<b>$1</b>');
+            const plain = decodeHtmlEntities(text).replace(GAME_COLOR_TAG_PATTERN, '');
+            return escapeHtml(plain).replace(/(\d+(?:\.\d+)?%?)/g, '<b>$1</b>');
         }
 
         function accessoryLevelItem(kind, accessoryId) {
