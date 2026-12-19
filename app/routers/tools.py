@@ -44,6 +44,7 @@ from app.services.image_generation_service import (
 from app.services.user_service import User, try_claim_tutorial_mission, sanitize_faq_item_for_ios
 from app.services.board_service import get_or_create_theme_brawler_post, get_or_create_theme_map_post, get_messages
 from app.exceptions.custom_exceptions import BrawlStarsAPIError, DataBaseError
+from app.services.brawler_classes import CLASSES, class_map, class_name, sort_by_class
 from app.utils.utils import confirm_tag, format_tag, format_utc_date, format_utc_datetime
 from app.utils.utils import build_brawler_tier_groups, brawler_name_sort_key, get_brawler_display_name
 from app.utils.utils import BRAWLER_RARITY_LABELS_JA, BRAWLER_RARITY_LABELS_EN

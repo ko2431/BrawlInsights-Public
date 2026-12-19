@@ -613,8 +613,6 @@ class Brawler:
         self.db: asyncpg.Connection = db
         #^ BSInfo API由来のキャラクターステータス情報
         self.has_bsinfo_data: bool = False
-        self.class_ja: str | None = None
-        self.class_en: str | None = None
         self.class_id: int | None = None
         self.title_mastery_ja: str | None = None
         self.title_mastery_en: str | None = None
@@ -630,9 +628,6 @@ class Brawler:
 
     def apply_bsinfo_status(self, bsinfo_brawler: bsinfoapi.BSInfoBrawler) -> None:
         """BSInfo APIから取得したステータスをBrawlerへ反映する。"""
-        self.class_ja = bsinfo_brawler.class_ja
-        self.class_en = bsinfo_brawler.class_en
-        self.class_id = bsinfo_brawler.class_id
         self.title_mastery_ja = bsinfo_brawler.title_mastery_ja
         self.title_mastery_en = bsinfo_brawler.title_mastery_en
         self.title_prestige_ja = bsinfo_brawler.title_prestige_ja
@@ -658,8 +653,6 @@ class Brawler:
             "is_temporary": self.is_temporary,
             "rarity": self.rarity,
             "has_bsinfo_data": self.has_bsinfo_data,
-            "class_ja": self.class_ja,
-            "class_en": self.class_en,
             "class_id": self.class_id,
             "title_mastery_ja": self.title_mastery_ja,
             "title_mastery_en": self.title_mastery_en,
@@ -693,8 +686,6 @@ class Brawler:
         instance.is_temporary = data.get("is_temporary", False) # デフォルト値を設定
         instance.rarity = data.get("rarity")
         instance.has_bsinfo_data = data.get("has_bsinfo_data", False)
-        instance.class_ja = data.get("class_ja")
-        instance.class_en = data.get("class_en")
         instance.class_id = data.get("class_id")
         instance.title_mastery_ja = data.get("title_mastery_ja")
         instance.title_mastery_en = data.get("title_mastery_en")

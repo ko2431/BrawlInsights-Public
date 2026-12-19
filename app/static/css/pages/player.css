@@ -1613,3 +1613,40 @@
     from { opacity: 0; transform: translateY(6px); }
     to   { opacity: 1; transform: translateY(0); }
 }
+
+/* キャラクターのグループ見出し */
+.profile-groups { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.profile-group__heading {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 6px;
+    color: var(--color-222);
+    font-size: 15px;
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
+}
+.profile-group__heading::after { content: ""; flex: 1; height: 1px; background: var(--color-ccc); }
+.profile-group__heading small { font-size: 12px; opacity: .72; }
+.profile-group__badge {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 26px;
+    min-height: 25px;
+    padding: 1px 6px;
+    border-radius: 7px;
+    background: var(--color-eee);
+}
+.profile-group__class-icon {
+    box-sizing: content-box;
+    padding: 2px;
+    border-radius: 7px;
+    background: #96999e;
+}
+.profile-group__rarity {
+    width: 8px;
+    height: 21px;
+    border-radius: 4px;
+    background: var(--sr-border, #aaa);
+}

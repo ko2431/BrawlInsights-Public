@@ -81,6 +81,18 @@
     </section>
     {% endif %}
 
+    {% macro class_row() %}
+            <tr>
+                <td><b>{% if lang == "ja" %}タイプ{% else %}Class{% endif %}</b></td>
+                <td>
+                    <div class="td-content-flex" style="font-weight: bold;">
+                        {% if brawler.class_id %}<img src="{{ url_for('static', path='/images/class/' + brawler.class_id|string + '.png') }}" alt="" class="icon--stat">{% endif %}
+                        {{ class_display }}
+                    </div>
+                </td>
+            </tr>
+    {% endmacro %}
+
     {# ^ 2. ステータス #}
     <section id="section-status" class="brawler-guide-section" x-data="brawlerStatusManager()">
         <h2 class="section-title tools-page__section-title" @click="open = !open">
@@ -89,7 +101,6 @@
         </h2>
         <div class="status-section" x-show="open" x-transition>
             {% if brawler.has_bsinfo_data %}
-                {% set class_display = (brawler.class_ja if lang == "ja" and brawler.class_ja else brawler.class_en) or "-" %}
                 {% set title_mastery_display = (brawler.title_mastery_ja if lang == "ja" and brawler.title_mastery_ja else brawler.title_mastery_en) or "-" %}
                 {% set title_prestige_display = (brawler.title_prestige_ja if lang == "ja" and brawler.title_prestige_ja else brawler.title_prestige_en) or "-" %}
                 <div class="info-block" style="padding: 0;">
@@ -134,15 +145,7 @@
                 <div class="table-wrapper" style="margin-bottom: 0;">
                     <table class="data-table key-value-table">
                         <tbody>
-                            <tr>
-                                <td><b>{% if lang == "ja" %}タイプ{% else %}Class{% endif %}</b></td>
-                                <td>
-                                    <div class="td-content-flex" style="font-weight: bold;">
-                                        <img src="{{ url_for('static', path='/images/class/' + brawler.class_id|string + '.png') }}" alt="HP" class="icon--stat">
-                                        {{ class_display }}
-                                    </div>
-                                </td>
-                            </tr>
+                            {{ class_row() }}
                             <tr>
                                 <td><b>{% if lang == "ja" %}キャッチフレーズ（1000）{% else %}Title (1000){% endif %}</b></td>
                                 <td>{{ title_mastery_display }}</td>
@@ -289,6 +292,11 @@
                     </table>
                 </div>
             {% else %}
+                {% if brawler.class_id %}
+                <div class="table-wrapper">
+                    <table class="data-table key-value-table"><tbody>{{ class_row() }}</tbody></table>
+                </div>
+                {% endif %}
                 <div class="info-block" style="padding: 0;">
                     <p class="info-block__text">
                         {% if lang == "ja" %}ここには、このキャラクターの射程やリロード速度などの正確な値をまとめた<b>キャラクターステータス表</b>が掲載されます。このキャラクターのデータは現在準備中です。更新までお待ちください。

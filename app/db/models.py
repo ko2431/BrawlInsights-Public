@@ -564,6 +564,7 @@ class Brawler(Base):
     ja = Column(JSONB, nullable=False, server_default='[]')
     is_temporary = Column(Boolean, nullable=False, server_default='False')
     rarity = Column(Integer, nullable=True)
+    class_id = Column(Integer, nullable=True)
     
     prestige_borders = relationship("PrestigeBorder", back_populates="brawler")
 

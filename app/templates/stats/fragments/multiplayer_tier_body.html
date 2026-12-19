@@ -16,7 +16,7 @@
     {% for group in grouped_brawler_stats %}
     <div class="tier-row">
         <div class="tier-rank-label {{ group.label_class }}" title="{{ group.title }}">
-            <p>{{ group.label }}</p>
+            {% if group.icon %}<img width="23" height="23" src="{{ group.icon }}" alt="{{ group.title }}">{% else %}<p>{{ group.label }}</p>{% endif %}
         </div>
         <div class="brawler-grid">
             {% for brawler in group.brawlers %}

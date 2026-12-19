@@ -4,7 +4,7 @@
 {% extends "base.html" %}
 
 {% block title %}{% if lang == "ja" %}【ブロスタ】キャラクタールーレット{% else %}Random Brawler Selector{% endif %} - Brawl Insights{% endblock %}
-{% block og_description %}{% if lang == "ja" %}ブロスタのキャラクターをランダムに選べるルーレットツールです。所持キャラやレア度・クラスでの絞り込み、複数体の同時抽選、履歴確認にも対応しています。{% else %}A roulette tool to randomly pick Brawl Stars brawlers. Filter by owned brawlers, rarity, or class, draw multiple at once, and view your history.{% endif %}{% endblock %}
+{% block og_description %}{% if lang == "ja" %}ブロスタのキャラクターをランダムに選べるルーレットツールです。所持キャラやレア度・タイプでの絞り込み、複数体の同時抽選、履歴確認にも対応しています。{% else %}A roulette tool to randomly pick Brawl Stars brawlers. Filter by owned brawlers, rarity, or class, draw multiple at once, and view your history.{% endif %}{% endblock %}
 
 {% block head_extra %}
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/tools.css') }}?v={{ app_version }}">
@@ -261,9 +261,9 @@
                     </div>
                 </div>
 
-                {# クラス #}
+                {# タイプ #}
                 <div class="post-modal-section" x-show="classes.length">
-                    <p class="rb-sec__t">{% if ja %}クラス{% else %}Class{% endif %}<small x-show="f.classes.length" x-text="`${f.classes.length}{% if ja %}種類{% else %} selected{% endif %}`"></small></p>
+                    <p class="rb-sec__t">{% if ja %}タイプ{% else %}Class{% endif %}<small x-show="f.classes.length" x-text="`${f.classes.length}{% if ja %}種類{% else %} selected{% endif %}`"></small></p>
                     <div class="rb-chips">
                         <button type="button" class="rb-chip" :class="{ 'is-on': !f.classes.length }" @click="clearIn('classes')">{% if ja %}すべて{% else %}All{% endif %}</button>
                         <template x-for="c in classes" :key="c.id">

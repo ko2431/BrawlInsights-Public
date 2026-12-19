@@ -875,7 +875,7 @@ def build_brawler_tier_groups(brawlers: list[Any], sort: str | None, lang: str) 
 
     Args:
         brawlers (list[Any]): 並び替え済みのキャラクター。rank_grade / rarity / name_ja / name_en を参照する。
-        sort (str | None): 並び順。None (スコア順), "name", "rarity_asc", "rarity_desc" の場合のみブロック分けする。
+        sort (str | None): 並び順。None (スコア順), "name", "class", "rarity_asc", "rarity_desc" の場合のみブロック分けする。
         lang (str): 表示言語。
 
     Returns:
@@ -885,6 +885,15 @@ def build_brawler_tier_groups(brawlers: list[Any], sort: str | None, lang: str) 
     if not sort:
         key_func = lambda b: getattr(b, "rank_grade", None)
         make_group = lambda key: {"label": key, "label_class": f"brawler-card__rank-grade--{key}", "title": key}
+    elif sort == "class":
+        from app.services.brawler_classes import class_name
+        key_func = lambda b: b.class_id
+        make_group = lambda key: {
+            "label": "" if key else "?",
+            "label_class": "tier-rank-label--index",
+            "title": class_name(key, lang),
+            "icon": f"/static/images/class/{key}.png" if key else None,
+        }
     elif sort == "name":
         key_func = lambda b: get_brawler_name_index_label(get_brawler_display_name(b, lang), lang)
         make_group = lambda key: {"label": key, "label_class": "tier-rank-label--index", "title": key}
@@ -906,3 +915,46 @@ def build_brawler_tier_groups(brawlers: list[Any], sort: str | None, lang: str) 
             groups.append({"key": key, **make_group(key), "brawlers": []})
         groups[-1]["brawlers"].append(brawler)
     return groups
+
+
+BRAWLER_RANK_NAMES = {
+    "ja": ("", "ウッド", "ブロンズ", "シルバー", "ゴールド", "トップランカー1", "トップランカー2", "トップランカー3+"),
+    "en": ("", "Wood", "Bronze", "Silver", "Gold", "Prestige 1", "Prestige 2", "Prestige 3+"),
+}
+
+
+def profile_brawler_groups(brawlers: list[Any], sort: str, lang: str) -> list[dict]:
+    """並び替え済みのプロフィール用カードを、見出しごとに分ける。"""
+    from itertools import groupby
+
+    if sort in ("name", "class", "rarity_asc", "rarity_desc"):
+        groups = build_brawler_tier_groups(brawlers, sort, lang) or []
+        if sort.startswith("rarity"):
+            for group in groups:
+                group["rarity"] = group["key"] or 0
+                group["title"] = group["title"] or ("未設定" if lang == "ja" else "Unassigned")
+        return groups
+
+    ja = lang == "ja"
+
+    def heading(b):
+        if sort in ("trophies", "highest_trophies"):
+            start = getattr(b, sort) // 250 * 250
+            label = f"{start:,}–{start + 249:,}"
+            return label, label, None
+        if sort == "rank":
+            rank = b.acc_rank
+            return "", BRAWLER_RANK_NAMES[lang][rank], f"/static/images/rank/{rank}.png"
+        if sort == "power":
+            return "", f"パワー{b.power}" if ja else f"Power {b.power}", None
+        if sort == "mastery":
+            tier = ((b.mastery_rank or 0) + 2) // 3
+            names = ("未到達", "ブロンズ", "シルバー", "ゴールド") if ja else ("Unranked", "Bronze", "Silver", "Gold")
+            icon = ("mastery/0", "ui/mastery_bronze", "ui/mastery_silver", "ui/mastery_gold")[tier]
+            return "", names[tier], f"/static/images/{icon}.png"
+        return "", "", None
+
+    return [
+        {"label": label, "title": title, "icon": icon, "brawlers": list(cards)}
+        for (label, title, icon), cards in groupby(brawlers, heading)
+    ]

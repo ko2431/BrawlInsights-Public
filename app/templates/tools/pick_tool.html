@@ -188,6 +188,9 @@
                         <div class="pick-tool-brawlers-menu__button" @click="sortType = 'name'" :class="{'selected': sortType === 'name'}">
                             {% if lang == "ja" %}名前順{% else %}Name{% endif %}
                         </div>
+                        <div class="pick-tool-brawlers-menu__button" @click="sortType = 'class'" :class="{'selected': sortType === 'class'}">
+                            {{ 'タイプ順' if lang == 'ja' else 'Class' }}
+                        </div>
                         <form class="search-form pick-tool-brawlers-menu__search-form" id="nameSearchForm" @submit.prevent>
                             {# x-modelで検索文字列を連携 #}
                             <input type="text" class="form-input pick-tool-brawlers-menu__input" placeholder="{% if lang == 'ja' %}キャラクター名で検索{% else %}Search Brawler{% endif %}…" id="nameSearchInput" x-model.debounce.300ms="searchQuery">
@@ -239,7 +242,8 @@
                         <template x-for="group in groupedBrawlers" :key="sortType + ':' + group.key">
                             <div class="tier-row">
                                 <div class="tier-rank-label" :class="group.labelClass" :title="group.title">
-                                    <p x-text="group.label"></p>
+                                    <template x-if="group.icon"><img width="23" height="23" :src="group.icon" :alt="group.title"></template>
+                                    <p x-show="!group.icon" x-text="group.label"></p>
                                 </div>
                                 <div class="brawler-grid" :class="{'is-single-result': displayedBrawlers.length === 1 && searchQuery.trim() !== ''}">
                                     <template x-for="brawlerStat in group.brawlers" :key="brawlerStat.brawler_id">
@@ -373,7 +377,9 @@
                 isSwapOnCooldown: false,
 
                 // ソート順の定義
-                sortTypes: ['suggested', 'rarity_asc', 'rarity_desc', 'name'],
+                sortTypes: ['suggested', 'rarity_asc', 'rarity_desc', 'name', 'class'],
+                classMap: {{ class_map | tojson }},
+                classLabels: {{ class_labels | tojson }},
 
                 /**
                  * コンポーネントの初期化処理
@@ -1030,6 +1036,12 @@
                                     || this.normalizeJaName(nameA).localeCompare(this.normalizeJaName(nameB));
                             });
                             break;
+                        case 'class': {
+                            const order = new Map(this.classLabels.map(([cid], i) => [cid, i]));
+                            const rank = b => order.get(this.classMap[b.brawler_id]) ?? order.size;
+                            filtered.sort((a, b) => rank(a) - rank(b) || (a.rarity || 99) - (b.rarity || 99) || a.brawler_id - b.brawler_id);
+                            break;
+                        }
                         case 'rarity_asc':
                             filtered.sort((a, b) => (a.rarity ?? 99) - (b.rarity ?? 99) || a.brawler_id - b.brawler_id);
                             break;
@@ -1094,6 +1106,14 @@
                     if (this.sortType === 'name') {
                         keyOf = b => this.getNameIndexLabel(this.getDisplayName(b));
                         makeGroup = key => ({ label: key, labelClass: 'tier-rank-label--index', title: key });
+                    } else if (this.sortType === 'class') {
+                        const labels = new Map(this.classLabels);
+                        keyOf = b => this.classMap[b.brawler_id] || 0;
+                        makeGroup = key => ({
+                            label: key ? '' : '?', labelClass: 'tier-rank-label--index',
+                            title: labels.get(key) || (this.lang === 'ja' ? '未設定' : 'Unassigned'),
+                            icon: key ? '/static/images/class/' + key + '.png' : null,
+                        });
                     } else if (this.sortType === 'rarity_asc' || this.sortType === 'rarity_desc') {
                         keyOf = b => b.rarity ?? 0;
                         makeGroup = key => ({ label: '', labelClass: 'tier-rank-label--rarity tier-rank-label--rarity-' + key, title: rarityLabels[key] || '' });

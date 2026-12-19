@@ -239,67 +239,38 @@ async def get_brawler_status(brawler_id: int, level: int = 1) -> BSInfoBrawler:
     return merged
 
 
-BRAWLER_CLASS_INDEX_CACHE_KEY = "bsinfo:brawler_class_index:v1"
-BRAWLER_CLASS_INDEX_TTL = 60 * 60
-BRAWLER_CLASS_INDEX_EMPTY_TTL = 60  # キャッシュが一時的に空のときは短く（毎回 mget しないように）
+async def sync_brawler_classes(db: asyncpg.Connection) -> int:
+    """既存のキャラ詳細キャッシュを優先し、未登録で情報がない場合だけ補完する。"""
+    from app.services.brawler_classes import CLASS_CACHE, CLASSES
+    from app.services.brawl_service import brawler_cache
 
-
-async def get_brawler_class_index(brawler_ids: list[int]) -> dict[str, Any]:
-    """キャラクターのクラス（タンク・アサシンなど）の一覧を、キャラごとの BSInfo キャッシュからまとめて返す。
-
-    BSInfo API へは問い合わせない（キャッシュにないキャラはクラスなしとして扱う）。
-    まとめた結果は1時間キャッシュする（キャラクタールーレットの絞り込み用）。
-
-    Returns:
-        dict: {"by_brawler": {キャラID(str): クラスID}, "classes": [{"id", "ja", "en"}, ...]}
-    """
-    ids = sorted({i for i in (_to_int(b) for b in brawler_ids) if i and i > 0})
-    cached = await get_cache(BRAWLER_CLASS_INDEX_CACHE_KEY)
-    if isinstance(cached, dict) and isinstance(cached.get("by_brawler"), dict):
-        # 新しいキャラが増えたときは作り直す
-        if all(str(i) in cached["by_brawler"] for i in ids):
-            return cached
-
-    by_brawler: dict[str, int] = {}
-    classes: dict[int, dict[str, str]] = {}
+    rows = await db.fetch("SELECT id, class_id, is_temporary FROM brawlers")
     r = get_redis()
-    fetched = False
-    if r and ids:
+    if not rows or not r:
+        return 0
+    raws = await r.mget([f"bsinfo:brawler:{row['id']}:level:1" for row in rows])
+    changes = []
+    for row, raw in zip(rows, raws):
         try:
-            raws = await r.mget([f"bsinfo:brawler:{i}:level:1" for i in ids])
-            fetched = True
-        except Exception as e:
-            logger.warning(f"キャラクターのクラスの一括取得中にエラーが発生しました: {e}")
-            raws = []
-        for brawler_id, raw in zip(ids, raws):
-            class_id = 0
-            if raw:
-                try:
-                    data = json.loads(raw.decode("utf-8") if isinstance(raw, bytes) else raw)
-                except (ValueError, UnicodeDecodeError):
-                    data = None
-                if isinstance(data, dict):
-                    class_id = _to_int(data.get("class_id")) or 0
-                    if class_id and class_id not in classes:
-                        name_en = _as_optional_str(data.get("class_en")) or ""
-                        classes[class_id] = {
-                            "ja": _as_optional_str(data.get("class_ja")) or name_en,
-                            "en": name_en.title(),
-                        }
-            by_brawler[str(brawler_id)] = class_id
-
-    result = {
-        "by_brawler": by_brawler,
-        "classes": [{"id": cid, **names} for cid, names in sorted(classes.items())],
-    }
-    # Redis が使えない・取得に失敗したときはキャッシュしない。取得できたが空のときは短くキャッシュする
-    if fetched:
-        await set_cache(
-            BRAWLER_CLASS_INDEX_CACHE_KEY,
-            result,
-            ttl=BRAWLER_CLASS_INDEX_TTL if classes else BRAWLER_CLASS_INDEX_EMPTY_TTL,
-        )
-    return result
+            data = json.loads(raw) if raw else {}
+            cid = _to_int(data.get("class_id")) if isinstance(data, dict) else None
+        except (ValueError, UnicodeDecodeError):
+            cid = None
+        if not cid and not row["class_id"] and not row["is_temporary"]:
+            try:
+                cid = (await get_brawler_status(row["id"])).class_id
+            except Exception as e:
+                logger.warning(f"タイプの取得に失敗しました (id={row['id']}): {e}")
+                continue
+        if cid in CLASSES and cid != row["class_id"]:
+            changes.append((row["id"], cid))
+    if changes:
+        await db.executemany("UPDATE brawlers SET class_id = $2 WHERE id = $1", changes)
+        for bid, _ in changes:
+            brawler_cache.pop(bid, None)
+        await delete_cache(CLASS_CACHE)
+        await delete_cache("available_brawlers")
+    return len(changes)
 
 
 async def get_player_owned_skins(tag: str) -> dict[int, list[int]] | None:

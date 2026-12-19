@@ -106,6 +106,7 @@
             <select name="sort" id="sortSelect" class="filter-form__select" onchange="document.getElementById('sortFilterForm').submit();">
                 <option value="brawler_id" {% if current_sort == 'brawler_id' %}selected{% endif %}>{% if lang == "ja" %}内部ID順{% else %}Internal ID{% endif %}</option>
                 <option value="name" {% if current_sort == 'name' %}selected{% endif %}>{% if lang == "ja" %}名前順{% else %}Name{% endif %}</option>
+                <option value="class" {% if current_sort == 'class' %}selected{% endif %}>{% if lang == "ja" %}タイプ順{% else %}Class{% endif %}</option>
                 <option value="rarity_asc" {% if current_sort == 'rarity_asc' %}selected{% endif %}>{% if lang == "ja" %}レア度の低い順{% else %}Rarity (ASC){% endif %}</option>
                 <option value="rarity_desc" {% if current_sort == 'rarity_desc' %}selected{% endif %}>{% if lang == "ja" %}レア度の高い順{% else %}Rarity (DESC){% endif %}</option>
                 <option value="" {% if not current_sort %}selected{% endif %}>{% if lang == "ja" %}総合スコア順{% else %}Total Score{% endif %}</option>
@@ -134,7 +135,7 @@
         <div class="tier-row">
             {# 左側にランクグレード・名前の頭文字・レア度色のブロックを配置 #}
             <div class="tier-rank-label {{ group.label_class }}" title="{{ group.title }}">
-                <p>{{ group.label }}</p>
+                {% if group.icon %}<img width="23" height="23" src="{{ group.icon }}" alt="{{ group.title }}">{% else %}<p>{{ group.label }}</p>{% endif %}
             </div>
             
             {# 右側にそのランクのキャラクターグリッドを配置 #}

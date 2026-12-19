@@ -1822,6 +1822,7 @@
                 <select name="sort" id="sortSelect" class="sort-options__select" onchange="this.form.submit()">
                     <option value="brawler_id" {% if current_sort == 'brawler_id' %}selected{% endif %}>{% if lang == "ja" %}内部ID順{% else %}Internal ID{% endif %}</option>
                     <option value="name" {% if current_sort == 'name' %}selected{% endif %}>{% if lang == "ja" %}名前順{% else %}Name{% endif %}</option>
+                    <option value="class" {% if current_sort == 'class' %}selected{% endif %}>{% if lang == "ja" %}タイプ順{% else %}Class{% endif %}</option>
                     <option value="rarity_asc" {% if current_sort == 'rarity_asc' %}selected{% endif %}>{% if lang == "ja" %}レア度の低い順{% else %}Rarity (ASC){% endif %}</option>
                     <option value="rarity_desc" {% if current_sort == 'rarity_desc' %}selected{% endif %}>{% if lang == "ja" %}レア度の高い順{% else %}Rarity (DESC){% endif %}</option>
                     <option value="rank" {% if current_sort == 'rank' %}selected{% endif %}>{% if lang == "ja" %}ランク順{% else %}Rank{% endif %}</option>
@@ -1837,8 +1838,24 @@
         </div>
 
         {# --- キャラクターカードグリッド --- #}
+        <div class="profile-groups">
+        {% for group in brawler_groups_profile %}
+        <div class="profile-group">
+            {% if group.title %}
+            <h3 class="profile-group__heading">
+                {% if group.icon %}
+                <img {% if current_sort == "class" %}class="profile-group__class-icon"{% endif %} width="22" height="22" src="{{ group.icon }}" alt="">
+                {% elif group.rarity is defined %}
+                <span class="profile-group__rarity skin-rarity--{{ group.rarity }}" aria-hidden="true"></span>
+                {% elif group.label %}
+                <span class="profile-group__badge">{{ group.label }}</span>
+                {% endif %}
+                {% if group.title != group.label %}<span>{{ group.title }}</span>{% endif %}
+                <small>{{ group.brawlers|length }}{{ '体' if lang == 'ja' else '' }}</small>
+            </h3>
+            {% endif %}
         <div class="brawler-grid">
-            {% for brawler in player.brawlers %}
+            {% for brawler in group.brawlers %}
                 {% set battle_log_brawler_url = "/" ~ lang ~ "/player/battles/" ~ player.tag[1:] ~ "?tab=all&brawler_id=" ~ (brawler.id | string) %}
                 {# カードをアコーディオン形式に。x-data で open 状態を管理 #}
                 <div class="brawler-card-accordion" x-data="{ open: false }" @set-all-brawler-cards.window="open = $event.detail.open">
@@ -1943,7 +1960,7 @@
 
                         {# 4. ランクアイコン #}
                         <div style="position: relative; flex-shrink: 0; display: flex; align-items: center; justify-content: center;">
-                            <img src="{{ url_for('static', path='/images/rank/' + brawler.acc_rank|string + '.png') }}" alt="ランク {{ brawler.acc_rank }}" class="brawler-card__tier brawler-card__tier--{{ brawler.acc_rank }}" loading="lazy">
+                            <img src="{{ url_for('static', path='/images/rank/' + brawler.acc_rank|string + '.png') }}" alt="{{ brawler_rank_names[brawler.acc_rank] }}" class="brawler-card__tier brawler-card__tier--{{ brawler.acc_rank }}" loading="lazy">
                             {% if brawler.prestige_level %}
                             <span style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 20px; font-weight: bold; text-shadow: 0 0 3px #000, 0 0 2px #000; pointer-events: none; margin-top: -5px;">{{ brawler.prestige_level }}</span>
                             {% endif %}
@@ -2185,6 +2202,9 @@
                 </div> {# brawler-card-accordion の終わり #}
             {% endfor %}
         </div> {# brawler-grid の終わり #}
+        </div>
+        {% endfor %}
+        </div>
         </div>
     </section>
 

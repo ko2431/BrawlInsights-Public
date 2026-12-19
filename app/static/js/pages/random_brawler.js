@@ -146,7 +146,7 @@
             return { item, bw: Math.floor((W - colGap * (cols - 1)) / cols), colGap };
         }
 
-        // レア度・クラス（外から来た文字列は textContent で入れる）
+        // レア度・タイプ（外から来た文字列は textContent で入れる）
         function fillMeta(box, b) {
             box.textContent = '';
             const add = (icon, label) => {
@@ -500,7 +500,7 @@
             if (f.rarities.length === 1) parts.push(RARITY.get(f.rarities[0]));
             else if (f.rarities.length > 1) parts.push(T(`レア度${f.rarities.length}種類`, `${f.rarities.length} rarities`));
             if (f.classes.length === 1) parts.push(CLASS.get(f.classes[0]));
-            else if (f.classes.length > 1) parts.push(T(`クラス${f.classes.length}種類`, `${f.classes.length} classes`));
+            else if (f.classes.length > 1) parts.push(T(`タイプ${f.classes.length}種類`, `${f.classes.length} classes`));
             const m = new Set(this.matched.map((b) => b.id));
             const k = f.picks.filter((id) => m.has(id)).length;
             if (f.mode === 'ex' && k) parts.push(T(`${k}体を除外`, `${k} excluded`));

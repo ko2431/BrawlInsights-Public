@@ -6,6 +6,7 @@ import statistics
 import math
 
 from app.services.player_account_service import build_player_account_options, resolve_user_player_tag
+from app.services.brawler_classes import sort_by_class
 from app.utils.utils import format_tag
 from app.core.logger import logger
 # [この部分は公開用リポジトリでは非公開にされています]

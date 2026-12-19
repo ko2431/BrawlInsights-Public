@@ -394,7 +394,12 @@
     grid-template-columns: repeat(1, 1fr);
     margin-bottom: 5px;
 }
-@media ( min-width: 800px ) { .pick-tool-brawlers-menu__container{ grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 800px) {
+    .pick-tool-brawlers-menu__container { grid-template-columns: max-content minmax(0, 1fr); }
+    .pick-tool-brawlers-menu__row1 .pick-tool-brawlers-menu__button { flex: none; padding-inline: clamp(5px, 1vw, 16px); }
+}
+.pick-tool-brawlers-menu__row2 { min-width: 0; }
+.pick-tool-brawlers-menu__row2 .pick-tool-brawlers-menu__button { flex: none; padding-inline: clamp(6px, 1.2vw, 16px); }
 .pick-tool-brawlers-checkboxes__container {
     margin-bottom: 5px;
 }
@@ -474,7 +479,8 @@
     color: #111;
 }
 .pick-tool-brawlers-menu__search-form {
-    flex: 2;
+    min-width: 0;
+    flex: 1;
 }
 .pick-tool-brawlers-menu__input {
     font-size: 14.5px;

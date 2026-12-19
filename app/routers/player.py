@@ -26,6 +26,8 @@ from app.services import battle_analysis, stats_collector
 from app.services.rating_service import build_player_rating_data
 from app.core.cache import get_cache, get_redis, set_cache
 from app.services.user_service import User, _current_token_claim_date, try_claim_tutorial_mission
+from app.services.brawler_classes import sort_by_class
+from app.utils.utils import BRAWLER_RANK_NAMES, brawler_name_sort_key, get_brawler_display_name, profile_brawler_groups
 from app.utils.utils import format_tag, confirm_tag, get_icon_path, get_ranked_seasons_for_filter, get_remote_ip, get_normalized_ip, group_brawlers_by_rarity
 from app.exceptions.custom_exceptions import BrawlStarsAPIError, DataBaseError
 from app.core.templating import templates
@@ -491,7 +493,9 @@ async def get_player_profile_fragment(
         elif sort == 'mastery':
             player.brawlers.sort(key=lambda b: (-(b.mastery or 0), -b.highest_trophies))
         elif sort == 'name':
-            player.brawlers.sort(key=lambda b: b.name_ja if lang == "ja" else b.name_en)
+            player.brawlers.sort(key=lambda b: brawler_name_sort_key(get_brawler_display_name(b, lang), lang))
+        elif sort == 'class':
+            await sort_by_class(player.brawlers, db)
         elif sort == 'rarity_asc':
             player.brawlers.sort(key=lambda b: (b.rarity is None, b.rarity, b.id))
         elif sort == 'rarity_desc':
@@ -534,6 +538,8 @@ async def get_player_profile_fragment(
         "player_icon_path": "/" + icon_path_rel,
         "rating_data": rating_data,
         "current_sort": sort,
+        "brawler_groups_profile": profile_brawler_groups(player.brawlers, sort, lang),
+        "brawler_rank_names": BRAWLER_RANK_NAMES[lang],
         "current_page": "home",
         "current_user": current_login_user,
         "titles": await get_all_titles(db),
