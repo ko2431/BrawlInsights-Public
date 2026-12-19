@@ -3426,17 +3426,36 @@
 /* キャラクター図鑑 スキンセクション (7・8)            */
 /* =============================================== */
 
-/* --- セクション7: スキン使用率 グラフ --- */
-.skin-usage-chart-wrapper {
-    position: relative;
-    height: 280px;
-    max-width: 700px;
-    margin: 12px auto 0;
+/* キャラクター図鑑のステータス条件 */
+.guide-controls {
+    grid-template-columns: minmax(0, 1fr);
+    margin: 10px 0;
+    --start: 0%;
 }
+@media (min-width: 660px) {
+    .guide-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.guide-controls .upgrade-range input { pointer-events: auto; cursor: pointer; }
+.guide-cubes { --power-accent: #32bd54; --power-text: #147635; }
+.dark .guide-cubes { --power-accent: #57db73; --power-text: #72e892; }
+.guide-controls .rc-switches {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    font-weight: 600;
+}
+.guide-controls .bi-switch:checked { background: #1cc9f6; }
+.guide-controls .bi-switch:focus-visible { outline-color: #159ada; }
+.guide-mode { display: flex; flex: none; margin-right: 5px; }
+.guide-mode img { width: 21px; height: 21px; object-fit: contain; }
+
+/* --- セクション7: スキン使用率 グラフ --- */
+.skin-usage-chart-wrapper { max-width: 540px; margin: 12px auto 0; }
+.skin-usage-chart-wrapper[hidden] { display: none; }
+.skin-usage-chart-wrapper .bx-pie__legend { max-width: 240px; }
 @media (max-width: 539px) {
-    .skin-usage-chart-wrapper {
-        height: 220px;
-    }
+    .skin-usage-chart-wrapper { gap: 6px; }
+    .skin-usage-chart-wrapper .bx-pie__legend { width: 50%; }
+    .skin-usage-chart-wrapper .bx-pie__chart { height: min(43vw, 220px); }
 }
 
 /* --- フィルタ行 --- */
@@ -3451,7 +3470,7 @@
 .skin-list-filter-row select {
     padding: 4px 8px;
     border: 1px solid #ccc;
-    border-radius: 6px;
+    border-radius: 9px;
     font-size: 14px;
     cursor: pointer;
     background-color: #fff;

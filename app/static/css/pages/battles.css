@@ -1202,13 +1202,6 @@ button.bx-row { width: 100%; border: 0; background: transparent; font: inherit; 
 .bx-fmt { display: flex; gap: 2px; height: 24px; margin-bottom: 4px; border-radius: 7px; overflow: hidden; }
 .bx-fmt i { display: flex; align-items: center; min-width: 3px; padding-left: 6px; background: var(--c); color: #fff; font-style: normal; font-size: 11px; font-weight: 700; white-space: nowrap; overflow: hidden; }
 .bx-fmt i.is-dark { color: #1b1b1b; }
-.bx-pie { display: flex; align-items: center; gap: 12px; }
-.bx-pie__chart { position: relative; flex: 1 1 0; min-width: 0; height: 236px; }
-.bx-pie__legend { flex: none; width: 42%; max-width: 200px; margin: 0; padding: 0; list-style: none; font-size: 12px; }
-.bx-pie__legend li { display: flex; align-items: center; gap: 6px; padding: 2px 0; }
-.bx-pie__legend i { flex: none; width: 10px; height: 10px; border-radius: 3px; }
-.bx-pie__legend span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-222); }
-.bx-pie__legend b { flex: none; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--color-666); }
 .bx-fmtkeys { margin-bottom: 8px; line-height: 1.5; }
 
 /* --- グラフ --- */

@@ -1,0 +1,94 @@
+/* 育成計算機・キャラクター図鑑のパワー選択 */
+.upgrade { --power-accent: #ff0bcb; --power-text: #b3008d; }
+.dark .upgrade { --power-accent: #ff60dd; --power-text: #ff86e5; }
+.rc-panel .upgrade-power :focus-visible { outline-color: var(--power-text); }
+.upgrade-power {
+    background: var(--rc-field);
+    padding: 8px 10px;
+    border-radius: var(--rc-radius);
+    font-variant-numeric: tabular-nums;
+}
+.upgrade-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+.upgrade-heading output { display: flex; align-items: center; gap: 6px; }
+.upgrade-heading b {
+    color: var(--power-text);
+    font-size: 18px;
+    text-align: center;
+    min-width: 32px;
+    background: var(--rc-panel);
+    border-radius: 8px;
+    padding: 2px;
+}
+/* 目盛りの中心とネイティブのつまみの移動範囲をそろえる */
+.upgrade-range {
+    position: relative;
+    cursor: pointer;
+    margin: 0 calc(100% / 22 - 11px);
+    height: 36px;
+}
+.upgrade-track {
+    pointer-events: none;
+    position: absolute;
+    top: 15px;
+    left: 11px;
+    right: 11px;
+    height: 6px;
+    border-radius: 6px;
+    background: linear-gradient(to right, var(--rc-line) var(--start), var(--power-accent) var(--start),
+                var(--power-accent) var(--end), var(--rc-line) var(--end));
+}
+.upgrade-range input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 36px;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    background: transparent;
+    pointer-events: none;
+    -webkit-appearance: none;
+    appearance: none;
+}
+.upgrade-range input::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    pointer-events: auto;
+    cursor: grab;
+    width: 22px;
+    height: 22px;
+    border: 2px solid var(--power-accent);
+    background: var(--rc-field);
+    border-radius: 50%;
+    box-shadow: 0 1px 5px #0003;
+}
+.upgrade-range input::-moz-range-thumb {
+    pointer-events: auto;
+    cursor: grab;
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--power-accent);
+    background: var(--rc-field);
+    border-radius: 50%;
+    box-shadow: 0 1px 5px #0003;
+}
+.upgrade-scale {
+    display: grid;
+    grid-template-columns: repeat(11, minmax(0, 1fr));
+}
+.upgrade-scale button {
+    font: inherit;
+    font-weight: 600;
+    border: none;
+    padding: 0;
+    border-radius: 7px;
+    background: transparent;
+    min-height: 28px;
+    color: var(--rc-muted);
+    transition: color .15s;
+}
+.upgrade-scale button.is-selected { color: var(--power-text); }

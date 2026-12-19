@@ -1,0 +1,7 @@
+.bx-pie { display: flex; align-items: center; gap: 12px; }
+.bx-pie__chart { position: relative; flex: 1 1 0; min-width: 0; height: 236px; }
+.bx-pie__legend { flex: none; width: 42%; max-width: 200px; margin: 0; padding: 0; list-style: none; font-size: 12px; }
+.bx-pie__legend li { display: flex; align-items: center; gap: 6px; padding: 2px 0; }
+.bx-pie__legend i { flex: none; width: 10px; height: 10px; border-radius: 3px; }
+.bx-pie__legend span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-222); }
+.bx-pie__legend b { flex: none; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--color-666); }

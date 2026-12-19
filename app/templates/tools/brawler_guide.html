@@ -1,10 +1,14 @@
 {# /app/templates/tools/brawler_guide.html #}
 {% extends "base.html" %}
+{% from "macros/mode_icon.html" import mode_icon_img with context %}
 
 {% block title %}{% if lang == "ja" %}【ブロスタ】{{ brawler.name_ja }}の評価とステータス、スキン一覧・使用率{% else %}{{ brawler.name_en }} Brawler Stats Guide{% endif %} - Brawl Insights{% endblock %}
 {% block og_description %}{% if lang == "ja" %}ブロスタの{{ brawler.name_ja }}のキャラクター図鑑・掲示板です。{{ brawler.name_ja }}のスキン一覧や使用率、詳細ステータスやおすすめガジェット/スターパワー/ギア、おすすめモード/マップなどを閲覧でき、毎日膨大なデータをもとに自動で更新されます。{% else %}This is the {{ brawler.name_en }} Stats Guide for Brawl Stars. You can view skins, usage rates, detailed stats, recommended gadgets/star powers/gears, recommended modes/maps, and more for {{ brawler.name_en }}, automatically updated daily based on massive amounts of match data.{% endif %}{% endblock %}
 
 {% block head_extra %}
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/components/pie_chart.css') }}?v={{ app_version }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/components/power_slider.css') }}?v={{ app_version }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/reward_calculator.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/tools.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/ranked_stats.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/components/glass_tabs.css') }}?v={{ app_version }}">
@@ -96,40 +100,34 @@
                     </p>
                 </div>
                 {# ^ 2-1. 条件選択 #}
-                <div class="filters__container">
-                    {# パワーレベル (1から11まで、デフォルトは11) #}
-                    <div class="filter-form">
-                        <label class="filter-form__label">{% if lang == "ja" %}パワーレベル:{% else %}Power Level:{% endif %}</label>
-                        <select class="filter-form__select cost-calc-filter-form__select" x-model.number="$store.brawlerGuide.powerLevel">
-                            {% for i in range(11) %}
-                                <option value="{{ i + 1 }}">{{ i + 1 }}</option>
+                {% set ja = lang == 'ja' %}
+                <div class="rc rc-panel upgrade guide-controls">
+                    {% for model, label, low, high, interval in [
+                        ('$store.brawlerGuide.powerLevel', 'パワーレベル' if ja else 'Power Level', 1, 11, 1),
+                        ('powerCubes', 'パワーキューブ' if ja else 'Power Cubes', 0, 20, 2)
+                    ] %}
+                    <div class="upgrade-power{% if model == 'powerCubes' %} guide-cubes{% endif %}">
+                        <div class="upgrade-heading">
+                            <strong>{{ label }}</strong>
+                            <output><b x-text="{{ model }}"></b></output>
+                        </div>
+                        <div class="upgrade-range" :style="{ '--end': ({{ model }} - {{ low }}) * {{ 100 // (high - low) }} + '%' }">
+                            <div class="upgrade-track"></div>
+                            <input type="range" min="{{ low }}" max="{{ high }}" step="1" aria-label="{{ label }}" x-model.number="{{ model }}">
+                        </div>
+                        <div class="upgrade-scale">
+                            {% for n in range(low, high + 1, interval) %}
+                            <button type="button" tabindex="-1" aria-label="{{ label }} {{ n }}"
+                                    :class="{ 'is-selected': {{ model }} === {{ n }} }" @click="{{ model }} = {{ n }}">{{ n }}</button>
                             {% endfor %}
-                        </select>
+                        </div>
                     </div>
-                    {# パワーキューブ (0から20まで、デフォルトは0) #}
-                    <div class="filter-form">
-                        <label class="filter-form__label">{% if lang == "ja" %}パワーキューブ:{% else %}Power Cubes:{% endif %}</label>
-                        <select class="filter-form__select cost-calc-filter-form__select" x-model.number="powerCubes">
-                            {% for i in range(21) %}
-                                <option value="{{ i }}">{{ i }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                    {# スピードギア #}
-                    <div class="filter-form">
-                        <label class="filter-form__label">{% if lang == "ja" %}スピードギア:{% else %}Speed Gear:{% endif %}</label>
-                        <select class="filter-form__select cost-calc-filter-form__select" x-model="speedGearActive">
-                            <option value="true">{% if lang == "ja" %}有効{% else %}Active{% endif %}</option>
-                            <option value="false">{% if lang == "ja" %}無効{% else %}Inactive{% endif %}</option>
-                        </select>
-                    </div>
-                    {# ダメージギア #}
-                    <div class="filter-form">
-                        <label class="filter-form__label">{% if lang == "ja" %}ダメージギア:{% else %}Damage Gear:{% endif %}</label>
-                        <select class="filter-form__select cost-calc-filter-form__select" x-model="damageGearActive">
-                            <option value="true">{% if lang == "ja" %}有効{% else %}Active{% endif %}</option>
-                            <option value="false">{% if lang == "ja" %}無効{% else %}Inactive{% endif %}</option>
-                        </select>
+                    {% endfor %}
+                    <div class="rc-switches">
+                        {% for model, label in [('speedGearActive', 'スピードギア' if ja else 'Speed Gear'),
+                                                ('damageGearActive', 'ダメージギア' if ja else 'Damage Gear')] %}
+                        <label>{{ label }}<input type="checkbox" role="switch" class="bi-switch bi-switch--sm" x-model="{{ model }}"></label>
+                        {% endfor %}
                     </div>
                 </div>
                 {# ^ 2-2. ステータス #}
@@ -615,8 +613,9 @@
                         {% endif %}
                     </p>
                 </div>
-                <div class="skin-usage-chart-wrapper">
-                    <canvas id="skinUsageChart"></canvas>
+                <div class="skin-usage-chart-wrapper bx-pie" hidden>
+                    <div class="bx-pie__chart"><canvas id="skinUsageChart"></canvas></div>
+                    <ul class="bx-pie__legend"></ul>
                 </div>
             {% else %}
                 <div class="info-block" style="padding: 0;">
@@ -664,8 +663,8 @@
                 </div>
                 {# 2. フィルタ #}
                 <div class="skin-list-filter-row">
-                    <label>{% if lang == "ja" %}表示するスキン:{% else %}Show:{% endif %}</label>
-                    <select x-model="filterMode">
+                    <label for="guide-skin-filter">{% if lang == "ja" %}表示するスキン:{% else %}Show:{% endif %}</label>
+                    <select id="guide-skin-filter" x-model="filterMode">
                         <option value="all">{% if lang == "ja" %}すべて{% else %}All{% endif %}</option>
                         <option value="normal">{% if lang == "ja" %}通常スキン{% else %}Regular Skins{% endif %}</option>
                         <option value="limited">{% if lang == "ja" %}限定スキン{% else %}Limited Skins{% endif %}</option>
@@ -846,6 +845,8 @@
             <div class="map-stats">
                 {% for map in analysis.performance_by_map %}
                 <div class="map-stat">
+                    {% set mode_name = (map.mode_ja if lang == 'ja' else map.mode_en) or map.mode_en or map.mode_id or '' %}
+                    <span class="guide-mode" title="{{ mode_name }}">{{ mode_icon_img(slug=map.mode_id, alt=mode_name) }}</span>
                     <div class="map-stat__name">{{ map.map_ja if map.map_ja and lang == "ja" else map.map_en }}</div>
                     <span style="flex: 1;"></span>
                     <div class="map-stat__rank brawler-card__rank-grade--{{ map.rank_grade }}">{{ map.rank_grade }}</div>
@@ -1172,8 +1173,8 @@
                 open: true,
                 baseStatus: {{ brawler | tojson | safe }},
                 powerCubes: 0,
-                speedGearActive: "false",
-                damageGearActive: "false",
+                speedGearActive: false,
+                damageGearActive: false,
 
                 get powerLevel() {
                     return this.$store.brawlerGuide.powerLevel;
@@ -1185,10 +1186,10 @@
                     return 1 + this.powerCubes * 0.1;
                 },
                 get speedGearMultiplier() {
-                    return this.speedGearActive === "true" ? 1.15 : 1;
+                    return this.speedGearActive ? 1.15 : 1;
                 },
                 get damageGearMultiplier() {
-                    return this.damageGearActive === "true" ? 1.15 : 1;
+                    return this.damageGearActive ? 1.15 : 1;
                 },
                 calculatedHp(baseValue) {
                     const calculated = baseValue * this.powerLevelMultiplier + this.powerCubes * 400;
@@ -1349,14 +1350,22 @@
             colors.push(color);
         }
 
-        const MAX_LEGEND = 10;
-        const legendSet = new Set(labels.slice(0, MAX_LEGEND));
-
-        const borderColor = isDark ? 'rgba(40,40,40,0.7)' : 'rgba(255,255,255,0.8)';
-        const legendTextColor = isDark ? 'rgba(220,220,220,0.9)' : '#333';
-
         const ctx = document.getElementById('skinUsageChart');
-        if (!ctx) return;
+        const wrapper = ctx.closest('.skin-usage-chart-wrapper');
+        const legend = wrapper.querySelector('.bx-pie__legend');
+        const percent = value => value.toFixed(value < 0.1 ? 3 : 2) + '%';
+        labels.slice(0, 10).forEach((name, i) => {
+            const row = document.createElement('li');
+            const swatch = document.createElement('i');
+            swatch.style.backgroundColor = colors[i];
+            const label = document.createElement('span');
+            label.textContent = label.title = name;
+            const rate = document.createElement('b');
+            rate.textContent = percent(data[i]);
+            row.append(swatch, label, rate);
+            legend.append(row);
+        });
+        wrapper.hidden = false;
 
         new Chart(ctx, {
             type: 'pie',
@@ -1365,31 +1374,26 @@
                 datasets: [{
                     data,
                     backgroundColor: colors,
-                    borderColor,
-                    borderWidth: 1.5
+                    borderColor: isDark ? '#242426' : '#fff',
+                    borderWidth: 1.5,
+                    hoverOffset: 6
                 }]
             },
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
+                animation: { duration: 250 },
+                layout: { padding: 6 },
                 plugins: {
-                    legend: {
-                        position: 'right',
-                        labels: {
-                            boxWidth: 12,
-                            padding: 9,
-                            font: { size: 11 },
-                            color: legendTextColor,
-                            filter: (item) => legendSet.has(item.text)
-                        }
-                    },
+                    legend: { display: false },
                     tooltip: {
+                        backgroundColor: 'rgba(28,28,28,.94)',
+                        padding: 8,
+                        cornerRadius: 9,
+                        displayColors: false,
                         callbacks: {
-                            label: function(ctx) {
-                                const val = ctx.parsed;
-                                const formatted = val < 0.1 ? val.toFixed(3) : val.toFixed(2);
-                                return ` ${ctx.label}: ${formatted}%`;
-                            }
+                            title: items => items[0].label,
+                            label: item => percent(item.parsed)
                         }
                     }
                 }

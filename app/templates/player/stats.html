@@ -13,6 +13,7 @@
     {# プレイヤーページ固有のCSSを読み込む #}
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/player.css') }}?v={{ app_version }}">
     {# グラフのカード・期間の箱はバトル履歴と同じ見た目(.bx-*)を使う #}
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/components/pie_chart.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/battles.css') }}?v={{ app_version }}">
     {# Chart.jsはシェル側で読む（フラグメント内の外部scriptは実行しない）。defer で描画を止めず、フラグメントの差し込みは data-shell-lib の読み込みを待ってから行う #}
     <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.6.1/dist/chart.umd.min.js" data-shell-lib></script>
