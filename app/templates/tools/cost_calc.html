@@ -1,12 +1,16 @@
 {# /app/templates/tools/cost_calc.html #}
 {% extends "base.html" %}
-{% from "components/login_cta.html" import login_cta, login_cta_mini with context %}
+{% from "components/login_cta.html" import login_cta with context %}
+{% import "tools/includes/reward_calculator.html" as rc with context %}
 
 {% block title %}{% if lang == "ja" %}【ブロスタ】育成計算機{% else %}Level-Up Cost Calculator{% endif %} - Brawl Insights{% endblock %}
 {% block og_description %}{% if lang == "ja" %}ブロスタの育成計算機です。{% else %}Brawl Stars Level-Up Cost Calculator.{% endif %}{% endblock %}
 
 {% block head_extra %}
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/tools.css') }}?v={{ app_version }}">
+    {% for file in ['components/glass_tabs', 'pages/reward_calculator', 'pages/cost_calc'] %}
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/' ~ file ~ '.css') }}?v={{ app_version }}">
+    {% endfor %}
 {% endblock %}
 
 {% block content %}
@@ -23,221 +27,146 @@
 
     <h1 class="page-title--main">{% if lang == "ja" %}育成計算機{% else %}Level-Up Cost Calculator{% endif %}</h1>
 
-    <div x-data>
-        {# カスタム計算セクション #}
-        <div class="tools-page__section" x-data="customCostCalculator()">
-            <h2 class="section-title tools-page__section-title" @click="open = !open">
-                <span>{% if lang == "ja" %}カスタム計算{% else %}Custom Calculation{% endif %}</span>
-                <span class="section-toggle-icon" x-text="open ? '△' : '▽'"></span>
-            </h2>
-            <div x-show="open" x-transition>
-                <p class="tools-page__description" style="margin-top: 10px;">{% if lang == "ja" %}下のメニューから、パワーレベルをいくつからいくつまでアップグレードするか、ガジェットやギアなどのアクセサリーをいくつ購入するかを選択して、必要な育成コストを計算できます。{% else %}From the menu below, you can calculate the required upgrade costs by selecting the power level range to upgrade and the number of gadgets, gears, and other accessories to purchase.{% endif %}</p>
-                
-                {# 選択メニュー #}
-                <div class="filters__container cost-calc-filters">
-                    {# パワーレベル --- #}
-                    <div class="filter-form">
-                        <label class="filter-form__label">{% if lang == "ja" %}パワー:{% else %}Power:{% endif %}</label>
-                        <select class="filter-form__select cost-calc-filter-form__select" x-model.number="power.from">
-                            <template x-for="level in 10">
-                                <option :value="level" x-text="level"></option>
-                            </template>
-                            <option value="11" disabled>11</option>
-                        </select>
-                        <span class="filter-form__label">{% if lang == "ja" %}から{% else %}to{% endif %}</span>
-                        <select class="filter-form__select cost-calc-filter-form__select" x-model.number="power.to">
-                            <template x-for="level in 11">
-                                <option :value="level" x-text="level" :disabled="level <= power.from" :selected="level == power.to"></option>
-                            </template>
-                        </select>
-                         <span class="filter-form__label">{% if lang == "ja" %}まで{% else %}&nbsp;{% endif %}</span>
+    {% set ja = lang == 'ja' %}
+    {% set ends = [('from', '開始' if ja else 'Start'), ('to', '目標' if ja else 'Target')] %}
+    <div class="rc upgrade" x-data="costPage()">
+        <div class="gtabs-anchor" aria-hidden="true"></div>
+        <div class="gtabs-edge" aria-hidden="true"><i></i><i></i><i></i><i class="gtabs-edge__tint"></i></div>
+        <nav class="gtabs rc-tabs" data-glass-tabs x-ref="tabs" aria-label="{{ '計算方法' if ja else 'Calculation type' }}">
+            <span class="gtabs__pill" aria-hidden="true"></span>
+            <button type="button" class="gtab" @click="changeTab(false)" :class="{ 'is-active': !remaining }" :aria-pressed="!remaining">
+                {{ 'カスタム計算' if ja else 'Custom' }}
+            </button>
+            <button type="button" class="gtab" @click="changeTab(true)" :class="{ 'is-active': remaining }" :aria-pressed="remaining">
+                {{ '残り必要コスト計算' if ja else 'Remaining Cost' }}
+            </button>
+        </nav>
+
+        <section x-show="!remaining">
+            <p class="tools-page__description">{% if lang == "ja" %}下のメニューから、パワーレベルをいくつからいくつまでアップグレードするか、ガジェットやギアなどのアクセサリーをいくつ購入するかを選択して、必要な育成コストを計算できます。{% else %}From the menu below, you can calculate the required upgrade costs by selecting the power level range to upgrade and the number of gadgets, gears, and other accessories to purchase.{% endif %}</p>
+            <div class="rc-panel">
+                <div class="upgrade-power">
+                    <div class="upgrade-heading">
+                        <strong>{{ 'パワー' if ja else 'Power' }}</strong>
+                        <output><b x-text="power.from"></b> → <b x-text="power.to"></b></output>
                     </div>
-                    {# ガジェット --- #}
-                    <div class="filter-form">
-                        <label class="filter-form__label">{% if lang == "ja" %}ガジェット:{% else %}Gadgets:{% endif %}</label>
-                        <select class="filter-form__select cost-calc-filter-form__select" x-model.number="accessories.gadget" :disabled="power.to < 7">
-                            <template x-for="i in 3" :key="i-1">
-                                <option :value="i-1" x-text="i-1"></option>
-                            </template>
-                        </select>
-                        <span class="filter-form__label">{% if lang == "ja" %}個購入{% else %}purchase(s){% endif %}</span>
+                    <div class="upgrade-range" @click.self="jumpOnTrack($event)"
+                         :style="{ '--start': (power.from - 1) * 10 + '%', '--end': (power.to - 1) * 10 + '%' }">
+                        <div class="upgrade-track" x-ref="track"></div>
+                        {% for side, label in ends %}
+                        <input type="range" min="1" max="11" step="1" :value="power.{{ side }}"
+                               aria-label="{{ label }}{{ 'パワー' if ja else ' power' }}"
+                               {% if side == 'from' %}:aria-valuemax="power.to - 1"{% else %}:aria-valuemin="power.from + 1"{% endif %}
+                               @input="setPower('{{ side }}', $el.valueAsNumber); $el.value = power.{{ side }}">
+                        {% endfor %}
                     </div>
-                    {# スターパワー --- #}
-                    <div class="filter-form">
-                        <label class="filter-form__label">{% if lang == "ja" %}スターパワー:{% else %}Star Powers:{% endif %}</label>
-                        <select class="filter-form__select cost-calc-filter-form__select" x-model.number="accessories.starPower" :disabled="power.to < 9">
-                            <template x-for="i in 3" :key="i-1">
-                                <option :value="i-1" x-text="i-1"></option>
-                            </template>
-                        </select>
-                        <span class="filter-form__label">{% if lang == "ja" %}個購入{% else %}purchase(s){% endif %}</span>
-                    </div>
-                    {# 通常ギア --- #}
-                    <div class="filter-form">
-                        <label class="filter-form__label">{% if lang == "ja" %}通常ギア:{% else %}Super Rare Gears:{% endif %}</label>
-                        <select class="filter-form__select cost-calc-filter-form__select" x-model.number="accessories.normalGear" :disabled="power.to < 8">
-                            <template x-for="i in 7" :key="i-1">
-                                <option :value="i-1" x-text="i-1"></option>
-                            </template>
-                        </select>
-                        <span class="filter-form__label">{% if lang == "ja" %}個購入{% else %}purchase(s){% endif %}</span>
-                    </div>
-                    {# ハイパーレアギア --- #}
-                    <div class="filter-form">
-                        <label class="filter-form__label">{% if lang == "ja" %}ハイパーレアギア:{% else %}Epic Gears:{% endif %}</label>
-                        <select class="filter-form__select cost-calc-filter-form__select" x-model.number="accessories.hyperrareGear" :disabled="power.to < 8">
-                            <option value="0">0</option><option value="1">1</option>
-                        </select>
-                        <span class="filter-form__label">{% if lang == "ja" %}個購入{% else %}purchase(s){% endif %}</span>
-                    </div>
-                    {# ウルトラレアギア --- #}
-                    <div class="filter-form">
-                        <label class="filter-form__label">{% if lang == "ja" %}ウルトラレアギア:{% else %}Mythic Gears:{% endif %}</label>
-                        <select class="filter-form__select cost-calc-filter-form__select" x-model.number="accessories.mythicGear" :disabled="power.to < 10">
-                            <option value="0">0</option><option value="1">1</option>
-                        </select>
-                        <span class="filter-form__label">{% if lang == "ja" %}個購入{% else %}purchase(s){% endif %}</span>
-                    </div>
-                    {# ハイパーチャージ --- #}
-                    <div class="filter-form">
-                        <label class="filter-form__label">{% if lang == "ja" %}ハイパーチャージ:{% else %}Hypercharges:{% endif %}</label>
-                        <select class="filter-form__select cost-calc-filter-form__select" x-model.number="accessories.hypercharge" :disabled="power.to < 11">
-                            <option value="0">0</option><option value="1">1</option>
-                        </select>
-                        <span class="filter-form__label">{% if lang == "ja" %}個購入{% else %}purchase(s){% endif %}</span>
-                    </div>
-                    {# バフィー --- #}
-                    <div class="filter-form">
-                        <label class="filter-form__label">{% if lang == "ja" %}バフィー:{% else %}Buffies:{% endif %}</label>
-                        <select class="filter-form__select cost-calc-filter-form__select" x-model.number="accessories.buffie">
-                            <template x-for="i in 4" :key="i-1">
-                                <option :value="i-1" x-text="i-1"></option>
-                            </template>
-                        </select>
-                        <span class="filter-form__label">{% if lang == "ja" %}個購入{% else %}purchase(s){% endif %}</span>
+                    <div class="upgrade-scale">
+                        {% for n in range(1, 12) %}
+                        <button type="button" @click="jumpTo({{ n }})"
+                                :class="{ 'is-selected': {{ n }} >= power.from && {{ n }} <= power.to }">{{ n }}</button>
+                        {% endfor %}
                     </div>
                 </div>
 
-                <div class="cost__container {% if lang != 'ja' %}cost__container--en{% endif %}">
-                    <h3 class="cost-section-title" style="display: flex; align-items: center; justify-content: center; gap: 5px;">
-                        {% if lang == "ja" %}
-                            <select class="filter-form__select" style="font-size: 1.1rem; padding: 2px 5px; min-width: 0;" x-model.number="brawlerCount">
-                                <template x-for="i in totalBrawlersMenu">
-                                    <option :value="i" x-text="i"></option>
-                                </template>
-                            </select>体分の必要コスト
-                        {% else %}
-                            Required Cost for <select class="filter-form__select" style="font-size: 1.1rem; padding: 2px 5px; min-width: 0;" x-model.number="brawlerCount">
-                                <template x-for="i in totalBrawlersMenu">
-                                    <option :value="i" x-text="i"></option>
-                                </template>
-                            </select>&nbsp;Brawler(s)
-                        {% endif %}
-                    </h3>
-                    <div class="cost">
-                        <img src="{{ url_for('static', path='/images/ui/power_point.png') }}" alt="{% if lang == 'ja' %}パワーポイント{% else %}Power Points{% endif %}" class="cost-image">
-                        <p class="cost-text" x-text="totalCost.powerPoints.toLocaleString()"></p>
-                    </div>
-                    <div class="cost">
-                        <img src="{{ url_for('static', path='/images/ui/coin.png') }}" alt="{% if lang == 'ja' %}コイン{% else %}Coins{% endif %}" class="cost-image">
-                        <p class="cost-text" x-text="totalCost.coins.toLocaleString()"></p>
-                    </div>
+                <div class="rc-fields upgrade-quantities">
+                    {% for key, name, english, limit in [
+                        ('gadget', 'ガジェット', 'Gadgets', 2), ('starPower', 'スターパワー', 'Star Powers', 2),
+                        ('normalGear', '通常ギア', 'Super Rare Gears', 6), ('buffie', 'バフィー', 'Buffies', 3)
+                    ] %}
+                    <label class="rc-field" :class="{ 'is-locked': locked('{{ key }}') }">
+                        {{ name if ja else english }}
+                        <select x-model.number="accessories.{{ key }}" :disabled="locked('{{ key }}')">
+                            {% for n in range(limit + 1) %}<option value="{{ n }}">{{ n }}</option>{% endfor %}
+                        </select>
+                    </label>
+                    {% endfor %}
+                </div>
+                <div class="rc-switches upgrade-switches">
+                    {% for key, name, english in [
+                        ('hyperrareGear', 'ハイパーレアギア', 'Epic Gear'),
+                        ('mythicGear', 'ウルトラレアギア', 'Mythic Gear'),
+                        ('hypercharge', 'ハイパーチャージ', 'Hypercharge')
+                    ] %}
+                    <label :class="{ 'is-locked': locked('{{ key }}') }">
+                        {{ name if ja else english }}
+                        <input type="checkbox" role="switch" class="bi-switch bi-switch--sm upgrade-{{ key }}"
+                               :checked="accessories.{{ key }} === 1" :disabled="locked('{{ key }}')"
+                               @change="accessories.{{ key }} = Number($event.target.checked)">
+                    </label>
+                    {% endfor %}
                 </div>
             </div>
-        </div>
+        </section>
 
-        {# 残り必要コスト計算セクション #}
-        <div class="tools-page__section" x-data="remainingCostCalculator()">
-            <h2 class="section-title tools-page__section-title" @click="open = !open">
-                <span>{% if lang == "ja" %}残り必要コスト計算{% else %}Remaining Cost Calculation{% endif %}</span>
-                <span class="section-toggle-icon" x-text="open ? '△' : '▽'"></span>
-            </h2>
-            <div x-show="open" x-transition>
-                {% if current_user and cost_accounts %}
-                    {% set account_select %}<select class="player-account-select cost-calc-account-select" x-model="selectedAccountTag" @change="onAccountChange()" aria-label="{% if lang == 'ja' %}プレイヤーアカウント{% else %}Player account{% endif %}">
-                            <template x-for="account in accounts" :key="account.tag">
-                                <option :value="account.tag" x-text="account.name" :selected="account.tag === selectedAccountTag"></option>
-                            </template>
-                        </select>{% endset %}
-                    <p class="tools-page__description" style="margin-top: 10px;">
-                        {% if lang == "ja" %}
-                        {% if cost_accounts | length > 1 %}{{ account_select }}の{% else %}あなたのメインアカウント（{{ cost_accounts[0].name }}）の{% endif %}、残りの育成に必要なコストを計算できます。下のメニューから、どこまでのコストを計算するか選択できます。
-                        <br><span style="display: block; font-size: 0.9em; color: var(--color-555); line-height: 1.5;">※データの更新には数時間程度の遅延があることがありますが、その際はプレイヤーページにアクセスすることで最新のデータが反映されます。</span>
-                        {% else %}
-                        You can calculate the remaining cost to upgrade {% if cost_accounts | length > 1 %}{{ account_select }}{% else %}your main account ({{ cost_accounts[0].name }}){% endif %}. From the menu below, select the scope of the calculation.
-                        <br><span style="display: block; font-size: 0.9em; color: var(--color-555); line-height: 1.5;">*There may be a delay of several hours in updating the data, but accessing the player page will reflect the latest data.</span>
-                        {% endif %}
-                    </p>
-                    
-                    {# 計算範囲選択メニュー #}
-                    <div class="filters__container cost-calc-filters">
-                        <div class="filter-form">
-                            <label class="filter-form__label">{% if lang == "ja" %}パワーレベル:{% else %}Power Level:{% endif %}</label>
-                            <select class="filter-form__select cost-calc-filter-form__select" x-model="scope.power">
-                                <option value="none">{% if lang == "ja" %}計算対象にしない{% else %}Exclude{% endif %}</option>
-                                <option value="max">{% if lang == "ja" %}全キャラを最大パワーレベルにする{% else %}Max all brawlers{% endif %}</option>
-                            </select>
-                        </div>
-                        <div class="filter-form">
-                            <label class="filter-form__label">{% if lang == "ja" %}ガジェット:{% else %}Gadgets:{% endif %}</label>
-                            <select class="filter-form__select cost-calc-filter-form__select" x-model="scope.gadget">
-                                <option value="none">{% if lang == "ja" %}計算対象にしない{% else %}Exclude{% endif %}</option>
-                                <option value="at_least_one">{% if lang == "ja" %}全キャラに少なくとも1つ装備{% else %}At least 1 per brawler{% endif %}</option>
-                                <option value="complete">{% if lang == "ja" %}コンプリートする{% else %}Complete{% endif %}</option>
-                            </select>
-                        </div>
-                        <div class="filter-form">
-                            <label class="filter-form__label">{% if lang == "ja" %}スターパワー:{% else %}Star Powers:{% endif %}</label>
-                            <select class="filter-form__select cost-calc-filter-form__select" x-model="scope.starPower">
-                                <option value="none">{% if lang == "ja" %}計算対象にしない{% else %}Exclude{% endif %}</option>
-                                <option value="at_least_one">{% if lang == "ja" %}全キャラに少なくとも1つ装備{% else %}At least 1 per brawler{% endif %}</option>
-                                <option value="complete">{% if lang == "ja" %}コンプリートする{% else %}Complete{% endif %}</option>
-                            </select>
-                        </div>
-                        <div class="filter-form">
-                            <label class="filter-form__label">{% if lang == "ja" %}ギア:{% else %}Gears:{% endif %}</label>
-                            <select class="filter-form__select cost-calc-filter-form__select" x-model="scope.gear">
-                                <option value="none">{% if lang == "ja" %}計算対象にしない{% else %}Exclude{% endif %}</option>
-                                <option value="1">{% if lang == "ja" %}全キャラに少なくとも1つ装備{% else %}At least 1 per brawler{% endif %}</option>
-                                <option value="2">{% if lang == "ja" %}全キャラに少なくとも2つ装備{% else %}At least 2 per brawler{% endif %}</option>
-                                <option value="3">{% if lang == "ja" %}全キャラに少なくとも3つ装備{% else %}At least 3 per brawler{% endif %}</option>
-                                <option value="4">{% if lang == "ja" %}全キャラに少なくとも4つ装備{% else %}At least 4 per brawler{% endif %}</option>
-                                <option value="5">{% if lang == "ja" %}全キャラに少なくとも5つ装備{% else %}At least 5 per brawler{% endif %}</option>
-                                <option value="complete">{% if lang == "ja" %}コンプリートする{% else %}Complete{% endif %}</option>
-                            </select>
-                        </div>
-                        <div class="filter-form">
-                            <label class="filter-form__label">{% if lang == "ja" %}ハイパーチャージ:{% else %}Hypercharges:{% endif %}</label>
-                            <select class="filter-form__select cost-calc-filter-form__select" x-model="scope.hypercharge">
-                                <option value="none">{% if lang == "ja" %}計算対象にしない{% else %}Exclude{% endif %}</option>
-                                <option value="complete">{% if lang == "ja" %}コンプリートする{% else %}Complete{% endif %}</option>
-                            </select>
-                        </div>
-                        <div class="filter-form">
-                            <label class="filter-form__label">{% if lang == "ja" %}バフィー:{% else %}Buffies:{% endif %}</label>
-                            <select class="filter-form__select cost-calc-filter-form__select" x-model="scope.buffie">
-                                <option value="none">{% if lang == "ja" %}計算対象にしない{% else %}Exclude{% endif %}</option>
-                                <option value="complete">{% if lang == "ja" %}コンプリートする{% else %}Complete{% endif %}</option>
-                            </select>
-                        </div>
-                    </div>
+        <section x-show="remaining" x-cloak>
+            {% if cost_accounts %}
+            <p class="tools-page__description">
+                {{ '選択したプレイヤーの育成に必要な残りのコストを計算できます。下のメニューから、どこまでのコストを計算するか選択できます。' if ja else 'Calculate the remaining upgrade cost for your player. Choose which upgrades to include below.' }}
+            </p>
+            <div class="rc-panel">
+                <div class="rc-import">
+                    <select :value="selectedTag" @change="selectPlayer($event.target.value)" :disabled="loading"
+                            aria-label="{{ 'プレイヤーアカウント' if ja else 'Player account' }}">
+                        {% for account in cost_accounts %}
+                        <option value="{{ account.tag }}">{{ account.name }}{% if account.tag != account.name %} ({{ account.tag }}){% endif %}</option>
+                        {% endfor %}
+                    </select>
+                    <button type="button" @click="loadPlayer()" :disabled="loading">
+                        <span x-show="!loading">{{ 'データを再取得' if ja else 'Refresh data' }}</span>
+                        <span x-show="loading">{{ '取得中…' if ja else 'Loading…' }}</span>
+                    </button>
+                </div>
+                <p class="rc-error" role="alert" x-show="failed">{{ 'プレイヤーデータを取得できませんでした。時間をおいて再度お試しください。' if ja else 'Could not load player data. Please try again later.' }}</p>
+                <div class="rc-fields upgrade-scope">
+                    {% for key, name, english in [
+                        ('power', 'パワーレベル', 'Power Level'), ('gadget', 'ガジェット', 'Gadgets'),
+                        ('starPower', 'スターパワー', 'Star Powers'), ('normalGear', 'ギア', 'Gears'),
+                        ('hypercharge', 'ハイパーチャージ', 'Hypercharges'), ('buffie', 'バフィー', 'Buffies')
+                    ] %}
+                    <label class="rc-field">
+                        {{ name if ja else english }}
+                        <select x-model="scope.{{ key }}">
+                            <option value="none">{{ '対象外' if ja else 'Exclude' }}</option>
+                            {% if key == 'power' %}
+                            <option value="max">{{ '所持キャラを最大に' if ja else 'Max owned brawlers' }}</option>
+                            <option value="all">{{ '全キャラを最大に' if ja else 'Max all brawlers' }}</option>
+                            {% else %}
+                            {% if key in ['gadget', 'starPower'] %}
+                            <option value="one">{{ '各キャラに1個以上' if ja else 'At least 1 per brawler' }}</option>
+                            {% elif key == 'normalGear' %}
+                            {% for n in range(1, 6) %}
+                            <option value="{{ n }}">{{ '各キャラに' ~ n ~ '個以上' if ja else 'At least ' ~ n ~ ' per brawler' }}</option>
+                            {% endfor %}
+                            {% endif %}
+                            <option value="complete">{{ 'コンプリートする' if ja else 'Complete' }}</option>
+                            {% endif %}
+                        </select>
+                    </label>
+                    {% endfor %}
+                </div>
+                <p class="rc-hint">{{ '各種アクセサリーは未所持キャラの分も含めて計算されます。ギアは1個1,000コインで計算されます。' if ja else 'Accessories include locked brawlers. Gears are estimated at 1,000 coins each.' }}</p>
+            </div>
+            {% elif current_user %}
+            <p class="tools-page__description">{{ 'アカウントタブでメインアカウントを設定してください' if ja else 'Set a main player in the Account tab.' }}</p>
+            {% else %}
+            {{ login_cta('calc', 'ログインすると残りの育成コストが自動で計算されます' if ja else 'Log in to calculate your remaining upgrade cost automatically', '登録したプレイヤーのデータをもとに計算されます。' if ja else 'Based on your registered player.') }}
+            {% endif %}
+        </section>
 
-                    <div class="cost__container">
-                        <h3 class="cost-section-title">{% if lang == "ja" %}必要コスト{% else %}Required Cost{% endif %}</h3>
-                        <div class="cost">
-                            <img src="{{ url_for('static', path='/images/ui/power_point.png') }}" alt="{% if lang == 'ja' %}パワーポイント{% else %}Power Points{% endif %}" class="cost-image">
-                            <p class="cost-text" x-text="remainingCost.powerPoints.toLocaleString()"></p>
-                        </div>
-                        <div class="cost">
-                            <img src="{{ url_for('static', path='/images/ui/coin.png') }}" alt="{% if lang == 'ja' %}コイン{% else %}Coins{% endif %}" class="cost-image">
-                            <p class="cost-text" x-text="remainingCost.coins.toLocaleString()"></p>
-                        </div>
-                    </div>
-                {% elif current_user %}
-                    <p class="tools-page__description" style="margin-top: 10px;">{% if lang == "ja" %}メインアカウントのプレイヤーデータが取得できなかったため、<b>残り必要コスト計算</b>はご利用いただけません。ブロスタがメンテナンス中の場合は、メンテナンスが終了してからお試しください。メインアカウントが無効になっている場合は、アカウントタブより変更できます。{% else %}The <b>Remaining Cost Calculation</b> is unavailable because your main account's player data could not be retrieved. If Brawl Stars is under maintenance, please try again after the maintenance is complete. If your main account is invalid, you can change it in the Account tab.{% endif %}</p>
-                {% else %}
-                    {{ login_cta('calc', 'ログインすると残りの育成コストが自動で計算されます' if lang == 'ja' else 'Log in to calculate your remaining upgrade cost automatically', 'メインアカウントのデータをもとに計算されます。' if lang == 'ja' else 'Based on your main account.') }}
-                {% endif %}
+        <div x-show="!remaining || selectedTag" x-cloak>
+            <h3 class="cost-section-title">
+                <span x-show="remaining">{{ '必要コスト' if ja else 'Required Cost' }}</span>
+                <label class="upgrade-count" x-show="!remaining">
+                    {% if not ja %}Required Cost for{% endif %}
+                    <select x-model.number="brawlerCount" aria-label="{{ 'キャラクター数' if ja else 'Number of brawlers' }}">
+                        {% for n in range(1, (num_of_available_brawlers or 85) + 1) %}<option value="{{ n }}">{{ n }}</option>{% endfor %}
+                    </select>
+                    {% if ja %}体分の必要コスト{% else %}<span x-text="brawlerCount === 1 ? 'Brawler' : 'Brawlers'"></span>{% endif %}
+                </label>
+            </h3>
+            <div class="rc-grid">
+                {{ rc.result('powerPoints', url_for('static', path='/images/ui/power_point.png'), 'パワーポイント' if ja else 'Power Points') }}
+                {{ rc.result('coins', url_for('static', path='/images/ui/coin.png'), 'コイン' if ja else 'Coins') }}
             </div>
         </div>
     </div>
@@ -259,221 +188,15 @@
 
 {% block scripts %}
     {{ super() }}
-    
+    <script src="{{ url_for('static', path='/js/glass_tabs.js') }}?v={{ app_version }}"></script>
+    <script src="{{ url_for('static', path='/js/pages/cost_calc.js') }}?v={{ app_version }}"></script>
     <script>
-    // カスタム計算機のAlpine.jsコンポーネント
-    function customCostCalculator() {
-        return {
-            open: true,
-            brawlerCount: 1,
-            totalBrawlersMenu: {{ num_of_available_brawlers or 85 }},
-            power: { from: 1, to: 11 },
-            accessories: {
-                gadget: 0,
-                starPower: 0,
-                normalGear: 0,
-                hyperrareGear: 0,
-                mythicGear: 0,
-                hypercharge: 0,
-                buffie: 0,
-            },
-            // パワーレベルごとのアップグレードコスト
-            costs: {
-                powerPoints: [0, 20, 30, 50, 80, 130, 210, 340, 550, 890, 1440],
-                coins: [0, 20, 35, 75, 140, 290, 480, 800, 1250, 1875, 2800]
-            },
-            accessoryCosts: {
-                gadget: { coins: 1000 },
-                starPower: { coins: 2000 },
-                normalGear: { coins: 1000 },
-                hyperrareGear: { coins: 1500 },
-                mythicGear: { coins: 2000 },
-                hypercharge: { coins: 5000 },
-                buffie: { powerPoints: 2000, coins: 1000 }
-            },
-            // 算出プロパティで合計コストを計算
-            get totalCost() {
-                let ppCost = 0;
-                let coinCost = 0;
-
-                // パワーレベルのコスト
-                for (let i = this.power.from; i < this.power.to; i++) {
-                    ppCost += this.costs.powerPoints[i];
-                    coinCost += this.costs.coins[i];
-                }
-
-                // アクセサリーのコスト
-                if (this.power.to >= 7) coinCost += this.accessories.gadget * this.accessoryCosts.gadget.coins;
-                if (this.power.to >= 9) coinCost += this.accessories.starPower * this.accessoryCosts.starPower.coins;
-                if (this.power.to >= 8) coinCost += this.accessories.normalGear * this.accessoryCosts.normalGear.coins;
-                if (this.power.to >= 8) coinCost += this.accessories.hyperrareGear * this.accessoryCosts.hyperrareGear.coins;
-                if (this.power.to >= 10) coinCost += this.accessories.mythicGear * this.accessoryCosts.mythicGear.coins;
-                if (this.power.to >= 11) coinCost += this.accessories.hypercharge * this.accessoryCosts.hypercharge.coins;
-                
-                // バフィーのコスト追加
-                coinCost += this.accessories.buffie * this.accessoryCosts.buffie.coins;
-                ppCost += this.accessories.buffie * this.accessoryCosts.buffie.powerPoints;
-
-                return { 
-                    powerPoints: ppCost * this.brawlerCount, 
-                    coins: coinCost * this.brawlerCount 
-                };
-            },
-
-            // watchでパワーレベルの選択肢を監視し、無効な場合はアクセサリーをリセット
-            init() {
-                this.$watch('power.to', (newVal) => {
-                    if (newVal < 7) this.accessories.gadget = 0;
-                    if (newVal < 9) this.accessories.starPower = 0;
-                    if (newVal < 8) {
-                         this.accessories.normalGear = 0;
-                         this.accessories.hyperrareGear = 0;
-                    }
-                    if (newVal < 10) this.accessories.mythicGear = 0;
-                    if (newVal < 11) this.accessories.hypercharge = 0;
-                });
-            }
+        function costPage() {
+            return upgradeCalculator({
+                accounts: {{ cost_accounts | tojson }},
+                playerUrl: {{ url_for('cost_calc_player', lang=lang) | string | tojson }},
+                powerCosts: {{ power_costs | tojson }}
+            });
         }
-    }
-
-    // 残り必要コスト計算機のAlpine.jsコンポーネント
-    function remainingCostCalculator() {
-        return {
-            open: true,
-            scope: {
-                power: 'max',
-                gadget: 'at_least_one',
-                starPower: 'at_least_one',
-                gear: '2',
-                hypercharge: 'complete',
-                buffie: 'complete'
-            },
-            // サーバーから渡されたJinja2変数
-            // 登録アカウント(メイン・サブ)ごとのデータ。セレクトで即座に切り替える
-            accounts: {{ cost_accounts | tojson }},
-            selectedAccountTag: window.BIPlayerAccount.load({{ cost_accounts | tojson }}),
-            totalBrawlers: {{ num_of_available_brawlers or 0 }},
-            get account() {
-                return this.accounts.find(a => a.tag === this.selectedAccountTag) || this.accounts[0] || {};
-            },
-            get requiredPPsForMax() { return this.account.required_pps || 0; },
-            get requiredCoinsForMax() { return this.account.required_coins || 0; },
-            get currentGadgets() { return this.account.gadgets || 0; },
-            get currentStarPowers() { return this.account.star_powers || 0; },
-            get currentGears() { return this.account.gears || 0; },
-            get currentHCs() { return this.account.hyper_charges || 0; },
-            get currentBuffies() { return this.account.buffies || 0; },
-            get brawlersStats() { return this.account.brawlers || []; },
-            onAccountChange() {
-                window.BIPlayerAccount.save(this.selectedAccountTag);
-            },
-            // get_max_accessory_counts() は players テーブルから最大所持数を返す（キー名に注意）
-            maxGadgets: {{ max_accessory_counts.get('gadgets', 0) if max_accessory_counts else 0 }},
-            maxStarPowers: {{ max_accessory_counts.get('star_powers', 0) if max_accessory_counts else 0 }},
-            maxGears: {{ max_accessory_counts.get('gears', 0) if max_accessory_counts else 0 }},
-            maxHCs: {{ max_accessory_counts.get('hyper_charges', 0) if max_accessory_counts else 0 }},
-            maxBuffies: {{ max_accessory_counts.get('buffies', 0) if max_accessory_counts else 0 }},
-            
-
-            get remainingCost() {
-                let pp = 0;
-                let coin = 0;
-                const ownedBrawlers = this.brawlersStats.length;
-                const missingBrawlers = Math.max(0, this.totalBrawlers - ownedBrawlers);
-                const hasPerBrawlerAccessoryCounts =
-                    this.brawlersStats.length > 0
-                    && this.brawlersStats.every(b => b.gadget !== null && b.starPower !== null && b.gear !== null);
-
-                // Power Level
-                if (this.scope.power === 'max') {
-                    pp += this.requiredPPsForMax;
-                    coin += this.requiredCoinsForMax;
-                }
-
-                // Gadget (Costs 1000 Coins)
-                if (this.scope.gadget === 'at_least_one') {
-                    let needed = 0;
-                    if (hasPerBrawlerAccessoryCounts) {
-                        this.brawlersStats.forEach(b => {
-                            needed += Math.max(0, 1 - b.gadget);
-                        });
-                        needed += missingBrawlers * 1;
-                    } else {
-                        // per-brawlerの所持数が欠落している場合は、集計値ベースで不足分を推定する
-                        const target = this.totalBrawlers * 1;
-                        needed = Math.max(0, target - (this.currentGadgets || 0));
-                    }
-                    coin += needed * 1000;
-                } else if (this.scope.gadget === 'complete') {
-                    const target = this.maxGadgets || (this.totalBrawlers * 2);
-                    const needed = Math.max(0, target - this.currentGadgets);
-                    coin += needed * 1000;
-                }
-
-                // Star Power (Costs 2000 Coins)
-                if (this.scope.starPower === 'at_least_one') {
-                    let needed = 0;
-                    if (hasPerBrawlerAccessoryCounts) {
-                        this.brawlersStats.forEach(b => {
-                            needed += Math.max(0, 1 - b.starPower);
-                        });
-                        needed += missingBrawlers * 1;
-                    } else {
-                        const target = this.totalBrawlers * 1;
-                        needed = Math.max(0, target - (this.currentStarPowers || 0));
-                    }
-                    coin += needed * 2000;
-                } else if (this.scope.starPower === 'complete') {
-                    const target = this.maxStarPowers || (this.totalBrawlers * 2);
-                    const needed = Math.max(0, target - this.currentStarPowers);
-                    coin += needed * 2000;
-                }
-
-                // Gear (Costs 1000 Coins)
-                if (this.scope.gear !== 'none') {
-                    if (this.scope.gear === 'complete') {
-                        const target = this.maxGears || (this.totalBrawlers * 6); // Usually 6 basic gears
-                        const needed = Math.max(0, target - this.currentGears);
-                        coin += needed * 1000;
-                    } else {
-                        const targetCount = parseInt(this.scope.gear);
-                        let needed = 0;
-                        if (hasPerBrawlerAccessoryCounts) {
-                            this.brawlersStats.forEach(b => {
-                                needed += Math.max(0, targetCount - b.gear);
-                            });
-                            needed += missingBrawlers * targetCount;
-                        } else {
-                            const target = this.totalBrawlers * targetCount;
-                            needed = Math.max(0, target - (this.currentGears || 0));
-                        }
-                        coin += needed * 1000;
-                    }
-                }
-
-                // Hypercharge (Costs 5000 Coins)
-                if (this.scope.hypercharge === 'complete') {
-                    const target = this.maxHCs || (this.totalBrawlers * 1);
-                    const needed = Math.max(0, target - this.currentHCs);
-                    coin += needed * 5000;
-                }
-
-                // Buffie (Costs 2000 PP + 1000 Coins)
-                if (this.scope.buffie === 'complete') {
-                    const target = this.maxBuffies || (this.totalBrawlers * 3);
-                    const needed = Math.max(0, target - this.currentBuffies);
-                    pp += needed * 2000;
-                    coin += needed * 1000;
-                }
-
-                return { powerPoints: pp, coins: coin };
-            }
-        }
-    }
-
-    document.addEventListener('alpine:init', () => {
-        Alpine.data('customCostCalculator', customCostCalculator);
-        Alpine.data('remainingCostCalculator', remainingCostCalculator);
-    });
     </script>
 {% endblock %}

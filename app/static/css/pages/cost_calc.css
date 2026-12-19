@@ -1,0 +1,150 @@
+/* 育成計算機 */
+.upgrade { --power-accent: #ff0bcb; --power-text: #b3008d; }
+.dark .upgrade { --power-accent: #ff60dd; --power-text: #ff86e5; }
+.upgrade .gtab { min-height: 36px; }
+.rc-panel .upgrade-power :focus-visible { outline-color: var(--power-text); }
+.upgrade .rc-field { min-width: 0; transition: opacity .15s; }
+.upgrade label.is-locked { opacity: .5; cursor: default; }
+.upgrade .rc-field select { min-width: 60px; }
+.upgrade .rc-field select:disabled, .upgrade-switches input:disabled { cursor: default; }
+.upgrade .rc-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* ギアとハイパーチャージの画像に合わせた色 */
+.upgrade-hyperrareGear { --item-color: #b016eb; }
+.upgrade-mythicGear { --item-color: #ff2395; }
+.upgrade-hypercharge { --item-color: #f800ff; }
+.upgrade .upgrade-switches .bi-switch:checked { background: var(--item-color); }
+.upgrade .upgrade-switches .bi-switch:focus-visible { outline-color: var(--item-color); }
+.upgrade .upgrade-switches { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.upgrade-switches label { font-weight: 600; transition: opacity .15s; }
+.upgrade-count {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+}
+.upgrade-count select {
+    background: var(--rc-panel);
+    border: 1px solid var(--rc-line);
+    border-radius: 9px;
+    color: inherit;
+    font: inherit;
+    height: 32px;
+    padding: 0 6px;
+    text-align: center;
+    cursor: pointer;
+}
+.upgrade-power {
+    background: var(--rc-field);
+    padding: 8px 10px;
+    border-radius: var(--rc-radius);
+    font-variant-numeric: tabular-nums;
+}
+.upgrade-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+.upgrade-heading output { display: flex; align-items: center; gap: 6px; }
+.upgrade-heading b {
+    color: var(--power-text);
+    font-size: 18px;
+    text-align: center;
+    min-width: 32px;
+    background: var(--rc-panel);
+    border-radius: 8px;
+    padding: 2px;
+}
+/* 目盛りの中心とネイティブのつまみの移動範囲をそろえる */
+.upgrade-range {
+    position: relative;
+    cursor: pointer;
+    margin: 0 calc(100% / 22 - 11px);
+    height: 36px;
+}
+.upgrade-track {
+    pointer-events: none;
+    position: absolute;
+    top: 15px;
+    left: 11px;
+    right: 11px;
+    height: 6px;
+    border-radius: 6px;
+    background: linear-gradient(to right, var(--rc-line) var(--start), var(--power-accent) var(--start),
+                var(--power-accent) var(--end), var(--rc-line) var(--end));
+}
+.upgrade-range input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 36px;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    background: transparent;
+    pointer-events: none;
+    -webkit-appearance: none;
+    appearance: none;
+}
+.upgrade-range input::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    pointer-events: auto;
+    cursor: grab;
+    width: 22px;
+    height: 22px;
+    border: 2px solid var(--power-accent);
+    background: var(--rc-field);
+    border-radius: 50%;
+    box-shadow: 0 1px 5px #0003;
+}
+.upgrade-range input::-moz-range-thumb {
+    pointer-events: auto;
+    cursor: grab;
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--power-accent);
+    background: var(--rc-field);
+    border-radius: 50%;
+    box-shadow: 0 1px 5px #0003;
+}
+.upgrade-scale {
+    display: grid;
+    grid-template-columns: repeat(11, minmax(0, 1fr));
+}
+.upgrade-scale button {
+    font: inherit;
+    font-weight: 600;
+    border: none;
+    padding: 0;
+    border-radius: 7px;
+    background: transparent;
+    min-height: 28px;
+    color: var(--rc-muted);
+    transition: color .15s;
+}
+.upgrade-scale button.is-selected { color: var(--power-text); }
+@media (min-width: 1020px) {
+    .upgrade .rc-fields { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .upgrade .upgrade-scope { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 699px) {
+    .upgrade .upgrade-switches { grid-template-columns: 1fr; }
+    .upgrade .upgrade-switches label { padding: 6px 10px; font-size: 13px; }
+    .upgrade .upgrade-switches label:last-child { grid-column: auto; }
+    .upgrade .upgrade-scope { grid-template-columns: 1fr; }
+    .upgrade .rc-field { font-size: 13px; gap: 4px; }
+    .upgrade .rc-field select { min-width: 50px; }
+}
+@media (max-width: 509px) {
+    .upgrade .upgrade-quantities .rc-field {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 6px;
+        text-align: center;
+    }
+    .upgrade .rc-field select { text-align: center; }
+}
+@media (max-width: 369px) {
+    .upgrade .upgrade-scope .rc-field { flex-direction: column; align-items: stretch; text-align: center; padding: 6px; }
+    .upgrade .gtab { font-size: 12px; }
+}
