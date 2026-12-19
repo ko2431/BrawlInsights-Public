@@ -183,3 +183,17 @@ def test_fcm_message():
 def test_web_payload():
     push = rules.Push(title="t", body="b", url="/ja/x", tag="bt1", channel="board")
     assert rules.web_payload(push) == {"title": "t", "body": "b", "url": "/ja/x", "tag": "bt1", "icon": rules.ICON_PATH}
+
+
+def test_staff_reminder_expires_at_checkin_close():
+    notice = {"kind": "staff_checkin_reminder", "expires_at": 1300}
+    job = {"src": "tn", "at": 1000, "notice": notice}
+    assert rules.is_fresh(job, 1299)
+    assert not rules.is_fresh(job, 1300)
+    assert not rules.is_fresh(job | {"notice": {"kind": "staff_checkin_reminder"}}, 1001)
+    push = rules.tournament_push(notice, "ja", now=1100)
+    assert push.ttl == 200 and push.time_sensitive
+    msg = rules.fcm_message("token", push, now=1250)
+    assert msg["android"]["ttl"] == "50s"
+    assert msg["apns"]["headers"]["apns-expiration"] == "1300"
+    assert push.remaining_ttl(1301) == 0

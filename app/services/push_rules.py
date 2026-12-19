@@ -6,6 +6,7 @@ DB・Redis に触れない部分だけを置く: 通知の種類と設定の対�
 from __future__ import annotations
 
 import re
+import time
 from dataclasses import dataclass
 from urllib.parse import urlparse
 
@@ -60,7 +61,7 @@ ADMIN_PUSH_LEVELS = (0, 20, 30)
 # 遅れると不戦敗・失格・自動確定につながる大会の通知（iOS の Time Sensitive。PD12・3.6）
 TIME_SENSITIVE_KINDS = frozenset({
     "match_ready", "room_ready", "checkin_open", "result_reported", "proposal", "result_confirming",
-    "match_review", "qualifier_tie", "agree_request",
+    "match_review", "qualifier_tie", "agree_request", "staff_checkin_reminder",
 })
 # 時間がたつと意味のない大会の通知は、届かないまま15分たったら捨てる（端末がオフラインのときなど）
 SHORT_TTL_KINDS = frozenset({"match_ready", "room_ready", "result_reported", "proposal", "result_confirming"})
@@ -85,10 +86,15 @@ JOB_MAX_AGE_SECONDS = 6 * 3600
 
 
 def is_fresh(job: dict, now: float) -> bool:
-    """積んでから時間がたちすぎていないか。試合の開始などは15分、それ以外は6時間を過ぎたら送らない。"""
+    """積んでから時間がたちすぎていないか。運営の再通知は締切まで、試合の開始などは15分、その他は6時間。"""
     age = now - float(job.get("at") or now)
-    if job.get("src") == "tn" and (job.get("notice") or {}).get("kind") in SHORT_TTL_KINDS:
-        return age <= SHORT_TTL_SECONDS
+    if job.get("src") == "tn":
+        notice = job.get("notice") or {}
+        if notice.get("kind") == "staff_checkin_reminder":
+            # 古いワーカーが積んだ締切不明の再通知も送らない
+            return now < (notice.get("expires_at") or 0)
+        if notice.get("kind") in SHORT_TTL_KINDS:
+            return age <= SHORT_TTL_SECONDS
     return age <= JOB_MAX_AGE_SECONDS
 
 
@@ -184,6 +190,12 @@ class Push:
     ttl: int = DEFAULT_TTL_SECONDS
     kind: str = ""
     image: str = ""  # 大きい画像（サイト内のパス。Chrome・Android などで出る）
+    expires_at: int | None = None  # 送信待ち・再試行でも延ばさない絶対時刻（UNIX秒）
+
+    def remaining_ttl(self, now: float) -> int:
+        if self.expires_at is None:
+            return self.ttl
+        return max(0, min(self.ttl, int(self.expires_at - now)))
 
 
 def clip(text: str | None, limit: int = BODY_MAX_CHARS) -> str:
@@ -297,11 +309,16 @@ def pair_summary_push(lang: str, *, actor: str, url: str, tag: str, channel: str
     return Push(title=title, body="", url=url, tag=tag, channel=channel, kind="pair_summary")
 
 
-def tournament_push(notice: dict, lang: str) -> Push:
+def tournament_push(notice: dict, lang: str, *, now: float | None = None) -> Push:
     """大会の通知（tournament_notify.notify が作るもの）。本文は通知の文面、見出しは大会名。"""
     kind = notice.get("kind") or ""
     text = notice.get("text") or {}
     category = notice.get("cat") or tournament_category(kind)
+    ttl = SHORT_TTL_SECONDS if kind in SHORT_TTL_KINDS else DEFAULT_TTL_SECONDS
+    deadline = None
+    if kind == "staff_checkin_reminder":
+        deadline = notice.get("expires_at") or 0
+        ttl = max(0, int(deadline - (now if now is not None else time.time())))
     return Push(
         title=clip(notice.get("t") or "", 60),
         body=clip(text.get("en" if lang == "en" else "ja") or text.get("ja") or "", 200),
@@ -310,7 +327,7 @@ def tournament_push(notice: dict, lang: str) -> Push:
         channel="tn_progress" if category == CAT_TN_PROGRESS else "tournament",
         high=category == CAT_TN_PROGRESS,
         time_sensitive=kind in TIME_SENSITIVE_KINDS,
-        ttl=SHORT_TTL_SECONDS if kind in SHORT_TTL_KINDS else DEFAULT_TTL_SECONDS,
+        ttl=ttl, expires_at=deadline,
         kind=kind,
     )
 
@@ -419,14 +436,14 @@ def fcm_message(token: str, push: Push, badge: int | None = None, *, now: float)
         "data": {"url": push.url, "kind": push.kind, "tag": push.tag},
         "android": {
             "priority": "high" if push.high else "normal",
-            "ttl": f"{push.ttl}s",
+            "ttl": f"{push.remaining_ttl(now)}s",
             "notification": android_notification,
         },
         "apns": {
             "headers": {
                 "apns-priority": "10" if push.high else "5",
                 "apns-collapse-id": push.tag[:64],
-                "apns-expiration": str(int(now) + push.ttl),
+                "apns-expiration": str(push.expires_at if push.expires_at is not None else int(now) + push.ttl),
             },
             "payload": {"aps": aps},
         },

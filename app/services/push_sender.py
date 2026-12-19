@@ -256,7 +256,7 @@ async def _plan(job: dict, user: dict, board: BoardContext, now: float):
                 return lambda lang: rules.pair_summary_push(
                     lang, actor=by, url=f"/{lang}/{notice.get('path') or 'tournaments'}", tag=f"tp{by}"[:64],
                     channel="tournament")
-        return lambda lang: rules.tournament_push(notice, lang)
+        return lambda lang: rules.tournament_push(notice, lang, now=now)
 
     if src == "board":
         ntype = job.get("type") or ""
@@ -567,7 +567,10 @@ class FcmClient:
         access = await self._token()
         if not access or not self.project_id:
             return ERROR
-        body = {"message": rules.fcm_message(token, push, badge, now=time.time())}
+        now = time.time()
+        if push.expires_at is not None and not push.remaining_ttl(now):
+            return "expired"
+        body = {"message": rules.fcm_message(token, push, badge, now=now)}
         try:
             r = await client.post(FCM_URL.format(self.project_id), json=body,
                                   headers={"Authorization": f"Bearer {access}"})
@@ -619,10 +622,13 @@ class WebPushClient:
         except Exception as e:
             logger.info(f"Web Pushの購読キーが不正なため削除します: {e}")
             return GONE
+        ttl = push.remaining_ttl(time.time())
+        if push.expires_at is not None and not ttl:
+            return "expired"
         headers = {
             "Content-Encoding": "aes128gcm",
             "Content-Type": "application/octet-stream",
-            "TTL": str(push.ttl),
+            "TTL": str(ttl),
             "Urgency": "high" if push.high else "normal",
             **self._vapid_headers(endpoint),
         }
