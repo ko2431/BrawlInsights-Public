@@ -86,6 +86,7 @@ def _item(id: str, color: str, icon: Any, ja: tuple[str, ...], en: tuple[str, ..
     }
 
 
+_CALCULATOR_BADGE_UNTIL = datetime.date(2027, 1, 3)
 _CUSTOM = "/stats/ranking/custom?type="
 
 ITEMS: dict[str, dict[str, Any]] = {i["id"]: i for i in (
@@ -154,11 +155,12 @@ ITEMS: dict[str, dict[str, Any]] = {i["id"]: i for i in (
     _item("trophy_table", "cyan", "ui/trophy.png", ("トロフィー", "増減表"), ("Trophy Change", "Table"), endpoint="trophy_table", slim=True),
     _item("starrdrop_chances", "yellow", BOXES, ("ボックス", "確率表"), ("Box", "Chances"), endpoint="starrdrop_chances"),
     _item("box_simulator", "mint", BOXES, ("ボックス", "シミュレーター"), ("Box", "Simulator"), endpoint="box_simulator", slim=True),
-    _item("starrdrop_calc", "orange", BOXES, ("ボックス", "期待値計算機"), ("Box EV", "Calculator"), endpoint="starrdrop_calc", slim=True),
+    _item("starrdrop_calc", "orange", BOXES, ("ボックス", "期待値計算機"), ("Box EV", "Calculator"),
+          endpoint="starrdrop_calc", slim=True, badge="renewal", badge_until=_CALCULATOR_BADGE_UNTIL),
     _item("reward_calc", "blue", "ui/brawl_pass.png", ("ブロスタパス / プロパス", "報酬量計算機"), ("Brawl Pass Reward", "Calculator"),
-          endpoint="reward_calc", slim=True),
+          endpoint="reward_calc", slim=True, badge="renewal", badge_until=_CALCULATOR_BADGE_UNTIL),
     _item("trophy_reward_calc", "lavender", "ui/trophy.png", ("トロフィー", "目標報酬計算機"), ("Trophy Reward", "Calculator"),
-          endpoint="trophy_reward_calc", slim=True),
+          endpoint="trophy_reward_calc", slim=True, badge="renewal", badge_until=_CALCULATOR_BADGE_UNTIL),
     _item("brawl_videos", "peach", "ui/brawltv.png", ("ブロスタ", "おすすめ動画"), ("Featured", "Brawl Videos"), endpoint="brawl_videos", slim=True),
     _item("app_faq", "gray", "ui/mystery.png", ("アプリの", "よくある質問"), ("App", "FAQ"), endpoint="app_faq", slim=True),
 

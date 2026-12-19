@@ -1,0 +1,22 @@
+{% macro number_field(key, ja, en) %}
+<label class="rc-field">
+    <span>{{ ja if lang == 'ja' else en }}</span>
+    <input type="text" inputmode="numeric" autocomplete="off" placeholder="0"
+           :value="{{ key }}" :aria-invalid="parseRewardCount({{ key }}) === null"
+           @input="{{ key }} = $event.target.value">
+</label>
+{% endmacro %}
+
+{% macro number_error() %}
+<p class="rc-error" role="alert" x-show="invalid" x-cloak>
+    {{ '0以上の整数を9桁以内で入力してください' if lang == 'ja' else 'Enter a non-negative whole number of up to 9 digits.' }}
+</p>
+{% endmacro %}
+
+{% macro result(key, icon, name) %}
+<div class="cost">
+    <img class="cost-image" src="{{ icon }}" alt="">
+    <span class="rc-name">{{ name }}</span>
+    <strong class="cost-text" x-text="totals ? totals.{{ key }}.toLocaleString() : '—'"></strong>
+</div>
+{% endmacro %}
