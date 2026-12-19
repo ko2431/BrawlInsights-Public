@@ -495,8 +495,9 @@ html.board-dragging, html.board-dragging * { -webkit-user-select: none !importan
 .board-page__container .notification--warning { background: #fdecea; }
 .dark .board-page__container .notification { background: #262626; box-shadow: inset 0 0 0 1px #303030; }
 .dark .board-page__container .notification--warning { background: #3a1a18; }
-.board-page__container .notification-target__container { border-color: rgba(0, 0, 0, .1); border-radius: 10px; background: #fff; padding: 4px 8px; }
-.dark .board-page__container .notification-target__container { border-color: rgba(255, 255, 255, .1); background: #1e1e1e; }
+.board-page__container .notification-target__container { border-radius: 10px; padding: 4px 8px; }
+.board-page__container .notification-target__container:not([class*="notification-target__container--gift-"]) { border-color: rgba(0, 0, 0, .1); background: #fff; }
+.dark .board-page__container .notification-target__container:not([class*="notification-target__container--gift-"]) { border-color: rgba(255, 255, 255, .1); background: #1e1e1e; }
 /* 送り主のアイコンは1行に収める（入りきらない分は折り返さずに隠す。何人かはタイトルの「他N人」でわかる） */
 .board-page__container .notification-user-icons__container { max-height: 36px; overflow: hidden; }
 @media (max-width: 539px) { .board-page__container .notification-user-icons__container { max-height: 30px; } }
