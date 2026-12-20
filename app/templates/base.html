@@ -7,14 +7,17 @@
     <title>{% block title %}Brawl Insights - {% if lang == "ja" %}ブロスタ戦績確認ツール{% else %}Statistics Checking Tool for Brawl Stars{% endif %}{% endblock %}</title>
     <meta name="description" content="{% block og_description %}{% if lang == 'ja' %}ブロスタのプレイヤー情報(プロフィール)、バトル履歴、クラブ情報などを簡単に確認できます。プレイヤーの名前検索、改名履歴やクラブ履歴の確認、ガチバトルやフレンドバトル、キャラクター別のバトル履歴確認、バトル履歴やプレイヤーデータに基づくさまざまなグラフの確認が可能です。{% else %}Easily view Brawl Stars player statistics, battle logs, club statistics, and more.{% endif %}{% endblock %}">
 
+    {# 管理画面（/{lang}/admin/...）ではブックマークで見分けられるよう専用のアイコンにする #}
+    {% set _icon_suffix = '_admin' if request.url.path.split('/')[2:3] == ['admin'] else '' %}
+
     {# ファビコン画像 #}
-    <link rel="icon" href="{{ url_for('static', path='/images/ui/logo.png') }}" type="image/x-icon">
+    <link rel="icon" href="{{ url_for('static', path='/images/ui/logo' ~ _icon_suffix ~ '.png') }}" type="image/png">
 
     {# iOSのホーム画面用アイコン #}
-    <link rel="apple-touch-icon" href="{{ url_for('static', path='/images/ui/logo_norounded.png' ) }}">
+    <link rel="apple-touch-icon" href="{{ url_for('static', path='/images/ui/logo' ~ _icon_suffix ~ '_norounded.png') }}">
 
     {# 旧iOS向け(オプション) #}
-    <link rel="apple-touch-icon-precomposed" href="{{ url_for('static', path='/images/ui/logo.png') }}">
+    <link rel="apple-touch-icon-precomposed" href="{{ url_for('static', path='/images/ui/logo' ~ _icon_suffix ~ '.png') }}">
 
     {# Open Graph (OGP) タグ #}
     <meta property="og:title" content="{{ self.title() }}"/> {# ページのタイトル (titleが使い回される) #}
