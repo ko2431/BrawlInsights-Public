@@ -63,7 +63,8 @@ def _asset_specs() -> dict:
             if (game, n) not in ma.CARD_ASSETS:
                 continue
             spec = ma.asset_spec(game, n)
-            specs[game][n] = {"ranks": spec["ranks"], "decoys": spec["decoys"], "pool": spec["pool"], "standard": ma.standard_assets(game, n)}
+            specs[game][n] = {"ranks": spec["ranks"], "decoys": spec["decoys"], "pool": spec["pool"], "standard": ma.standard_assets(game, n),
+                              "labels": spec.get("labels")}
     return specs
 
 
@@ -210,7 +211,7 @@ async def admin_minigame_campaign_preview(
         out["asset_errors"] = ["このゲームでは、この等級の数は使えません。"]
         return out
     assets = None
-    if payload.get("assets_custom"):
+    if payload.get("assets_custom") and ma.has_asset_slots(game_type, tier_count):
         assets = ma.normalize_assets(game_type, tier_count, payload.get("assets"))
         out["asset_errors"] = list(dict.fromkeys(ma.validate_assets(game_type, tier_count, assets) or ms.verify_assets(game_type, tier_count, assets)))
     else:

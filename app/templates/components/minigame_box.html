@@ -1,6 +1,7 @@
 {# アカウントタブの「プレゼント企画」のミニゲーム型の箱（企画ごとに1つ。minigame_campaign_plan 7b、モック 6章 第3版）。
    box は minigame_box_service.build_box。mode は live（開催中）・preview（管理者の先行プレイ）・upcoming（予告）・ended（終了後の手続き）。
-   参加・演出・受け取りは minigameHandler（account_settings.html）。ゲージの文字は gvaFit（data-gva-fit="marks"） #}
+   参加・演出・受け取りは minigameHandler（account_settings.html）。ゲージの文字は gvaFit（data-gva-fit="marks"）
+   2026-12 に足した種類（スロット・数字ビンゴ・宝探し・あみだくじ）の盤は data-mgg-stage の中に static/js/minigame_games.js が描く #}
 {% set ja = lang == "ja" %}
 {% set c = box.campaign %}
 {% set mode = box.mode %}
@@ -136,15 +137,18 @@ Prize: {{ gift.name }}{% endif %}</pre>
     <div class="mga__play minigame-play-field">
         <div class="minigame-howto-box">
             <p class="minigame-howto-lead">{{ box.howto.lead | safe }}</p>
-            <ul class="minigame-prize-legend{% if box.howto.legend and box.howto.legend[0].condition_text %} minigame-prize-legend--bingo{% endif %}">
+            <ul class="minigame-prize-legend{% if box.howto.legend and (box.howto.legend[0].condition_text or box.howto.legend[0].condition_html) %} minigame-prize-legend--bingo{% endif %}">
                 {% for legend in box.howto.legend %}
-                <li :class="{ 'is-won': wonRank === {{ legend.rank }} }"{% if legend.condition_text %} class="minigame-prize-legend__bingo-row"{% endif %}>
-                    {% if legend.condition_text %}
+                <li :class="{ 'is-won': wonRank === {{ legend.rank }} }"{% if legend.condition_text or legend.condition_html %} class="minigame-prize-legend__bingo-row"{% endif %}>
+                    {% if legend.condition_text or legend.condition_html %}
                     <span class="minigame-bingo-row-inner">
-                        <span class="minigame-bingo-condition">{{ legend.condition_text }}</span>
+                        <span class="minigame-bingo-condition">{% if legend.condition_html %}{{ legend.condition_html | safe }}{% else %}{{ legend.condition_text }}{% endif %}</span>
                         <b class="minigame-bingo-rank">{{ legend.rank_label }}</b>
                         <span class="minigame-bingo-prize">{% if legend.icon_url %}<img class="minigame-prize-icon" src="{{ legend.icon_url }}" alt="">{% endif %}<span>{{ legend.label }}</span></span>
                     </span>
+                    {% elif legend.other %}
+                    <span class="minigame-combo minigame-combo--wide minigame-combo--other">{{ "その他" if ja else "Other" }}</span>
+                    <span class="minigame-prize-text"><b>{{ legend.rank_label }}</b>{% if legend.icon_url %}<img class="minigame-prize-icon" src="{{ legend.icon_url }}" alt="">{% endif %} {{ legend.label }}</span>
                     {% else %}
                     <span class="minigame-combo{% if legend.slot_count >= 3 %} minigame-combo--wide{% endif %}" aria-hidden="true">
                         {% for face in legend.faces %}<span class="minigame-combo__slot"><img src="{{ face }}" alt=""></span>{% endfor %}
@@ -161,7 +165,8 @@ Prize: {{ gift.name }}{% endif %}</pre>
         </div>
 
         <div class="minigame-action-hint" x-show="actionHint" x-text="actionHint"></div>
-        <div class="minigame-card-area" x-show="!isScratchGame && !isBingoGame" aria-label="{{ 'カード' if ja else 'Cards' }}">
+        <div class="minigame-ext-stage" :class="{ 'is-ext-retry': extGameDone && state === 'revealing' }" data-mgg-stage x-show="isExtGame" @click.capture="extStageClick($event)"></div>
+        <div class="minigame-card-area" x-show="!isScratchGame && !isBingoGame && !isExtGame" aria-label="{{ 'カード' if ja else 'Cards' }}">
             <template x-for="(card, index) in cards" :key="index">
                 <button type="button" class="minigame-card" :class="{ 'minigame-card--back': !card.flipped, 'minigame-card--gold': card.gold, 'is-flipped': card.flipped }" @click="flipCard(index)">
                     <span class="minigame-card__inner">

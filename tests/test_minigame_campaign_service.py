@@ -111,6 +111,104 @@ class AssetTest(unittest.TestCase):
         self.assertEqual(ma.normalize_assets("card_flip_single", 2, raw), {"ranks": {"1": "spray/68000004.webp", "2": ""}, "decoys": [], "pool": []})
 
 
+class NewGamesTest(unittest.TestCase):
+    """2026-12 に足した種類（minigame_types_plan）。盤が狙いの等級に見えるか・表と注記・参加前の盤。"""
+
+    def _payload(self, game, n, rank):
+        return ms.build_animation_payload(game, n, rank, {"rank": rank, "items": []})
+
+    def _howto(self, game, n, lang="ja"):
+        tiers = [{"rank": r, "items": [{"type": "token", "amount": 10}]} for r in range(1, n + 1)]
+        return ms.build_howto({"game_type": game, "prizes": {"tiers": tiers}, "settings": {}}, lang, "")
+
+    def test_numbingo_hits_target_balls(self):
+        from app.services.minigame_games import numbingo
+        for n in range(2, 9):
+            for rank in range(1, n + 1):
+                for _ in range(60):
+                    p = self._payload("numbingo1", n, rank)
+                    self.assertEqual(p["interaction"], "bingo75_draw")
+                    self.assertEqual(len(set(p["balls"])), len(p["balls"]))
+                    self.assertEqual(numbingo.judge(n, p, {}), rank, (n, rank, p["balls"]))
+                    self.assertEqual(p["card"][12], 0)
+
+    def test_treasure_and_amida_judge(self):
+        from app.services.minigame_games import GAMES
+        for game in ("treasure1", "amida1", "amida2"):
+            for n in range(3 if game == "amida2" else 2, 9):
+                chosen = ma.resolve_assets(game, n, None)
+                for rank in range(1, n + 1):
+                    for _ in range(30):
+                        p = self._payload(game, n, rank)
+                        self.assertEqual(GAMES[game].judge(n, p, chosen), rank, (game, n, rank))
+
+    def test_amida_rungs_are_not_adjacent(self):
+        for _ in range(200):
+            p = self._payload("amida1", 5, 2)
+            self.assertEqual(len(p["other_faces"]), 4)
+            levels: dict[int, list[int]] = {}
+            for level, g in p["rungs"]:
+                levels.setdefault(level, []).append(g)
+            for gs in levels.values():
+                self.assertFalse(any(g + 1 in gs for g in gs))
+
+    def test_treasure_digs_and_rest(self):
+        p = self._payload("treasure1", 8, 1)
+        self.assertEqual(p["digs"], 6)
+        self.assertIn("G", p["reveal"])
+        self.assertNotIn("G", p["rest"])
+        p = self._payload("treasure1", 5, 5)
+        self.assertEqual(p["reveal"].count("T"), 0)
+        self.assertIn("G", p["rest"])
+
+    def test_slot_uses_combination_rules(self):
+        for n in (3, 5, 8):
+            slot, scratch = self._howto("slot1", n), self._howto("scratch1", n)
+            self.assertEqual(slot["note"], scratch["note"])
+            self.assertIn("リール", slot["lead"])
+            self.assertEqual([r["other"] for r in slot["legend"]], [r["other"] for r in scratch["legend"]])
+            self.assertTrue(slot["legend"][-1]["other"])
+        self.assertFalse(any(r["other"] for r in self._howto("slot1", 2)["legend"]))
+        p = self._payload("slot1", 5, 1)
+        self.assertEqual(p["interaction"], "slot_reels")
+        self.assertEqual(len(set(p["reveal_faces"])), 1)
+        self.assertTrue(set(p["reveal_faces"]) <= set(p["strip_faces"]))
+
+    def test_howto_rows(self):
+        bingo = self._howto("numbingo1", 8)
+        self.assertEqual([r["condition_text"] for r in bingo["legend"]][:2], ["4球でビンゴ", "5球以内でビンゴ"])
+        self.assertEqual(bingo["legend"][-1]["condition_text"], "ビンゴなし")
+        self.assertEqual(bingo["note"], "ボールは最大12球まで引くことができます。")
+        treasure = self._howto("treasure1", 2)
+        self.assertEqual(treasure["legend"][1]["condition_html"], "その他")
+        self.assertIn("他の宝の数にかかわらず", treasure["note"])
+        self.assertEqual(self._howto("treasure1", 2, "en")["legend"][1]["condition_html"], "Other")
+        self.assertIn("6回", self._howto("treasure1", 8)["lead"])
+        self.assertTrue(all(len(r["faces"]) == 1 for r in self._howto("amida2", 5)["legend"]))
+        self.assertFalse(any(r["other"] for r in self._howto("card_flip_single", 3)["legend"]))
+
+    def test_tiers_and_assets(self):
+        self.assertNotIn(("amida2", 2), ma.CARD_ASSETS)
+        self.assertIn(("amida2", 3), ma.CARD_ASSETS)
+        self.assertFalse(ma.has_asset_slots("numbingo1", 5))
+        self.assertTrue(ma.has_asset_slots("treasure1", 4))
+        self.assertEqual(ma.validate_assets("numbingo1", 5, ma.standard_assets("numbingo1", 5)), [])
+        self.assertFalse(mcs.form_values(_campaign(game_type="numbingo1", settings=mcs.merged_settings({"assets": {"ranks": {}, "decoys": [], "pool": []}})))["assets_custom"])
+        a = ma.standard_assets("treasure1", 4)
+        a["ranks"]["1"] = ""
+        a["pool"] = []
+        errors = ma.validate_assets("treasure1", 4, a)
+        self.assertTrue(any("1等の宝の絵柄を選択" in e for e in errors))
+        self.assertTrue(any("普通の宝の絵柄は1つ以上" in e for e in errors))
+
+    def test_idle_board(self):
+        self.assertEqual(ms.build_idle_board("card_flip_multi1", 5), {})
+        self.assertEqual(len(ms.build_idle_board("amida2", 6)["goal_faces"]), 6)
+        self.assertEqual(ms.build_idle_board("numbingo1", 3), {"max_balls": 12})
+        self.assertTrue(ms.build_idle_board("slot1", 8)["strip_faces"])
+        self.assertTrue(ms.build_idle_board("treasure1", 8)["item_face"].endswith("68000057.webp"))
+
+
 class CampaignTest(unittest.TestCase):
     def test_state(self):
         now = datetime(2026, 11, 12, tzinfo=timezone.utc)
@@ -127,7 +225,10 @@ class CampaignTest(unittest.TestCase):
         self.assertIn("1回25トークンで参加できます", terms)
         self.assertIn("72時間", terms)
         self.assertNotIn("ミニゲーム", terms)
+        self.assertIn("結果は参加の時点でサーバー側の抽選により決定されています。", terms)
+        self.assertIn("Results are drawn on the server", mcs.terms_html(c, "en"))
         content = mcs.start_content_html(c, "ja")
+        self.assertIn("どの結果でどの景品になるかは、アカウントタブで確認できます。", content)
         self.assertIn("■ 参加ボーナス", content)
         self.assertNotIn("ミニゲーム", content)
         self.assertIn("Each play costs 25 tokens", mcs.start_content_html(c, "en"))
