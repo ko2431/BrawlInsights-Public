@@ -12,8 +12,8 @@
     --rb-stage: linear-gradient(180deg, #f5f6f9 0%, #eef0f4 100%);
     --rb-ease: cubic-bezier(.32, .72, 0, 1);
 }
-/* 見出し・説明はほかのツールと同じ（page-title--main・tools-page__description）。タブから下だけ幅を絞る */
-.rb-main { max-width: 640px; }
+/* 見出し・説明はほかのツールと同じ（page-title--main・tools-page__description）。タブから下だけ幅を絞って中央に置く */
+.rb-main { max-width: 640px; margin: 0 auto; }
 .dark .rb {
     --rb-accent: #4a9df0;
     --rb-accent-soft: rgba(74, 157, 240, .18);
