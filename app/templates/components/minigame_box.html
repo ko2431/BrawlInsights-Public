@@ -179,7 +179,7 @@ Prize: {{ gift.name }}{% endif %}</pre>
         <div class="minigame-card-area minigame-card-area--bingo" x-show="isBingoGame" aria-label="{{ 'ビンゴカード' if ja else 'Bingo card' }}">
             <div class="minigame-bingo-board" :class="{ 'minigame-bingo-board--gold': bingoBoardGold }">
                 <template x-for="(card, index) in cards" :key="'bingo-' + index">
-                    <button type="button" class="minigame-bingo-cell" :class="{ 'minigame-card--gold': card.gold, 'is-flipped': card.flipped, 'is-bingo-line': isBingoCellHighlighted(index) }" @click="flipBingoCell(index)">
+                    <button type="button" class="minigame-bingo-cell" :class="{ 'minigame-card--gold': card.gold, 'is-flipped': card.flipped, 'is-bingo-line': bingoCellColor(index) > 0, 'is-bingo-line--2': bingoCellColor(index) === 2, 'is-bingo-line--3': bingoCellColor(index) === 3 }" @click="flipBingoCell(index)">
                         <span class="minigame-card__inner">
                             <span class="minigame-card__back"><img class="minigame-card__symbol" :src="card.back" alt=""></span>
                             <span class="minigame-card__front"><img class="minigame-card__art" :src="card.face" alt=""></span>
