@@ -553,6 +553,69 @@ class PlayerMetricThreshold(Base):
     top_k = Column(Integer, nullable=False)
 
 
+class PlayerMetricThresholdDaily(Base):
+    """
+    プレイヤー評価指標の閾値（player_metric_thresholds）を、集計した日（JST）ごとに残すテーブル。
+    """
+    __tablename__ = 'player_metric_thresholds_daily'
+
+    date = Column(Date, nullable=False)
+    metric_key = Column(Text, nullable=False)
+    updated_at = Column(DateTime(timezone=True), nullable=False)
+    population = Column(Integer, nullable=False)
+    thresholds_json = Column(JSONB, nullable=False)
+    method = Column(Text, nullable=False)
+    top_k = Column(Integer, nullable=False)
+    rules_version = Column(SmallInteger, nullable=False)  # 対象者・計算・ランク境界などの版
+
+    __table_args__ = (
+        PrimaryKeyConstraint('date', 'metric_key', name='player_metric_thresholds_daily_pkey'),
+    )
+
+
+class BrawlerDistributionDaily(Base):
+    """
+    キャラクターごとの、各指標の値ごとの所持者数を日次で残すテーブル。
+    *_counts は添字（0から）が値、中身が人数。配列に収めない値は outliers に {指標: {値: 人数}} で入れる。
+    """
+    __tablename__ = 'brawler_distribution_daily'
+
+    date = Column(Date, nullable=False)  # 集計を始めた日（JST）
+    brawler_id = Column(Integer, nullable=False)
+    collected_at = Column(DateTime(timezone=True), nullable=False)
+    method_version = Column(SmallInteger, nullable=False)
+    owners = Column(Integer, nullable=False)
+    trophies_counts = Column(ARRAY(Integer), nullable=False)
+    highest_trophies_counts = Column(ARRAY(Integer), nullable=False)
+    power_counts = Column(ARRAY(Integer), nullable=False)
+    prestige_level_counts = Column(ARRAY(Integer), nullable=False)
+    max_win_streak_counts = Column(ARRAY(Integer), nullable=False)
+    outliers = Column(JSONB, nullable=False, server_default='{}')
+
+    __table_args__ = (
+        # 推移はキャラを選んで読む。日付だけの検索は、その日の入れ替えに使う
+        PrimaryKeyConstraint('brawler_id', 'date', name='brawler_distribution_daily_pkey'),
+        Index('idx_brawler_distribution_daily_date', 'date'),
+    )
+
+
+class BrawlerDistributionLatest(Base):
+    """
+    最後に成功したキャラクター分布の、上位%ごとの目標値。1キャラ1行。
+    *_targets は rating_service.build_percent_steps() の順。全度数は同じ日付の brawler_distribution_daily にある。
+    """
+    __tablename__ = 'brawler_distribution_latest'
+
+    brawler_id = Column(Integer, primary_key=True, autoincrement=False)
+    date = Column(Date, nullable=False)
+    collected_at = Column(DateTime(timezone=True), nullable=False)
+    method_version = Column(SmallInteger, nullable=False)
+    owners = Column(Integer, nullable=False)
+    highest_trophies_targets = Column(ARRAY(Integer), nullable=False)
+    trophies_targets = Column(ARRAY(Integer), nullable=False)
+    max_win_streak_targets = Column(ARRAY(Integer), nullable=False)
+
+
 class Brawler(Base):
     """
     キャラクターの情報を格納するテーブル。

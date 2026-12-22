@@ -24,6 +24,7 @@ from app.services.rating_service import (
     RATING_CACHE_TTL,
     RATING_METRIC_KEYS,
     RATING_METRIC_WEIGHTS,
+    RATING_RULES_VERSION,
     RATING_TOP_PERCENT,
     OVERALL_METRIC_KEY,
     build_percent_steps,
@@ -336,6 +337,9 @@ def _extract_metric_values(row: asyncpg.Record) -> dict[str, float]:
         "legacy_rank_35s": _normalize_value(row["legacy_rank_35s"]),
         "prestige": _normalize_value(row["prestige"]),
     }
+
+
+# [この部分は公開用リポジトリでは非公開にされています]
 
 
 async def update_player_metric_thresholds_task(db: asyncpg.Connection) -> None:
