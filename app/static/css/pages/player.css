@@ -1701,6 +1701,7 @@
    カードの幅は PC の3列でもスマホと同じくらい（約375px）なので、画面の幅にかかわらず同じ配分にする */
 .brawler-section--rated .brawler-card { gap: 6px; }
 .brawler-section--rated .brawler-card__spacer { margin: 0 -6px; }
+.brawler-section--rated .brawler-card__name { margin-bottom: 3px; }
 .brawler-section--rated .brawler-card__accessories { gap: 2px; }
 .brawler-section--rated .brawler-card__accessory-icon { height: 15px; }
 .brawler-section--rated .brawler-card__accessory-text { flex-shrink: 0; margin-right: 3px; font-size: 13px; }
@@ -1710,6 +1711,31 @@
 .brawler-section--rated .brawler-card__trophy-icon { margin-right: 3px; }
 .brawler-section--rated [data-trophy="max_win_streak"] .brawler-card__trophy-icon { height: 17px; }
 .brawler-section--rated .brawler-card__trophy-text { font-variant-numeric: tabular-nums; }
+
+/* アクセサリー（画像生成ツールの「育成状況」と同じ形）。無地のアイコンに数を載せ、2つ以上なら右にずらした同じアイコンを後ろに重ねる */
+.acc-chip { --size: 21px; --shift: 4px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; flex: none; width: calc(var(--size) * .98); height: var(--size); padding-bottom: calc(var(--size) * .06); background: var(--icon) left center / auto 100% no-repeat; color: #fff; font-size: calc(var(--size) * .6); font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+.acc-chip--stack { width: calc(var(--size) * .98 + var(--shift)); padding-right: var(--shift); background: var(--icon) left center / auto 100% no-repeat, var(--icon) right center / auto 100% no-repeat; }
+.acc-chip--power { --icon: url("/static/images/ui/power_level.png"); }
+.acc-chip--hyper { --icon: url("/static/images/ui/hypercharge.webp"); }
+.acc-chip--hyper-buffie { --icon: url("/static/images/accessories/hyper_buffie.png"); }
+.acc-chip--hyper-gray { --icon: url("/static/images/accessories/hypercharge_gray.png"); }
+.acc-chip--gadget { --icon: url("/static/images/accessories/gadget.png"); }
+.acc-chip--gadget-buffie { --icon: url("/static/images/accessories/gadget_buffie.png"); }
+.acc-chip--gadget-empty { --icon: url("/static/images/accessories/gadget_empty.png"); }
+.acc-chip--gadget-locked { --icon: url("/static/images/accessories/gadget_locked.png"); }
+.acc-chip--star { --icon: url("/static/images/accessories/starpower.png"); }
+.acc-chip--star-buffie { --icon: url("/static/images/accessories/star_buffie.png"); }
+.acc-chip--star-empty { --icon: url("/static/images/accessories/starpower_empty.png"); }
+.acc-chip--star-locked { --icon: url("/static/images/accessories/starpower_locked.png"); }
+.acc-chip--gear { --icon: url("/static/images/accessories/gear.png"); }
+.acc-chip--gear-empty { --icon: url("/static/images/accessories/gear_empty.png"); }
+.acc-chip--gear-locked { --icon: url("/static/images/accessories/gear_locked.png"); }
+.acc-chip--power { width: var(--size); margin-right: 3px; padding-bottom: 0; font-variant-numeric: proportional-nums; }
+/* 2桁は字間を詰める */
+.acc-chip--power-10 { letter-spacing: -.04em; }
+.acc-chip--power-11 { letter-spacing: -.1em; }
+.acc-chip--hyper { width: calc(var(--size) * .87); }
+.acc-chip--hyper-buffie { width: calc(var(--size) * .82); }
 
 .pb-group-grade.stats-table-rating-grade { padding: 1px 7px; margin: 0; border-radius: 7px; font-size: 16px; line-height: 1.45; }
 
@@ -1772,4 +1798,18 @@
 @media (prefers-reduced-motion: reduce) {
     .pb-tally__bar i, .pb-tally__keys span { transition: none; }
 }
-
+@media (max-width: 539px) { .acc-chip { --size: 20px; } }
+@media (min-width: 370px) and (max-width: 389px) { .acc-chip { --size: 19.5px; } }
+/* 3列になってすぐの幅は、カードが約350pxとスマホより狭い */
+@media (min-width: 1194px) and (max-width: 1280px) {
+    .acc-chip { --size: 20px; }
+    .brawler-section--rated .brawler-card { gap: 5px; }
+    .brawler-section--rated .brawler-card__spacer { margin: 0 -5px; }
+    .brawler-section--rated .brawler-card__portrait { width: 44px; height: 44px; }
+    .brawler-section--rated .brawler-card__accessory-icon { height: 14px; }
+    .brawler-section--rated .brawler-card__tier { height: 29px; }
+    .brawler-section--rated .brawler-card__trophy-text { font-size: 14px; }
+    .brawler-section--rated .brawler-card__trophy-icon { height: 14px; }
+    .pb-stack { width: 38px; }
+    .pb-stack b { font-size: 12px; }
+}

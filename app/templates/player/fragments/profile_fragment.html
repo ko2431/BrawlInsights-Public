@@ -1810,6 +1810,8 @@
     } %}
     {% set dist_base_url = url_for('brawler_stats_distribution', lang=lang) | string %}
     {% set rate_top = '上位' if lang == 'ja' else 'Top' %}
+    {% set power_label = 'パワー' if lang == 'ja' else 'Power' %}
+    {% set acc_labels = ['ハイパーチャージ', 'ガジェット', 'スターパワー', 'ギア'] if lang == 'ja' else ['Hypercharge', 'Gadgets', 'Star Powers', 'Gears'] %}
     {# カードごとに繰り返す部分は、空白と条件分岐を減らして軽くしてある（プロフィールは最もアクセスが多い） #}
     <section class="brawler-section{% if brawler_ratings %} brawler-section--rated{% endif %}" id="brawler-list-anchor"{% if brawler_ratings %} data-rate="{{ rate_metric }}" data-sort="{{ current_sort }}" data-lang="{{ lang }}"{% endif %} x-data="{ open: true, allOpen: false }" @set-all-brawler-cards.window="allOpen = $event.detail.open">
         <h2 class="section-title" @click="open = !open">
@@ -1902,47 +1904,7 @@
                         <div class="brawler-card__info">
                             <p class="brawler-card__name">{{ brawler.name_ja or brawler.name_en if lang == "ja" else brawler.name_en }}</p>
                             <div class="brawler-card__accessories">
-                                {# パワーレベル (連勝数ソート時は非表示) #}
-                                {% if current_sort not in ['win_streak_max', 'win_streak_current'] %}
-                                <img src="{{ url_for('static', path='/images/ui/power_point.png') }}" alt="パワー" class="brawler-card__accessory-icon" loading="lazy">
-                                <span class="brawler-card__accessory-text">
-                                    <span class="brawler-card__accessory-value">{{ brawler.power }}</span>
-                                </span>
-                                {% endif %}
-                                {% if current_sort not in ['mastery', 'win_streak_max', 'win_streak_current'] %}
-                                    {# ハイパーチャージ #}
-                                    {% if brawler.hyper_charge_ids %}
-                                    {% set hc_icon = 'accessories/hyper_buffie.png' if brawler.buffie_hyper_charge else 'ui/hypercharge.webp' if brawler.power >= 11 else 'accessories/hypercharge_gray.png' %}
-                                    <img src="{{ url_for('static', path='/images/' + hc_icon) }}" alt="ハイパーチャージ" class="brawler-card__accessory-icon brawler-card__accessory-icon--hypercharge" loading="lazy">
-                                    {% else %}
-                                    {% endif %}
-                                    {# ガジェット #}
-                                    {% set gadget_icon = 'gadget_locked.png' %}
-                                    {% if brawler.power >= 7 %}{% set gadget_icon = 'gadget_empty.png' %}{% endif %}
-                                    {% if brawler.gadget and brawler.gadget > 0 %}{% set gadget_icon = 'gadget_buffie.png' if brawler.buffie_gadget else 'gadget.png' %}{% endif %}
-                                    <img src="{{ url_for('static', path='/images/accessories/' + gadget_icon) }}" alt="ガジェット" class="brawler-card__accessory-icon" loading="lazy">
-                                    <span class="brawler-card__accessory-text">
-                                        {# <span class="brawler-card__accessory-prefix">x</span> #}
-                                        <span class="brawler-card__accessory-value">{{ brawler.gadget }}</span>
-                                    </span>
-                                    {# スターパワー #}
-                                    {% set sp_icon = 'starpower_locked.png' %}
-                                    {% if brawler.power >= 9 %}{% set sp_icon = 'starpower_empty.png' %}{% endif %}
-                                    {% if brawler.star_power and brawler.star_power > 0 %}{% set sp_icon = 'star_buffie.png' if brawler.buffie_star_power else 'starpower.png' %}{% endif %}
-                                    <img src="{{ url_for('static', path='/images/accessories/' + sp_icon) }}" alt="スターパワー" class="brawler-card__accessory-icon" loading="lazy">
-                                    <span class="brawler-card__accessory-text">
-                                        {# <span class="brawler-card__accessory-prefix">x</span> #}
-                                        <span class="brawler-card__accessory-value">{{ brawler.star_power }}</span>
-                                    </span>
-                                    {# ギア #}
-                                    {% set gear_icon = 'gear_locked.png' %}
-                                    {% if brawler.power >= 8 %}{% set gear_icon = 'gear_empty.png' %}{% endif %}
-                                    {% if brawler.gear and brawler.gear > 0 %}{% set gear_icon = 'gear.png' %}{% endif %}
-                                    <img src="{{ url_for('static', path='/images/accessories/' + gear_icon) }}" alt="ギア" class="brawler-card__accessory-icon" loading="lazy">
-                                    <span class="brawler-card__accessory-text">
-                                        {# <span class="brawler-card__accessory-prefix">x</span> #}
-                                        <span class="brawler-card__accessory-value">{{ brawler.gear }}</span>
-                                {% elif current_sort in ['win_streak_max', 'win_streak_current'] %}
+                                {% if current_sort in ['win_streak_max', 'win_streak_current'] %}
                                     {# 連勝数表示 #}
                                     <img src="{{ url_for('static', path='/images/ui/win_streak.png') }}" alt="最大連勝数" class="brawler-card__accessory-icon brawler-card__accessory-icon--win-streak" loading="lazy">
                                     <span class="brawler-card__accessory-text">
@@ -1952,6 +1914,15 @@
                                     <span class="brawler-card__accessory-text">
                                         <span class="brawler-card__accessory-prefix">{% if lang == 'ja' %}現在{% else %}Now{% endif %}</span><span class="brawler-card__accessory-value">{{ brawler.current_win_streak or 0 }}</span>
                                     </span>
+                                {% else %}
+                                {# パワーレベル #}
+                                <span class="acc-chip acc-chip--power{{ ' acc-chip--power-' ~ brawler.power if brawler.power >= 10 }}" role="img" aria-label="{{ power_label }} {{ brawler.power }}">{{ brawler.power }}</span>
+                                {% if current_sort != 'mastery' %}
+                                {# アクセサリー。アイコンと重なりは CSS の背景画像（player.css の .acc-chip）、数は文字。2つ以上なら重ねる #}
+                                {% if brawler.hyper_charge_ids %}<span class="acc-chip acc-chip--{{ 'hyper-buffie' if brawler.buffie_hyper_charge else 'hyper' if brawler.power >= 11 else 'hyper-gray' }}" role="img" aria-label="{{ acc_labels[0] }}"></span>{% endif %}
+                                {% set count = brawler.gadget or 0 %}<span class="acc-chip acc-chip--{{ ('gadget-buffie' if brawler.buffie_gadget else 'gadget') if count else 'gadget-empty' if brawler.power >= 7 else 'gadget-locked' }}{{ ' acc-chip--stack' if count > 1 }}" role="img" aria-label="{{ acc_labels[1] }} {{ count }}">{{ count or '' }}</span>
+                                {% set count = brawler.star_power or 0 %}<span class="acc-chip acc-chip--{{ ('star-buffie' if brawler.buffie_star_power else 'star') if count else 'star-empty' if brawler.power >= 9 else 'star-locked' }}{{ ' acc-chip--stack' if count > 1 }}" role="img" aria-label="{{ acc_labels[2] }} {{ count }}">{{ count or '' }}</span>
+                                {% set count = brawler.gear or 0 %}<span class="acc-chip acc-chip--{{ 'gear' if count else 'gear-empty' if brawler.power >= 8 else 'gear-locked' }}{{ ' acc-chip--stack' if count > 1 }}" role="img" aria-label="{{ acc_labels[3] }} {{ count }}">{{ count or '' }}</span>
                                 {% else %}
                                     {# マスタリー (ランクが取れていない場合は0として扱う) #}
                                     {% set mastery_rank = brawler.mastery_rank or 0 %}
@@ -1977,8 +1948,9 @@
                                         {% endif %}
                                         <span style="width: 4px;"></span>
                                         <span class="brawler-card__accessory-value">- {{ brawler.mastery }}</span>
-                                {% endif %}
                                 </span>
+                                {% endif %}
+                                {% endif %}
                             </div>
                         </div>
 
