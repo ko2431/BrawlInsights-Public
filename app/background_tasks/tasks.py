@@ -18,6 +18,7 @@ from app.services.map_mode_catalog import fill_slugs_from_legacy_modes, sync_map
 # [この部分は公開用リポジトリでは非公開にされています]
 from app.services.user_service import USER_ACTIVITY_KEY
 from app.services import stats_collector
+# [この部分は公開用リポジトリでは非公開にされています]
 from app.services.profile_image_renderer import PROFILE_IMAGE_OUTPUT_DIR
 from app.services.rating_service import (
     RATING_CACHE_PREFIX,

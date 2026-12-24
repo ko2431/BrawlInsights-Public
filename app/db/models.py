@@ -549,6 +549,7 @@ class PlayerMetricThreshold(Base):
     updated_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
     population = Column(Integer, nullable=False)
     thresholds_json = Column(JSONB, nullable=False)
+    counts_json = Column(JSONB)  # 値ごとの人数（services/player_distribution.py）。総合評価は NULL
     method = Column(Text, nullable=False)
     top_k = Column(Integer, nullable=False)
 
@@ -564,6 +565,7 @@ class PlayerMetricThresholdDaily(Base):
     updated_at = Column(DateTime(timezone=True), nullable=False)
     population = Column(Integer, nullable=False)
     thresholds_json = Column(JSONB, nullable=False)
+    counts_json = Column(JSONB)  # 値ごとの人数（services/player_distribution.py）。総合評価は NULL
     method = Column(Text, nullable=False)
     top_k = Column(Integer, nullable=False)
     rules_version = Column(SmallInteger, nullable=False)  # 対象者・計算・ランク境界などの版
