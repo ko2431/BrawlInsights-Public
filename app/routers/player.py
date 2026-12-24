@@ -16,6 +16,7 @@ from pydantic import BeforeValidator
 from app.exceptions.custom_exceptions import BrawlStarsAPIError
 from app.core.logger import logger
 from app.core.config import settings
+from app.core.lang import require_supported_lang
 from app.core.logging_config import add_log_info
 from app.db.db import get_shared_db, run_quick_db_lookup
 from app.services.brawl_service import get_player, get_player_from_db, get_player_for_tracking_extension, calc_num_of_available_brawlers, get_club_name, search_players_fast, get_player_log_trends, PlayerStatsPageData, add_auto_tracking_time, extend_battle_log_retention, get_max_accessory_counts, get_skin_catalog_stats, get_all_skins, get_all_titles, collect_battle_mode_map_filter_options, get_brawler, get_player_header_from_db
@@ -36,7 +37,8 @@ from app.utils.player_tracking import TRACKING_MAX_DAYS, TRACKING_BUNDLE_DAYS, R
 
 router = APIRouter(
     prefix="/{lang}/player",
-    tags=["Players"]
+    tags=["Players"],
+    dependencies=[Depends(require_supported_lang)],
 )
 
 # --- ログイン必須の依存関係 ---
@@ -414,7 +416,8 @@ async def get_player_stats(
 
 api_router = APIRouter(
     prefix="/api/{lang}/player",
-    tags=["Player Fragments"]
+    tags=["Player Fragments"],
+    dependencies=[Depends(require_supported_lang)],
 )
 
 # 所持スキンモーダル用のスキン一覧 (全プレイヤー共通のため、ブラウザにキャッシュさせる)

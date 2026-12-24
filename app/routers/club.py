@@ -4,6 +4,7 @@ from fastapi.responses import RedirectResponse
 import asyncpg
 import math # ページ数計算 (ceil) のため
 
+from app.core.lang import require_supported_lang
 from app.core.logger import logger
 from app.core.logging_config import add_log_info
 from app.db.db import get_shared_db, run_quick_db_lookup # DB接続
@@ -17,12 +18,14 @@ from app.core.templating import templates
 # ルーターインスタンスを作成
 router = APIRouter(
     prefix="/{lang}/club",      # このルーター内のパスは /club から始まる
-    tags=["Clubs"]       # APIドキュメントでのグループ化用
+    tags=["Clubs"],      # APIドキュメントでのグループ化用
+    dependencies=[Depends(require_supported_lang)],
 )
 
 api_router = APIRouter(
     prefix="/api/{lang}/club",
-    tags=["Club Fragments"]
+    tags=["Club Fragments"],
+    dependencies=[Depends(require_supported_lang)],
 )
 
 # シェルのヘッダー用のDB参照は、混雑時は待たずに省略する（フラグメントの読み込み後に埋まる）
