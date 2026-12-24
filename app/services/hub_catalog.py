@@ -47,6 +47,8 @@ ICON_META: dict[str, tuple[float, float]] = {
     "ui/trophy.png": (286 / 320, 0.71),
     "mode_icons/3v3.png": (87 / 95, 0.86),
     "ui/total_prestige.png": (472 / 560, 0.73),
+    "ui/brawlers.png": (122 / 210, 0.75),
+    "ui/win_streak.png": (1.0, 0.43),
     "mode_icons/gemGrab.png": (171 / 159, 0.67),
     "mode_icons/soloShowdown.png": (181 / 159, 0.71),
     "ui/starrdrop.png": (1.0, 0.44),
@@ -87,6 +89,7 @@ def _item(id: str, color: str, icon: Any, ja: tuple[str, ...], en: tuple[str, ..
 
 
 _CALCULATOR_BADGE_UNTIL = datetime.date(2027, 1, 3)
+_BRAWLER_DIST_BADGE_UNTIL = datetime.date(2027, 1, 8)
 _CUSTOM = "/stats/ranking/custom?type="
 
 ITEMS: dict[str, dict[str, Any]] = {i["id"]: i for i in (
@@ -105,6 +108,10 @@ ITEMS: dict[str, dict[str, Any]] = {i["id"]: i for i in (
     _item("player_stats_distribution", "lavender",
           (("ui/trophy.png", 50, 27, 46, 2), ("mode_icons/3v3.png", 25, 74, 36, 1), ("ui/total_prestige.png", 74, 74, 41, 1)),
           ("プレイヤー", "各種データ分布"), ("Player Stats", "Distribution"), endpoint="player_stats_distribution", slim=True),
+    _item("brawler_stats_distribution", "mint",
+          (("ui/brawlers.png", 50, 27, 46, 2), ("ui/trophy.png", 33, 74, 34, 1), ("ui/win_streak.png", 73, 74, 31, 1)),
+          ("キャラクター", "各種データ分布"), ("Brawler Stats", "Distribution"), endpoint="brawler_stats_distribution", slim=True,
+          badge="new", badge_until=_BRAWLER_DIST_BADGE_UNTIL),
     _item("player_ranking", "gold", "ui/trophy.png", ("総合トロフィー", "ランキング"), ("Player", "Leaderboards"),
           endpoint="player_ranking", slim=True),
     _item("brawler_ranking", "orange", "ui/brawlers.png", ("キャラクター", "ランキング"), ("Brawler", "Leaderboards"),
@@ -193,8 +200,8 @@ def _sub(id: str, icon: str, icon_class: str, ja: str, en: str, desc_ja: str, de
 
 
 _STATS_RANKED = ("ranked_tier_list", "ranked_rank_distribution", "ranked_ranking")
-_STATS_BRAWLERS = ("multiplayer_tier_list", "skin_ranking", "player_stats_distribution", "player_ranking", "brawler_ranking",
-                   "club_ranking", "prestige_borders")
+_STATS_BRAWLERS = ("multiplayer_tier_list", "skin_ranking", "player_stats_distribution", "brawler_stats_distribution",
+                   "player_ranking", "brawler_ranking", "club_ranking", "prestige_borders")
 _STATS_RANKINGS = ("title_ranking", "player_icon_ranking", "pins_ranking", "battle_card_ranking", "play_time", "team_victories",
                    "max_winstreak", "fame_points", "record_points", "prestige", "total_mastery")
 _TOOLS_RANKED = ("pick_tool", "ranked_maps")
@@ -205,12 +212,13 @@ _TOOLS_OTHERS = ("tournament", "brawl_videos", "app_faq")
 
 # お知らせ（タブの上の1行。× で閉じると、その id は出さない）。until は UTC の日付（その日の終わりまで）、None は無期限。
 # href は URL、endpoint は url_for の名前（どちらも無ければリンクなし）。subtabs は出すサブタブ（None ならすべて）
-UI_NOTICE = {
-    "id": "hub-ui-2026-11",
-    "ja": "<b>タブのUI</b>が刷新。ダークモードに対応し、コンテンツの<b>並び替え</b>もできるように！",
-    "en": "The <b>tab UI</b> has been renewed, with dark mode support and <b>reordering</b> of contents!",
-    "href": None,
-    "until": datetime.date(2026, 12, 5),
+BRAWLER_DIST_NOTICE = {
+    "id": "brawler-dist-2026-12",
+    "ja": "<b>キャラクター各種データ分布</b>が新登場。キャラごとのトロフィーやパワーの<b>分布</b>、あなたの<b>評価</b>を簡単に確認可能！",
+    "en": "<b>Brawler Stats Distribution</b> is here. Easily check the <b>distribution</b> of trophies and power for each brawler, plus <b>your ratings</b>!",
+    "endpoint": "brawler_stats_distribution",
+    "subtabs": ("all", "brawlers"),
+    "until": _BRAWLER_DIST_BADGE_UNTIL,
 }
 RANDOM_BRAWLER_NOTICE = {
     "id": "random-brawler-2026-12",
@@ -223,7 +231,7 @@ RANDOM_BRAWLER_NOTICE = {
 
 HUBS: dict[str, dict[str, Any]] = {
     "stats": {
-        "title_ja": "統計データ", "title_en": "Statistics", "ad_unit": "stats_hub", "notice": UI_NOTICE,
+        "title_ja": "統計データ", "title_en": "Statistics", "ad_unit": "stats_hub", "notice": BRAWLER_DIST_NOTICE,
         "subtabs": (
             _sub("all", "mastery_gold.png", "mastery", "すべて", "All",
                  "このタブでは、Tier表やランキングなどのブロスタのさまざまな統計データを閲覧できます。",
@@ -259,7 +267,7 @@ HUBS: dict[str, dict[str, Any]] = {
             _sub("brawlers", "brawlers.png", "brawlers", "キャラ<wbr>クター", "Brawler",
                  "このタブでは、キャラクター関連のさまざまなツールを利用できます。",
                  "On this tab, you can use various tools related to brawlers.",
-                 _TOOLS_BRAWLERS, suggest=("skin_ranking", "title_ranking")),
+                 _TOOLS_BRAWLERS, suggest=("skin_ranking", "brawler_stats_distribution", "title_ranking")),
             _sub("maps", "trophy.png", "trophy", "マップ・<wbr>トロフィー", "Maps &<wbr> Trophy",
                  "このタブでは、マップ周期やマップ一覧、トロフィー増減表を利用できます。",
                  "On this tab, you can use the map rotation, the map list, and the trophy change table.",

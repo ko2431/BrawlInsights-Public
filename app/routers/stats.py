@@ -17,7 +17,7 @@ from app.services.brawl_service import (get_prestige_borders, get_available_braw
     get_brawler_ranking, get_brawler_alltime_ranking, get_club_ranking, get_ranked_ranking, get_custom_ranking, get_ranked_stats,
     get_ban_suggestions, get_current_ranked_pool, resolve_ranked_filter, get_brawler_analysis, get_pick_suggestions, predict_win_rate, get_japanese_mode_name,
     get_japanese_map_name, get_brawler, get_play_time_ranking, get_all_skins, get_all_pins, get_all_player_icons, get_all_titles, get_all_frames,
-    get_player, get_player_from_db)
+    get_player, get_player_from_db, get_released_brawlers)
 from app.services.trophy_stats_service import (
     get_trophy_filter_pool,
     get_trophy_stats,
@@ -31,6 +31,8 @@ from app.utils.utils import build_brawler_tier_groups, brawler_name_sort_key, ge
 from app.utils.nav_context import build_nav_query
 from app.exceptions.custom_exceptions import DataBaseError, BrawlStarsAPIError
 from app.services.map_mode_catalog import mode_icon_candidates
+from app.services.brawler_rating_service import (
+    DEFAULT_BRAWLER_ID, DEFAULT_METRIC, DIST_METRICS, GRADES, PERCENTS, dist_metrics, get_brawler_detail, player_values)
 
 
 router = APIRouter(

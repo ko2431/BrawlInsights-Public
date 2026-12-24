@@ -1802,7 +1802,16 @@
     </div>
 
     {# --- キャラクターセクション --- #}
-    <section class="brawler-section" id="brawler-list-anchor" x-data="{ open: true, allOpen: false }" @set-all-brawler-cards.window="allOpen = $event.detail.open">
+    {# brawler_ratings: キャラクターごとの評価（同じキャラの所持者の中での上位%）。集計がなければ None で、評価の欄は出さない #}
+    {% set rate_meta = {
+        'highest_trophies': {'icon': url_for('static', path='/images/ui/leaderboard_bottom.png') | string, 'name': '最多トロフィー' if lang == 'ja' else 'Highest', 'short': '最多' if lang == 'ja' else 'Highest'},
+        'trophies': {'icon': url_for('static', path='/images/ui/trophy.png') | string, 'name': '現在トロフィー' if lang == 'ja' else 'Current', 'short': '現在' if lang == 'ja' else 'Current'},
+        'max_win_streak': {'icon': url_for('static', path='/images/ui/win_streak.png') | string, 'name': '最大連勝数' if lang == 'ja' else 'Win Streak', 'short': '最大連勝' if lang == 'ja' else 'Streak'},
+    } %}
+    {% set dist_base_url = url_for('brawler_stats_distribution', lang=lang) | string %}
+    {% set rate_top = '上位' if lang == 'ja' else 'Top' %}
+    {# カードごとに繰り返す部分は、空白と条件分岐を減らして軽くしてある（プロフィールは最もアクセスが多い） #}
+    <section class="brawler-section{% if brawler_ratings %} brawler-section--rated{% endif %}" id="brawler-list-anchor"{% if brawler_ratings %} data-rate="{{ rate_metric }}" data-sort="{{ current_sort }}" data-lang="{{ lang }}"{% endif %} x-data="{ open: true, allOpen: false }" @set-all-brawler-cards.window="allOpen = $event.detail.open">
         <h2 class="section-title" @click="open = !open">
             <span>{% if lang == "ja" %}キャラクター{% else %}Brawlers{% endif %} ({{ player.unlocked_brawlers }}/{{ num_of_available_brawlers }})</span>
             <span class="section-toggle-icon" x-text="open ? '△' : '▽'"></span>
@@ -1810,16 +1819,31 @@
         <div x-show="open" x-transition>
         <div class="info-block table-description"> {# テーブルではないが説明文なので流用 #}
             <img src="{{ url_for('static', path='/images/ui/info.png') }}" alt="情報" class="info-block__icon">
-            <p class="info-block__text">{% if lang == "ja" %}各キャラクターをタップすると、<b>装備中のスキン</b>や<b>アクセサリー</b>などの詳細を確認できます。各キャラクターの<b>最大連勝数</b>および<b>現在連勝数</b>を見るには、並び順を<b>最大連勝数順</b>または<b>現在連勝数順</b>にしてください。{% if player.brawlers and player.brawlers[0].mastery is not none %}各キャラクターの旧マスタリーを見るには、並び順を<b>旧マスタリー順</b>にしてください。{% endif %}{% else %}Tap each Brawler card to see more details of <b>equipped skins</b> and <b>accessories</b>. To see the <b>max win streak</b> and <b>current win streak</b> of each brawler, sort by <b>Max Win Streak</b> or <b>Current Win Streak</b>.{% if player.brawlers and player.brawlers[0].mastery is not none %} To see the mastery of each brawler, sort by <b>Old Mastery</b>.{% endif %}{% endif %}</p>
+            <p class="info-block__text">{% if brawler_ratings %}{% if lang == "ja" %}評価は、<b>同じキャラクターの所持者の中での上位%</b>によって決められています。各キャラクターをタップすると、評価の内訳や<b>装備中のスキン</b>、<b>アクセサリー</b>などの詳細を確認できます。{% else %}Ratings are based on the <b>top % among owners of the same brawler</b>. Tap a card to see the rating details, <b>equipped skin</b> and <b>accessories</b>.{% endif %}{% else %}{% if lang == "ja" %}各キャラクターをタップすると、<b>装備中のスキン</b>や<b>アクセサリー</b>などの詳細を確認できます。各キャラクターの<b>最大連勝数</b>および<b>現在連勝数</b>を見るには、並び順を<b>最大連勝数順</b>または<b>現在連勝数順</b>にしてください。{% if player.brawlers and player.brawlers[0].mastery is not none %}各キャラクターの旧マスタリーを見るには、並び順を<b>旧マスタリー順</b>にしてください。{% endif %}{% else %}Tap each Brawler card to see more details of <b>equipped skins</b> and <b>accessories</b>. To see the <b>max win streak</b> and <b>current win streak</b> of each brawler, sort by <b>Max Win Streak</b> or <b>Current Win Streak</b>.{% if player.brawlers and player.brawlers[0].mastery is not none %} To see the mastery of each brawler, sort by <b>Old Mastery</b>.{% endif %}{% endif %}{% endif %}</p>
         </div>
+
+        {# --- 表示する評価の選択と、等級の内訳（内訳の中身と位置は js/pages/brawler_rating.js） --- #}
+        {% if brawler_ratings %}
+        <div class="pb-rate">
+            <p class="pb-rate__title" id="pb-rate-title">{% if lang == "ja" %}表示する評価{% else %}Rating to show{% endif %}</p>
+            <div class="gseg pb-rate__seg" role="group" aria-labelledby="pb-rate-title">
+                {% for key in brawler_ratings.metrics %}
+                <button type="button" class="gseg__item{% if key == rate_metric %} is-active{% endif %}" data-rate-metric="{{ key }}" aria-pressed="{{ 'true' if key == rate_metric else 'false' }}"><img src="{{ rate_meta[key].icon }}" alt=""><span>{{ rate_meta[key].name }}</span></button>
+                {% endfor %}
+            </div>
+            <div class="pb-tally" aria-hidden="true"><div class="pb-tally__bar"></div><div class="pb-tally__keys"></div></div>
+        </div>
+        {% endif %}
 
         {# --- 並び替えオプション --- #}
         <div class="sort-options sort-options--with-switch">
             {# 全カードの一括開閉。カードの Shift + クリックと同じイベントを流す（スイッチの向きもそこで揃う） #}
             <button type="button" class="bcr-all" role="switch" :aria-checked="allOpen ? 'true' : 'false'" aria-checked="false" @click="$dispatch('set-all-brawler-cards', { open: !allOpen })"><span>{% if lang == "ja" %}詳細を開く{% else %}Open details{% endif %}</span><span class="bcr-all__track"></span></button>
             <form method="get" action="#brawler-list-anchor" id="sortForm"> {# actionにアンカーを追加 #}
+                {% if brawler_ratings %}<input type="hidden" name="rate" value="{{ rate_metric }}" data-rate-input{% if rate_metric == 'highest_trophies' %} disabled{% endif %}>{% endif %}
                 <label for="sortSelect" class="sort-options__label">{% if lang == "ja" %}並び替え{% else %}Sort{% endif %}:</label>
                 <select name="sort" id="sortSelect" class="sort-options__select" onchange="this.form.submit()">
+                    {% if brawler_ratings %}<option value="rating" {% if current_sort == 'rating' %}selected{% endif %}>{% if lang == "ja" %}評価順{% else %}Rating{% endif %}</option>{% endif %}
                     <option value="brawler_id" {% if current_sort == 'brawler_id' %}selected{% endif %}>{% if lang == "ja" %}内部ID順{% else %}Internal ID{% endif %}</option>
                     <option value="name" {% if current_sort == 'name' %}selected{% endif %}>{% if lang == "ja" %}名前順{% else %}Name{% endif %}</option>
                     <option value="class" {% if current_sort == 'class' %}selected{% endif %}>{% if lang == "ja" %}タイプ順{% else %}Class{% endif %}</option>
@@ -1843,7 +1867,9 @@
         <div class="profile-group">
             {% if group.title %}
             <h3 class="profile-group__heading">
-                {% if group.icon %}
+                {% if group.grade_class %}
+                <span class="pb-group-grade stats-table-rating-grade {{ group.grade_class }}">{{ group.label }}</span>
+                {% elif group.icon %}
                 <img {% if current_sort == "class" %}class="profile-group__class-icon"{% endif %} width="22" height="22" src="{{ group.icon }}" alt="">
                 {% elif group.rarity is defined %}
                 <span class="profile-group__rarity skin-rarity--{{ group.rarity }}" aria-hidden="true"></span>
@@ -1857,8 +1883,9 @@
         <div class="brawler-grid">
             {% for brawler in group.brawlers %}
                 {% set battle_log_brawler_url = "/" ~ lang ~ "/player/battles/" ~ player.tag[1:] ~ "?tab=all&brawler_id=" ~ (brawler.id | string) %}
-                {# カードをアコーディオン形式に。x-data で open 状態を管理 #}
-                <div class="brawler-card-accordion" x-data="{ open: false }" @set-all-brawler-cards.window="open = $event.detail.open">
+                {% set ratings = brawler_ratings.brawlers.get(brawler.id) if brawler_ratings else None %}
+                {# カードをアコーディオン形式に。x-data で open 状態を管理。data-rate-keys は指標ごとの「評価順の並び,値,等級」（切り替え・並べ替え用） #}
+                <div class="brawler-card-accordion"{% if brawler_ratings %} data-brawler="{{ brawler.id }}"{% if ratings %} data-rate-keys="{% for r in ratings.values() %}{{ r.order }},{{ r.value }},{{ r.grade }}{{ ';' if not loop.last }}{% endfor %}"{% endif %}{% endif %} x-data="{ open: false }" @set-all-brawler-cards.window="open = $event.detail.open">
 
                     {# カードヘッダー: クリックで開閉。Shift+クリックで全カード一括開閉 #}
                     <article class="card brawler-card" @click="if ($event.shiftKey) { open = !open; $dispatch('set-all-brawler-cards', { open: open }); } else { open = !open; }" :class="{ 'brawler-card--open': open }">
@@ -1966,16 +1993,26 @@
                             {% endif %}
                         </div>
 
+                        {# 評価。選択中の指標のものだけ CSS で出す #}
+                        {% if ratings %}{% for key, r in ratings.items() %}<div class="pb-stack" data-rate-of="{{ key }}"><span class="pb-grade stats-table-rating-grade {{ r.grade_class }}">{{ r.grade }}</span>{% if r.percent is not none %}<small>{{ rate_top }}</small><b>{{ r.percent_display }}</b>{% endif %}</div>{% endfor %}
+                        {% elif brawler_ratings %}<div class="pb-stack pb-stack--pending"><span class="pb-grade stats-table-rating-grade">-</span><small>{{ '集計中' if lang == 'ja' else 'Pending' }}</small></div>{% endif %}
+
                         {# 5. トロフィー情報 #}
                         <div class="brawler-card__trophies">
-                            <div class="brawler-card__trophy-row">
+                            <div class="brawler-card__trophy-row" data-trophy="highest_trophies">
                                 <img src="{{ url_for('static', path='/images/ui/leaderboard_bottom.png') }}" alt="最多トロフィー" class="brawler-card__trophy-icon" loading="lazy">
                                 <span class="brawler-card__trophy-text">{{ brawler.highest_trophies }}</span>
                             </div>
-                            <div class="brawler-card__trophy-row">
+                            <div class="brawler-card__trophy-row" data-trophy="trophies">
                                 <img src="{{ url_for('static', path='/images/ui/trophy.png') }}" alt="現在トロフィー" class="brawler-card__trophy-icon" loading="lazy">
                                 <span class="brawler-card__trophy-text">{{ brawler.trophies }}</span>
                             </div>
+                            {% if brawler_ratings %}
+                            <div class="brawler-card__trophy-row" data-trophy="max_win_streak">
+                                <img src="{{ rate_meta.max_win_streak.icon }}" alt="{{ rate_meta.max_win_streak.name }}" class="brawler-card__trophy-icon" loading="lazy">
+                                <span class="brawler-card__trophy-text">{{ brawler.max_win_streak or 0 }}</span>
+                            </div>
+                            {% endif %}
                         </div>
 
                         {# 6. 開閉インジケーター #}
@@ -1985,6 +2022,21 @@
 
                     {# 展開エリア（追加コンテンツ）#}
                     <div class="brawler-card__extra" x-show="open" x-transition x-cloak>
+
+                        {# 評価の内訳。行を押すと、そのキャラ・指標の分布へ #}
+                        {% if brawler_ratings %}
+                        {%- set dist_url = dist_base_url ~ '?brawler_id=' ~ brawler.id ~ '&metric=' -%}
+                        <div class="pb-detail"><div class="pb-detail__head"><span>{{ '所持者内での評価' if lang == 'ja' else 'Rating among owners' }}</span><a href="{{ dist_url }}{{ rate_metric }}" data-dist-link>{{ '分布を見る' if lang == 'ja' else 'Distribution' }}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="m4.5 2 4 4-4 4"/></svg></a></div>
+                        {%- if ratings %}
+                        {%- for key, r in ratings.items() -%}
+                        {%- set meta = rate_meta[key] -%}
+                        <a class="pb-line pb-line--{{ key }}" href="{{ dist_url }}{{ key }}"><img src="{{ meta.icon }}" alt="" loading="lazy"><span class="pb-line__name">{{ meta.short }}</span><b class="pb-line__value">{{ '{:,}'.format(r.value) }}</b><span class="pb-grade stats-table-rating-grade {{ r.grade_class }}">{{ r.grade }}</span><span class="pb-line__percent">{% if r.percent is not none %}<small>{{ rate_top }}</small>{{ r.percent_display }}{% else %}-{% endif %}</span><span class="pb-line__next">{% if r.next_grade %}{% if lang == "ja" %}あと<b>{{ '{:,}'.format(r.next_diff) }}</b>で{{ r.next_grade }}{% else %}<b>+{{ '{:,}'.format(r.next_diff) }}</b> to {{ r.next_grade }}{% endif %}{% endif %}</span></a>
+                        {%- endfor -%}
+                        {%- else -%}
+                        <p class="pb-detail__pending">{{ '集計中のため表示されません' if lang == 'ja' else 'Not available while data is being collected' }}</p>
+                        {%- endif -%}
+                        </div>
+                        {% endif %}
 
                         {# 上段: リンクボタン 2つ #}
                         <div class="brawler-extra__buttons">
@@ -2207,6 +2259,7 @@
         </div>
         </div>
     </section>
+    {% if brawler_ratings %}<script>if (window.biBrawlerRating) window.biBrawlerRating.init();</script>{% endif %}
 
 </div> {# player-page__container の終わり #}
 

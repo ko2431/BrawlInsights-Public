@@ -923,8 +923,10 @@ BRAWLER_RANK_NAMES = {
 }
 
 
-def profile_brawler_groups(brawlers: list[Any], sort: str, lang: str) -> list[dict]:
-    """並び替え済みのプロフィール用カードを、見出しごとに分ける。"""
+def profile_brawler_groups(
+    brawlers: list[Any], sort: str, lang: str, ratings: dict[str, Any] | None = None, rate_metric: str | None = None
+) -> list[dict]:
+    """並び替え済みのプロフィール用カードを、見出しごとに分ける。評価順（sort="rating"）のときは ratings と rate_metric を渡す。"""
     from itertools import groupby
 
     if sort in ("name", "class", "rarity_asc", "rarity_desc"):
@@ -936,6 +938,20 @@ def profile_brawler_groups(brawlers: list[Any], sort: str, lang: str) -> list[di
         return groups
 
     ja = lang == "ja"
+
+    if sort == "rating" and ratings:
+        def grade_heading(b):
+            rating = ratings["brawlers"].get(b.id)
+            if rating is None:
+                return "集計中" if ja else "Pending", ""
+            if rating[rate_metric]["percent"] is None:
+                return "評価なし" if ja else "Unrated", ""
+            return rating[rate_metric]["grade"], rating[rate_metric]["grade_class"]
+
+        return [
+            {"label": label, "title": label, "icon": None, "grade_class": css, "brawlers": list(cards)}
+            for (label, css), cards in groupby(brawlers, grade_heading)
+        ]
 
     def heading(b):
         if sort in ("trophies", "highest_trophies"):

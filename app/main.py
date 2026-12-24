@@ -154,7 +154,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="Brawl Insights",
     description="ブロスタの戦績Webアプリ",
-    version="15.4.142",
+    version="15.4.146",
     lifespan=lifespan, # lifespan を指定
     docs_url=None,    # Swagger UI を無効化
     redoc_url=None    # ReDoc を無効化
@@ -312,6 +312,7 @@ async def sitemap(request: Request, db: asyncpg.Connection = Depends(get_shared_
         "/ja/stats/multiplayer_tier_list", "/en/stats/multiplayer_tier_list",
         "/ja/stats/ranked_rank_distribution", "/en/stats/ranked_rank_distribution",
         "/ja/stats/player_stats_distribution", "/en/stats/player_stats_distribution",
+        "/ja/stats/brawler_stats_distribution", "/en/stats/brawler_stats_distribution",
         "/ja/stats/skin_ranking", "/en/stats/skin_ranking",
         "/ja/stats/pins_ranking", "/en/stats/pins_ranking",
         "/ja/stats/player_icon_ranking", "/en/stats/player_icon_ranking",

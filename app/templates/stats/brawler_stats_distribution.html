@@ -1,0 +1,130 @@
+{# /app/templates/stats/brawler_stats_distribution.html - キャラクター各種データ分布。中身は js/pages/brawler_distribution.js が描く #}
+{% extends "base.html" %}
+{% from "macros/brawler_select.html" import brawler_optgroups with context %}
+{% set ja = lang == "ja" %}
+{% set metric_meta = {
+    'highest_trophies': {'icon': '/images/ui/leaderboard_bottom.png', 'name': '最多トロ' if ja else 'Highest'},
+    'trophies': {'icon': '/images/ui/trophy.png', 'name': '現在トロ' if ja else 'Current'},
+    'max_win_streak': {'icon': '/images/ui/win_streak.png', 'name': '最大連勝' if ja else 'Streak'},
+    'power': {'icon': '/images/ui/power_point.png', 'name': 'パワー' if ja else 'Power'},
+    'prestige_level': {'icon': '/images/ui/total_prestige.png', 'name': 'トプラン' if ja else 'Prestige'},
+} %}
+
+{% block title %}{% if ja %}【ブロスタ】キャラクター各種データ分布{% else %}Brawler Stats Distribution{% endif %} - Brawl Insights{% endblock %}
+{% block og_description %}{% if ja %}ブロスタのキャラクターごとに、最多トロフィー・現在トロフィー・最大連勝数・パワーレベル・トップランカーの分布と、上位%の目安を確認できます。{% else %}View the distribution of highest and current trophies, max win streak, power level, and prestige for each Brawl Stars brawler.{% endif %}{% endblock %}
+
+{% block head_extra %}
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/stats.css') }}?v={{ app_version }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/ranking.css') }}?v={{ app_version }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/components/glass_tabs.css') }}?v={{ app_version }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/brawler_distribution.css') }}?v={{ app_version }}">
+{% endblock %}
+
+{% block content %}
+<div class="stats-page__container ranked-dist-page brawler-dist-page" id="brawler-dist">
+    {% if platform != "web" %}
+    <div class="back-button__container"
+         x-data="{ showManualBackButton: localStorage.getItem('brawlInsightsShowNavBar') !== 'true' }"
+         x-show="showManualBackButton"
+         style="display: none;">
+        <div class="back-button" role="button" tabindex="0">{{ back_button_inner() }}</div>
+    </div>
+    {% endif %}
+
+    <h1 class="page-title--main">{% if ja %}キャラクター各種データ分布{% else %}Brawler Stats Distribution{% endif %}</h1>
+
+    <div class="info-block ranked-dist-page__info">
+        <p class="info-block__text">{% if ja %}各キャラクターを所持しているアクティブなプレイヤーのデータから算出した分布です。評価は、<b>同じキャラクターの所持者の中での上位%</b>によって決められています。{% else %}Distributions calculated from active players who own each brawler. Ratings are based on the <b>top % among owners of the same brawler</b>.{% endif %}</p>
+    </div>
+
+    {# キャラクターの選択（上に貼り付く） #}
+    <div class="gtabs-anchor" aria-hidden="true"></div>
+    <div class="gtabs-edge" aria-hidden="true"><i></i><i></i><i></i><i class="gtabs-edge__tint"></i></div>
+    <div class="filters__container gfilters gfilters--sticky brawler-dist-picker" data-glass-tabs>
+        <button type="button" class="brawler-dist-picker__step" data-bd-step="-1" aria-label="{% if ja %}前のキャラクター{% else %}Previous brawler{% endif %}"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M7.5 2 3.5 6l4 4"/></svg></button>
+        <div class="filter-form brawler-dist-picker__form">
+            <img class="brawler-dist-picker__image" data-bd="portrait" src="{{ url_for('static', path='/images/brawler_borderless_portraits/' ~ brawler_id ~ '.png') }}" alt="" onerror="this.onerror=null;this.src='{{ url_for('static', path='/images/player_icon/0.png') }}';">
+            <select class="filter-form__select" data-bd="select" autocomplete="off" aria-label="{% if ja %}キャラクター{% else %}Brawler{% endif %}">
+                {{ brawler_optgroups(brawler_groups, uncategorized_brawlers, brawler_id) }}
+            </select>
+        </div>
+        <button type="button" class="brawler-dist-picker__step" data-bd-step="1" aria-label="{% if ja %}次のキャラクター{% else %}Next brawler{% endif %}"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m4.5 2 4 4-4 4"/></svg></button>
+    </div>
+
+    {# 指標の選択 #}
+    <div class="gslots gslots--fit" data-bd="metrics">
+        <div class="gslots__list" role="group" aria-label="{% if ja %}指標{% else %}Metric{% endif %}">
+            {% for key in metrics %}
+            <button type="button" class="gslots__item{% if key == metric %} is-active{% endif %}" data-metric="{{ key }}" aria-pressed="{{ 'true' if key == metric else 'false' }}"><img src="{{ url_for('static', path=metric_meta[key].icon) }}" alt="" class="player-dist-slot__icon"><span class="gslots__label">{{ metric_meta[key].name }}</span></button>
+            {% endfor %}
+        </div>
+    </div>
+
+    {# 自分の値の表示。文言・見た目は fragments/dist_mine_checkbox.html とそろえる（あちらは Alpine の部品なので分けている） #}
+    {% macro refresh_button() %}<span data-bd-refresh hidden>{% if ja %}（{% else %} ({% endif %}<button type="button" class="ranked-dist-mine-check__refresh">{% if ja %}更新…{% else %}Update…{% endif %}</button>{% if ja %}）{% else %}){% endif %}</span>{% endmacro %}
+    <div class="ranked-dist-mine-check form-checkbox-group brawler-dist-mine{% if not has_main_account %} ranked-dist-mine-check--disabled{% endif %}" data-bd="mine-row"{% if not detail or detail.floor is none %} hidden{% endif %}>
+        <input type="checkbox" class="bi-switch bi-switch--sm ranked-dist-mine-check__switch" id="distMineCheckbox" autocomplete="off"{% if has_main_account %} checked{% endif %}>
+        {% if player_account_options | length > 1 %}
+        {% if not ja %}<label for="distMineCheckbox" class="form-checkbox-label">Show</label>{% endif %}
+        <select class="player-account-select ranked-dist-mine-check__select" autocomplete="off" aria-label="{% if ja %}プレイヤーアカウント{% else %}Player account{% endif %}">
+            {% for account in player_account_options %}<option value="{{ account.tag }}">{{ account.name }}</option>{% endfor %}
+        </select>
+        <label for="distMineCheckbox" class="form-checkbox-label">{% if ja %}の値を表示{% else %}values{% endif %}{{ refresh_button() }}</label>
+        {% else %}
+        <label for="distMineCheckbox" class="form-checkbox-label">{% if ja %}自分のメインアカウントの値を表示{% else %}Show main account{% endif %}{{ refresh_button() }}</label>
+        {% endif %}
+        <span class="brawler-dist-unowned" data-bd="unowned" hidden>{% if ja %}未所持{% else %}Not owned{% endif %}</span>
+    </div>
+
+    <div class="brawler-dist-body" data-bd="body"></div>
+
+    <div class="brawler-dist-links">
+        <a class="brawler-dist-link" data-bd="ranking" href="{{ url_for('brawler_ranking', lang=lang) }}"><img src="{{ url_for('static', path='/images/ui/leaderboards.png') }}" alt=""><span>{% if ja %}キャラクターランキング{% else %}Leaderboards{% endif %}</span></a>
+        <a class="brawler-dist-link" data-bd="guide" href="{{ url_for('brawler_guide', lang=lang, brawler_id=brawler_id) }}?tab=home"><img src="{{ url_for('static', path='/images/ui/brawlers.png') }}" alt=""><span>{% if ja %}キャラクター図鑑{% else %}Brawler Guide{% endif %}</span></a>
+    </div>
+    <p class="brawler-dist-meta" data-bd="meta"></p>
+
+    {% include "components/ad_banner.html" %}
+
+    {% if platform != "web" %}
+    <div class="back-button__container"
+         x-data="{ showManualBackButton: localStorage.getItem('brawlInsightsShowNavBar') !== 'true' }"
+         x-show="showManualBackButton"
+         style="display: none;">
+        <div class="back-button" role="button" tabindex="0">{{ back_button_inner() }}</div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+    {{ super() }}
+    {% set icons = {} %}
+    {% for key in metrics %}{% set _ = icons.update({key: url_for('static', path=metric_meta[key].icon) | string}) %}{% endfor %}
+    <script type="application/json" id="brawler-dist-config">{{ {
+        'lang': lang,
+        'brawlerId': brawler_id,
+        'metric': metric,
+        'detail': detail,
+        'percents': percents,
+        'grades': grades,
+        'valueOrder': value_order,
+        'hasUser': has_user,
+        'hasMainAccount': has_main_account,
+        'accounts': player_account_options,
+        'icons': icons,
+        'rankIcons': [
+            url_for('static', path='/images/rank/1.png') | string, url_for('static', path='/images/rank/5.png') | string,
+            url_for('static', path='/images/rank/6.png') | string, url_for('static', path='/images/rank/7.png') | string,
+        ],
+        'placeholderId': '16000000',
+        'portraitUrl': url_for('static', path='/images/brawler_borderless_portraits/16000000.png') | string,
+        'guideUrl': url_for('brawler_guide', lang=lang, brawler_id=16000000) | string,
+        'rankingUrl': url_for('brawler_ranking', lang=lang) | string,
+        'dataUrl': url_for('brawler_stats_distribution_data', lang=lang) | string,
+        'mineUrl': url_for('brawler_stats_distribution_mine', lang=lang) | string,
+    } | tojson }}</script>
+    <script src="{{ url_for('static', path='/js/glass_tabs.js') }}?v={{ app_version }}"></script>
+    <script src="{{ url_for('static', path='/js/dist_graph.js') }}?v={{ app_version }}"></script>
+    <script src="{{ url_for('static', path='/js/pages/brawler_distribution.js') }}?v={{ app_version }}"></script>
+{% endblock %}

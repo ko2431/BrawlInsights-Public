@@ -70,6 +70,11 @@ class Settings:
 
     # [この部分は公開用リポジトリでは非公開にされています]
 
+    # キャラクターごとの評価のうち、現在トロフィーの評価を出すか。シーズンリセットの復活などで値が信頼できない間は "false" で隠す
+    BRAWLER_CURRENT_RATING_ENABLED: bool = str(os.getenv("BRAWLER_CURRENT_RATING_ENABLED", "true")).strip().lower() not in (
+        "0", "false", "no", "off",
+    )
+
     # Web版の計測スクリプト遮断時に高負荷APIを拒否する。障害時は "false" で解除。
     ADBLOCK_GATE_ENABLED: bool = str(os.getenv("ADBLOCK_GATE_ENABLED", "true")).strip().lower() not in (
         "0", "false", "no", "off",

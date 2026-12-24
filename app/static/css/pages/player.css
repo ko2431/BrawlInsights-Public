@@ -1650,3 +1650,126 @@
     border-radius: 4px;
     background: var(--sr-border, #aaa);
 }
+
+/* --- キャラクターごとの評価（.brawler-section--rated のときだけ） --- */
+.pb-grade.stats-table-rating-grade { flex: none; min-width: 25px; margin: 0; text-align: center; line-height: 1.45; }
+.pb-rate { margin: 10px 0 8px; }
+.pb-rate__title { margin: 0 0 4px 2px; font-size: 12.5px; font-weight: 700; line-height: 1.3; color: var(--color-555); }
+.dark .pb-rate__title { color: #aaa; }
+.pb-rate__seg .gseg__item { display: flex; align-items: center; justify-content: center; gap: 4px; }
+.pb-rate__seg .gseg__item img { height: 16px; width: auto; }
+
+/* 等級の内訳。色の幅と文字の位置は js/pages/brawler_rating.js */
+.pb-tally { margin-top: 8px; }
+.pb-tally[hidden] { display: none; }
+.pb-tally__bar { position: relative; height: 9px; border-radius: 5px; overflow: hidden; }
+.pb-tally__bar i { position: absolute; left: 0; top: 0; width: 0; height: 100%; transition: transform .45s cubic-bezier(.32, .72, 0, 1), width .45s cubic-bezier(.32, .72, 0, 1); }
+.pb-tally__keys { position: relative; height: 18px; margin-top: 4px; font-size: 12.5px; line-height: 18px; color: var(--color-555); }
+.pb-tally__keys span { position: absolute; left: 0; top: 0; display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; transition: transform .45s cubic-bezier(.32, .72, 0, 1), opacity .3s ease; }
+.pb-tally__keys i { width: 8px; height: 8px; border-radius: 3px; }
+.pb-tally__keys b { color: var(--color-222); font-variant-numeric: tabular-nums; }
+.pb-tally__keys .is-zero { opacity: 0; }
+.dark .pb-tally__keys { color: #aaa; }
+.dark .pb-tally__keys b { color: #eee; }
+.pb-tally i[data-family="SS"] { background: #fd33d8; }
+.pb-tally i[data-family="S"] { background: #fd3333; }
+.pb-tally i[data-family="A"] { background: #fde933; }
+.pb-tally i[data-family="B"] { background: #33fd84; }
+.pb-tally i[data-family="C"] { background: #33fdfd; }
+.pb-tally i[data-family="D"] { background: #337dfd; }
+
+/* 閉じたカード: ランクの右に、等級と上位%を縦に並べる。選択中の指標のものだけ出す */
+.pb-stack { display: none; flex-direction: column; align-items: center; justify-content: center; flex: none; width: 42px; }
+.brawler-section[data-rate="highest_trophies"] .pb-stack[data-rate-of="highest_trophies"],
+.brawler-section[data-rate="trophies"] .pb-stack[data-rate-of="trophies"],
+.brawler-section[data-rate="max_win_streak"] .pb-stack[data-rate-of="max_win_streak"],
+.pb-stack--pending { display: flex; }
+.pb-stack .pb-grade { line-height: 1.35; }
+.pb-stack small { margin-top: 2px; font-size: 10px; font-weight: 500; line-height: 1; color: var(--color-555); white-space: nowrap; }
+.pb-stack b { margin-top: 1px; font-size: 12.5px; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dark .pb-stack small { color: #aaa; }
+
+/* 選択中の指標の値を太字にする。最大連勝数のときは、現在トロフィーの代わりに連勝数を出す */
+.brawler-card__trophy-row[data-trophy="max_win_streak"],
+.brawler-section[data-rate="max_win_streak"] .brawler-card__trophy-row[data-trophy="trophies"] { display: none; }
+.brawler-section[data-rate="max_win_streak"] .brawler-card__trophy-row[data-trophy="max_win_streak"] { display: flex; }
+.brawler-section[data-rate="highest_trophies"] [data-trophy="highest_trophies"] .brawler-card__trophy-text,
+.brawler-section[data-rate="trophies"] [data-trophy="trophies"] .brawler-card__trophy-text,
+.brawler-section[data-rate="max_win_streak"] [data-trophy="max_win_streak"] .brawler-card__trophy-text { font-weight: 700; }
+
+/* 評価の分の幅は、余白（spacer）とアイコン・文字の大きさから取る。数字とアイコンの間は詰めない。
+   カードの幅は PC の3列でもスマホと同じくらい（約375px）なので、画面の幅にかかわらず同じ配分にする */
+.brawler-section--rated .brawler-card { gap: 6px; }
+.brawler-section--rated .brawler-card__spacer { margin: 0 -6px; }
+.brawler-section--rated .brawler-card__accessories { gap: 2px; }
+.brawler-section--rated .brawler-card__accessory-icon { height: 15px; }
+.brawler-section--rated .brawler-card__accessory-text { flex-shrink: 0; margin-right: 3px; font-size: 13px; }
+.brawler-section--rated .brawler-card__accessory-text:last-child { margin-right: 0; }
+.brawler-section--rated .brawler-card__tier { height: 33px; margin: 0; }
+.brawler-section--rated .brawler-card__trophies { min-width: 0; }
+.brawler-section--rated .brawler-card__trophy-icon { margin-right: 3px; }
+.brawler-section--rated [data-trophy="max_win_streak"] .brawler-card__trophy-icon { height: 17px; }
+.brawler-section--rated .brawler-card__trophy-text { font-variant-numeric: tabular-nums; }
+
+.pb-group-grade.stats-table-rating-grade { padding: 1px 7px; margin: 0; border-radius: 7px; font-size: 16px; line-height: 1.45; }
+
+/* 開いたカード: 3指標の内訳 */
+.pb-detail { padding: 6px 8px 4px; border: 1px solid var(--color-eee); border-radius: 10px; background: var(--bg-f8f8f8, #f8f8f8); }
+.dark .pb-detail { background: #1e1e1e; border-color: #333; }
+.pb-detail__head { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; font-weight: 700; color: var(--color-555); }
+.pb-detail__head a { display: inline-flex; align-items: center; gap: 1px; color: #2f7de1; font-weight: 700; }
+.dark .pb-detail__head a { color: #6fb0ff; }
+.pb-detail__head svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.pb-line { display: grid; grid-template-columns: 21px minmax(0, 1fr) auto 27px 66px 88px; align-items: center; gap: 6px; min-height: 30px; border-radius: 6px; color: inherit; font-size: 13.5px; transition: background-color .15s ease; }
+.pb-line:hover { background: rgba(128, 128, 128, .12); }
+.pb-line + .pb-line { border-top: 1px solid var(--color-eee); }
+.dark .pb-line + .pb-line { border-color: #333; }
+.pb-line img { height: 16px; width: auto; max-width: none; justify-self: center; } /* 列の幅で横だけ縮まないようにする */
+.pb-line--max_win_streak img { height: 21px; } /* 画像の余白が大きいので、ほかと見た目の大きさをそろえる */
+.pb-line__value { font-variant-numeric: tabular-nums; }
+.pb-line__percent { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pb-line__percent small { margin-right: 1px; font-size: .86em; font-weight: 500; color: var(--color-555); }
+:lang(en) .pb-line__percent small { margin-right: 4px; }
+.pb-line__next { text-align: right; font-size: 12px; color: var(--color-555); white-space: nowrap; }
+.pb-line__next b { margin: 0 1px; color: var(--color-222); font-variant-numeric: tabular-nums; }
+.dark .pb-line__next, .dark .pb-line__percent small, .dark .pb-detail__head { color: #aaa; }
+.dark .pb-line__next b { color: #eee; }
+.pb-detail__pending { margin: 1px 0 0; font-size: 13px; line-height: 1.45; color: var(--color-555); }
+.dark .pb-detail__pending { color: #aaa; }
+
+@media (max-width: 539px) {
+    /* 等分だと「最多トロフィー」の左右だけが詰まるので、文字の長さに応じて幅を配る */
+    .pb-rate__seg { margin: 0 -1.5%; }
+    .pb-rate__seg .gseg__item { flex: 1 1 auto; font-size: 12.5px; gap: 3px; }
+    .pb-rate__seg .gseg__item img { height: 15px; }
+    .pb-line { grid-template-columns: 21px minmax(0, 1fr) auto 26px 62px 80px; gap: 5px; font-size: 13px; }
+    .brawler-section--rated .brawler-card__accessory-icon { height: 14px; }
+    .brawler-section--rated .brawler-card__tier { height: 30px; }
+    .pb-stack { width: 38px; }
+    .pb-stack b { font-size: 12px; }
+}
+@media (max-width: 389px) { /* 375px など */
+    .brawler-section--rated .brawler-card { gap: 5px; }
+    .brawler-section--rated .brawler-card__spacer { margin: 0 -5px; }
+    .brawler-section--rated .brawler-card__portrait { width: 42px; height: 42px; }
+    .brawler-section--rated .brawler-card__accessory-icon { height: 13px; }
+    .brawler-section--rated .brawler-card__accessory-text { font-size: 12.5px; }
+    .brawler-section--rated .brawler-card__tier { height: 28px; }
+}
+@media (max-width: 369px) { /* 360px など */
+    .pb-rate__seg .gseg__item { font-size: 12px; }
+    .pb-rate__seg .gseg__item img { height: 14px; }
+    .brawler-section--rated .brawler-card { padding: 7px 5px; }
+    .brawler-section--rated .brawler-card__portrait { width: 40px; height: 40px; }
+    .brawler-section--rated .brawler-card__accessory-icon { height: 12px; }
+    .brawler-section--rated .brawler-card__accessory-text { margin-right: 2px; font-size: 12px; }
+    .brawler-section--rated .brawler-card__tier { height: 26px; }
+    .brawler-section--rated .brawler-card__trophy-text { font-size: 13px; }
+    .brawler-section--rated .brawler-card__trophy-icon { height: 13px; }
+    .pb-stack { width: 35px; }
+    .pb-stack b { font-size: 11.5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .pb-tally__bar i, .pb-tally__keys span { transition: none; }
+}
+

@@ -1,0 +1,111 @@
+/* /app/static/css/pages/brawler_distribution.css
+   キャラクター各種データ分布。一覧の行・自分の値のスイッチは stats.css の .ranked-dist-*、タブ類は components/glass_tabs.css */
+
+/* キャラクターの選択 */
+.brawler-dist-picker { display: flex; align-items: center; }
+.brawler-dist-picker .brawler-dist-picker__form { flex: 1 1 auto; }
+.brawler-dist-picker__image { position: absolute; left: 6px; top: 50%; z-index: 2; width: 24px; height: 24px; border-radius: 5px; transform: translateY(-50%); pointer-events: none; }
+.filters__container.gfilters.brawler-dist-picker .filter-form__select { padding-left: 37px; font-size: 16px; font-weight: 700; }
+.brawler-dist-picker__step { flex: none; display: grid; place-items: center; width: 38px; height: 36px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--color-555); cursor: pointer; transition: transform .1s ease, background-color .15s ease; -webkit-tap-highlight-color: transparent; }
+.dark .brawler-dist-picker__step { color: #aaa; }
+.brawler-dist-picker__step:hover { background: rgba(128, 128, 128, .14); }
+.brawler-dist-picker__step:active { transform: scale(.92); }
+.brawler-dist-picker__step:focus-visible { outline: 2px solid #3b82f6; outline-offset: -2px; }
+.brawler-dist-picker__step svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* 自分の値のスイッチ。横が足りないときは、折り返さずに名前の欄を縮める */
+.brawler-dist-mine[hidden], .brawler-dist-mine [hidden] { display: none; }
+.brawler-dist-mine > .ranked-dist-mine-check__select { flex: 0 1 auto; min-width: 70px; }
+.brawler-dist-mine > .form-checkbox-label, .brawler-dist-unowned { flex: none; white-space: nowrap; }
+.brawler-dist-unowned { margin-left: 4px; padding: 0 6px; border-radius: 6px; background: var(--color-eee); color: var(--color-555); font-size: 12px; font-weight: 700; line-height: 1.6; }
+.dark .brawler-dist-unowned { background: #333; color: #bbb; }
+
+.brawler-dist-body { transition: opacity .3s ease; }
+.brawler-dist-body.is-loading { opacity: .45; pointer-events: none; }
+.brawler-dist-body .ranked-dist-page__empty { margin: 0; padding: 28px 12px; }
+
+/* グラフ（js/dist_graph.js） */
+.brawler-dist-panel { margin: 0 0 10px; padding: 10px; border: 1px solid var(--color-eee); border-radius: 14px; background: var(--bg-main); }
+.dark .brawler-dist-panel { border-color: #333; background: #1a1a1a; }
+.dist-graph { min-height: 150px; margin-bottom: 8px; user-select: none; -webkit-user-select: none; }
+.dist-graph svg { display: block; width: 100%; height: auto; overflow: visible; touch-action: pan-y; cursor: ew-resize; -webkit-tap-highlight-color: transparent; }
+.dist-graph rect { transition: opacity .2s ease; }
+.dist-graph rect.is-under { opacity: .28; }
+.dist-graph__bars.is-in rect { transform-box: fill-box; transform-origin: 50% 100%; animation: dist-graph-in .5s cubic-bezier(.32, .72, 0, 1); }
+@keyframes dist-graph-in { from { transform: scaleY(.25); } }
+.dist-graph__grid { stroke: var(--color-eee); stroke-width: 1; }
+.dist-graph__base { stroke: var(--color-ccc); stroke-width: 1; }
+.dist-graph__tick { font-size: 10.5px; fill: var(--color-555); }
+.dark .dist-graph__grid { stroke: #2b2b2b; }
+.dark .dist-graph__base { stroke: #444; }
+.dark .dist-graph__tick { fill: #999; }
+.dist-graph__mine line { stroke: #e33; stroke-width: 1.5; stroke-dasharray: 3 2.5; }
+.dist-graph__mine text { font-size: 11px; font-weight: 700; fill: #e33; }
+.dark .dist-graph__mine line { stroke: #ff5b5b; }
+.dark .dist-graph__mine text { fill: #ff5b5b; }
+.dist-graph__cursor line { stroke: var(--color-222); stroke-width: 1.5; }
+.dist-graph__cursor circle { fill: #fff; stroke: var(--color-222); stroke-width: 2; }
+.dark .dist-graph__cursor line, .dark .dist-graph__cursor circle { stroke: #fff; }
+.dark .dist-graph__cursor circle { fill: #1a1a1a; }
+
+/* 値を入力して調べる */
+.brawler-dist-find { display: flex; align-items: center; gap: 10px; }
+.brawler-dist-find__input { display: flex; align-items: center; gap: 5px; flex: none; width: 112px; height: 40px; padding: 0 8px; border: 1px solid var(--color-ddd); border-radius: 10px; cursor: text; }
+.brawler-dist-find__input:focus-within { border-color: #3b82f6; box-shadow: 0 0 0 1px #3b82f6; }
+.dark .brawler-dist-find__input { border-color: #444; }
+.brawler-dist-find__input img { height: 19px; width: auto; }
+.brawler-dist-find__input input { width: 100%; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent; color: inherit; font: inherit; font-size: 17px; font-weight: 700; text-align: right; -moz-appearance: textfield; appearance: textfield; }
+.brawler-dist-find__input input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.brawler-dist-find__result { flex: 1 1 0; min-width: 0; }
+.brawler-dist-find__top { display: flex; align-items: center; gap: 2px; font-size: 17px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.brawler-dist-find__top small { margin-right: 1px; font-size: .86em; font-weight: 500; color: var(--color-555); white-space: pre; }
+.brawler-dist-find__sub { display: block; margin-top: 2px; font-size: 12.5px; color: var(--color-555); font-variant-numeric: tabular-nums; }
+.dark .brawler-dist-find__sub, .dark .brawler-dist-find__top small { color: #aaa; }
+.ranked-dist-page.brawler-dist-page .stats-table-rating-grade { flex: none; min-width: 25px; text-align: center; }
+
+/* 一覧 */
+.brawler-dist-row--streak { background-color: rgba(255, 130, 60, .34); }
+.brawler-dist-you { padding: 0 6px; border-radius: 6px; background: #e33; color: #fff; font-size: 11.5px; font-weight: 700; line-height: 1.55; }
+
+/* パワー・トップランカー */
+.brawler-dist-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-bottom: 9px; }
+.brawler-dist-tile { display: flex; flex-direction: column; align-items: center; padding: 7px 4px; border: 1px solid var(--color-eee); border-radius: 12px; }
+.dark .brawler-dist-tile { border-color: #333; background: #1a1a1a; }
+.brawler-dist-tile span { font-size: 12.5px; font-weight: 600; color: var(--color-555); }
+.dark .brawler-dist-tile span { color: #aaa; }
+.brawler-dist-tile b { font-size: 21px; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.brawler-dist-bars { display: flex; flex-direction: column; gap: 3px; }
+.brawler-dist-bar { display: grid; grid-template-columns: 74px minmax(0, 1fr) auto; align-items: center; gap: 7px; min-height: 28px; padding: 0 6px; border-radius: 8px; font-size: 13.5px; }
+.brawler-dist-bars--prestige .brawler-dist-bar { grid-template-columns: 78px minmax(0, 1fr) auto; }
+.brawler-dist-bar.is-mine { outline: 2px solid #e33; }
+.brawler-dist-bar__label { display: flex; align-items: center; gap: 5px; font-weight: 600; white-space: nowrap; }
+.brawler-dist-bar__label img { width: 22px; height: 22px; object-fit: contain; }
+.brawler-dist-bar__track { height: 12px; border-radius: 4px; background: var(--color-eee); overflow: hidden; }
+.dark .brawler-dist-bar__track { background: #2a2a2a; }
+.brawler-dist-bar__track i { display: block; height: 100%; border-radius: 4px; background: #e646b4; }
+.brawler-dist-bars--prestige i[data-level="0"] { background: #9a9a9a; }
+.brawler-dist-bars--prestige i[data-level="1"] { background: #5b3fb0; }
+.brawler-dist-bars--prestige i[data-level="2"] { background: #b0304a; }
+.brawler-dist-bars--prestige i[data-level="3"] { background: #c79a1e; }
+.brawler-dist-bar b { min-width: 48px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* 関連するページ・集計の情報 */
+.brawler-dist-links { display: flex; gap: 7px; margin: 14px 0 10px; }
+.brawler-dist-link { flex: 1 1 0; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 6px; border: 1px solid var(--color-ddd); border-radius: 11px; color: inherit; font-size: 13.5px; font-weight: 600; white-space: nowrap; transition: background-color .15s ease, border-color .15s ease, transform .1s ease; }
+.brawler-dist-link:hover { background: #eee; border-color: #bbb; }
+.brawler-dist-link:active { transform: scale(.98); }
+.dark .brawler-dist-link { border-color: #444; background: #222; }
+.dark .brawler-dist-link:hover { background: #2c2c2c; border-color: #555; }
+.brawler-dist-link img { height: 19px; }
+.brawler-dist-meta { margin: 0 0 14px 2px; font-size: 13px; color: var(--color-555); }
+.brawler-dist-meta b { color: var(--color-222); }
+.dark .brawler-dist-meta { color: #aaa; }
+.dark .brawler-dist-meta b { color: #eee; }
+
+@media (max-width: 539px) {
+    .brawler-dist-link { gap: 4px; padding: 8px 3px; font-size: 12.5px; }
+    .brawler-dist-link img { height: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .dist-graph__bars.is-in rect { animation: none; }
+}

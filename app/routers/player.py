@@ -24,6 +24,7 @@ from app.services.battle_result_view import attach_battle_results
 from app.services.battle_history import NEW_PLAYER_NOTICE_MAX, RANKED_RANK_MIN_SCORES, build_stats, count_saved_battles, scan_battles
 from app.services import battle_analysis, stats_collector
 from app.services.rating_service import build_player_rating_data
+from app.services.brawler_rating_service import DEFAULT_METRIC, RATED_METRICS, build_profile_ratings, rated_metrics, rating_order
 from app.core.cache import get_cache, get_redis, set_cache
 from app.services.user_service import User, _current_token_claim_date, try_claim_tutorial_mission
 from app.services.brawler_classes import sort_by_class
@@ -276,7 +277,8 @@ async def get_player_profile(
     request: Request,
     lang: str,
     tag: str,
-    sort: str | None = Query('trophies', alias="sort")
+    sort: str | None = Query('trophies', alias="sort"),
+    rate: str | None = Query(None, description="キャラクターの一覧に表示する評価の指標"),
 ):
     if not tag:
         try:
@@ -295,6 +297,7 @@ async def get_player_profile(
         "lang": lang,
         "tag": tag,
         "sort": sort or 'trophies',
+        "rate": rate if rate in RATED_METRICS else None,
         "current_page": "home",
         "player_header": await _load_player_shell_header(tag),
         "player_nav_active": "profile",
@@ -441,7 +444,8 @@ async def get_player_profile_fragment(
     lang: str,
     tag: str,
     db: asyncpg.Connection = Depends(get_shared_db),
-    sort: str | None = Query('trophies', alias="sort")
+    sort: str | None = Query('trophies', alias="sort"),
+    rate: str | None = Query(None, description="キャラクターの一覧に表示する評価の指標"),
 ):
     tag = format_tag(tag)
     if not confirm_tag(tag):
@@ -480,6 +484,10 @@ async def get_player_profile_fragment(
     is_auto_activate = await player.is_auto_activate()
     if is_auto_activate: await player.activate_automatic_acquisition(activate_time=player.auto_activate_time, keep_cache=True)
 
+    # キャラクターごとの評価
+    brawler_ratings = await build_profile_ratings(player.brawlers if isinstance(getattr(player, "brawlers", None), list) else [], db)
+    rate_metric = rate if rate in rated_metrics() else DEFAULT_METRIC
+
     # ソートを実行
     if hasattr(player, 'brawlers') and isinstance(player.brawlers, list):
         if sort == 'highest_trophies':
@@ -504,6 +512,8 @@ async def get_player_profile_fragment(
             player.brawlers.sort(key=lambda b: (-(b.max_win_streak or 0), -b.highest_trophies))
         elif sort == 'win_streak_current':
             player.brawlers.sort(key=lambda b: (-(b.current_win_streak or 0), -b.highest_trophies))
+        elif sort == 'rating' and brawler_ratings:
+            player.brawlers.sort(key=rating_order(brawler_ratings, rate_metric))
         else:
             sort = 'trophies'
             player.brawlers.sort(key=lambda b: (-b.trophies, -b.highest_trophies))
@@ -538,7 +548,9 @@ async def get_player_profile_fragment(
         "player_icon_path": "/" + icon_path_rel,
         "rating_data": rating_data,
         "current_sort": sort,
-        "brawler_groups_profile": profile_brawler_groups(player.brawlers, sort, lang),
+        "brawler_groups_profile": profile_brawler_groups(player.brawlers, sort, lang, brawler_ratings, rate_metric),
+        "brawler_ratings": brawler_ratings,
+        "rate_metric": rate_metric,
         "brawler_rank_names": BRAWLER_RANK_NAMES[lang],
         "current_page": "home",
         "current_user": current_login_user,
