@@ -19,7 +19,7 @@ from app.core.config import settings
 from app.core.lang import require_supported_lang
 from app.core.logging_config import add_log_info
 from app.db.db import get_shared_db, run_quick_db_lookup
-from app.services.brawl_service import get_player, get_player_from_db, get_player_for_tracking_extension, calc_num_of_available_brawlers, get_club_name, search_players_fast, get_player_log_trends, PlayerStatsPageData, add_auto_tracking_time, extend_battle_log_retention, get_max_accessory_counts, get_skin_catalog_stats, get_all_skins, get_all_titles, collect_battle_mode_map_filter_options, get_brawler, get_player_header_from_db
+from app.services.brawl_service import get_player, get_player_from_db, get_player_for_tracking_extension, calc_num_of_available_brawlers, get_club_name, search_players_fast, get_player_log_trends, PlayerStatsPageData, add_auto_tracking_time, extend_battle_log_retention, get_max_accessory_counts, get_skin_catalog_stats, get_all_accessories, get_all_skins, get_all_titles, collect_battle_mode_map_filter_options, get_brawler, get_player_header_from_db
 from app.services.map_mode_catalog import get_map_by_id, mode_sort_key, resolve_map_filter_label, resolve_mode_filter_label
 from app.services.battle_result_view import attach_battle_results
 from app.services.battle_history import NEW_PLAYER_NOTICE_MAX, RANKED_RANK_MIN_SCORES, build_stats, count_saved_battles, scan_battles
@@ -539,6 +539,9 @@ async def get_player_profile_fragment(
     max_accessory_counts = await get_max_accessory_counts(db)
     skin_catalog_stats = await get_skin_catalog_stats(db)
     rating_data = await build_player_rating_data(player, db)
+    titles = await get_all_titles(db)
+    # カードのアクセサリー欄は accessory_cache を読むだけのため、起動直後や期限切れで空にならないよう描画の直前にロードする
+    await get_all_accessories(db)
 
     context = {
         "request": request,
@@ -557,7 +560,7 @@ async def get_player_profile_fragment(
         "brawler_rank_names": BRAWLER_RANK_NAMES[lang],
         "current_page": "home",
         "current_user": current_login_user,
-        "titles": await get_all_titles(db),
+        "titles": titles,
     }
     return templates.TemplateResponse("player/fragments/profile_fragment.html", context)
 

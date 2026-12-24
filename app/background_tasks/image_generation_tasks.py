@@ -30,13 +30,13 @@ async def process_image_generation_job_once() -> bool:
 
     try:
         async with get_db_connection_for_bg_task() as db:
-            # 装備スキン一覧などは skin_cache 依存のため、Redisヒット時でも必ずロードする
-            await get_all_skins(db)
             player = await get_player(job.player_tag, db, is_bg_task=True)
             # 未リリースのキャラ(公式APIにデータだけあるキャラ)は画像に載せない
             available_brawlers = await get_released_brawlers(db)
             num_of_available_brawlers = await calc_num_of_available_brawlers(db)
             max_accessory_counts = await get_max_accessory_counts(db)
+            # 装備スキン一覧などは skin_cache 依存のため、必ず描画の直前にロードする（get_player の中で新しいスキンが登録されるとキャッシュが消えるため）
+            await get_all_skins(db)
             filename, public_result_path = render_profile_image(job, player, available_brawlers, num_of_available_brawlers, max_accessory_counts)
             await mark_image_generation_job_completed(
                 db,
