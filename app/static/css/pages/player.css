@@ -1747,7 +1747,8 @@
 .acc-chip--power { width: var(--size); margin-right: 3px; padding-bottom: 0; font-variant-numeric: proportional-nums; }
 /* 2桁は字間を詰める */
 .acc-chip--power-10 { letter-spacing: -.04em; }
-.acc-chip--power-11 { letter-spacing: -.1em; }
+/* 11 は右寄りに見えるため、数字だけを 1px 左へ（中央寄せなので右の余白は2倍の 2px） */
+.acc-chip--power-11 { padding-right: 2px; letter-spacing: -.1em; }
 .acc-chip--hyper { width: calc(var(--size) * .87); }
 .acc-chip--hyper-buffie { width: calc(var(--size) * .82); }
 
