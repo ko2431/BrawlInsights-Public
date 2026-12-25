@@ -25,12 +25,42 @@ else:
     TEST_DB_URL = f"postgresql+asyncpg://{DB_USER}@{DB_HOST}:{DB_PORT}/{TEST_DB_NAME}"
     ASYNC_PG_URL = f"postgresql://{DB_USER}@{DB_HOST}:{DB_PORT}/{TEST_DB_NAME}"
 
-@pytest_asyncio.fixture(scope="session", autouse=True)
+# テスト用DBは全員で1つなので、複数のpytestが同時に作り直さないように、終わるまでロックを持つ
+TEST_DB_LOCK_KEY = 7260412
+TEST_DB_LOCK_TIMEOUT_SECONDS = 600
+
+
+async def _lock_test_db() -> asyncpg.Connection:
+    """テスト用DBのロックを取る。別のpytestが使っている間は待つ。接続を閉じると外れる。"""
+    conn = await asyncpg.connect(ASYNC_PG_URL)
+    try:
+        if not await conn.fetchval("SELECT pg_try_advisory_lock($1)", TEST_DB_LOCK_KEY):
+            await conn.execute(
+                f"SELECT pg_advisory_lock({TEST_DB_LOCK_KEY})", timeout=TEST_DB_LOCK_TIMEOUT_SECONDS
+            )
+    except BaseException as e:
+        conn.terminate()
+        if isinstance(e, TimeoutError):
+            raise RuntimeError("別のpytestがテスト用DBを使用中のため、開始できませんでした") from e
+        raise
+    return conn
+
+
+@pytest_asyncio.fixture(scope="session")
 async def setup_test_db():
     """
-    テストセッション開始時に一度だけ呼ばれるFixture。
+    DBを使うテスト（client・test_db_pool）があるときに、セッションで一度だけ呼ばれるFixture。
     テスト用DBのテーブルを全て初期化し、ダミーデータを投入する。
     """
+    lock_conn = await _lock_test_db()
+    try:
+        await _reset_test_db()
+        yield
+    finally:
+        await lock_conn.close()
+
+
+async def _reset_test_db():
     # SQLAlchemyを使ってテーブルの作成とダミーデータ投入
     engine = create_async_engine(TEST_DB_URL, echo=False)
     
@@ -73,13 +103,12 @@ async def setup_test_db():
         )
     
     await engine.dispose()
-    yield
 
 # テスト全体で共有するテスト用DBのコネクションプール
 _test_pool = None
 
 @pytest_asyncio.fixture(scope="session")
-async def test_db_pool():
+async def test_db_pool(setup_test_db):
     global _test_pool
     if _test_pool is None:
         _test_pool = await asyncpg.create_pool(
