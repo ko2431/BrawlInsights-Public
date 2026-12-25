@@ -1,0 +1,80 @@
+/* /app/static/css/components/dist_graph.css
+   分布ページ共通の部品: グラフ（js/dist_graph.js）・値の入力欄・一覧の「あなた」の札・集計の情報 */
+
+:root { --dist-none: #a6a6a6; --dist-pro: #222; --dist-record-9: #a01824; --dist-record-10: #6a2090; --dist-record-11: #3a2390; --dist-meteor: #6b4f4f; }
+.dark { --dist-none: #777; --dist-pro: #f2f2f2; --dist-record-9: #c4303e; --dist-record-10: #9244bd; --dist-record-11: #6a56d6; --dist-meteor: #a08080; }
+
+.dist-panel { margin: 0 0 10px; padding: 10px; border: 1px solid var(--color-eee); border-radius: 14px; background: var(--bg-main); }
+.dark .dist-panel { border-color: #333; background: #1a1a1a; }
+.dist-graph { min-height: 150px; margin-bottom: 8px; user-select: none; -webkit-user-select: none; }
+.dist-graph svg { display: block; width: 100%; height: auto; overflow: visible; touch-action: pan-y; cursor: ew-resize; -webkit-tap-highlight-color: transparent; }
+.dist-graph rect { transition: opacity .2s ease; }
+.dist-graph rect.is-under { opacity: .28; }
+.dist-graph__bars.is-in rect { transform-box: fill-box; transform-origin: 50% 100%; animation: dist-graph-in .5s cubic-bezier(.32, .72, 0, 1); }
+@keyframes dist-graph-in { from { transform: scaleY(.25); } }
+.dist-graph__grid { stroke: var(--color-eee); stroke-width: 1; }
+.dist-graph__base { stroke: var(--color-ccc); stroke-width: 1; }
+.dist-graph__tick { font-size: 10.5px; fill: var(--color-555); }
+.dark .dist-graph__grid { stroke: #2b2b2b; }
+.dark .dist-graph__base { stroke: #444; }
+.dark .dist-graph__tick { fill: #999; }
+.dist-graph__mine line { stroke: #e33; stroke-width: 1.5; stroke-dasharray: 3 2.5; }
+.dist-graph__mine text { font-size: 11px; font-weight: 700; fill: #e33; }
+.dark .dist-graph__mine line { stroke: #ff5b5b; }
+.dark .dist-graph__mine text { fill: #ff5b5b; }
+.dist-graph__cursor line { stroke: var(--color-222); stroke-width: 1.5; }
+.dist-graph__cursor circle { fill: #fff; stroke: var(--color-222); stroke-width: 2; }
+.dark .dist-graph__cursor line, .dark .dist-graph__cursor circle { stroke: #fff; }
+.dark .dist-graph__cursor circle { fill: #1a1a1a; }
+
+/* 値を入力して調べる */
+.dist-find { display: flex; align-items: center; gap: 10px; }
+.dist-find__input { display: flex; align-items: center; gap: 5px; flex: none; width: 112px; height: 40px; padding: 0 8px; border: 1px solid var(--color-ddd); border-radius: 10px; cursor: text; }
+.dist-find__input:focus-within { border-color: #3b82f6; box-shadow: 0 0 0 1px #3b82f6; }
+.dark .dist-find__input { border-color: #444; }
+.dist-find__input img { height: 19px; width: auto; }
+.dist-find__input input { width: 100%; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent; color: inherit; font: inherit; font-size: 17px; font-weight: 700; text-align: right; -moz-appearance: textfield; appearance: textfield; }
+.dist-find__input input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.dist-find__result { flex: 1 1 0; min-width: 0; }
+.dist-find__top { display: flex; align-items: center; gap: 2px; font-size: 17px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.dist-find__top small { margin-right: 1px; font-size: .86em; font-weight: 500; color: var(--color-555); white-space: pre; }
+.dist-find__sub { display: block; margin-top: 2px; font-size: 12.5px; color: var(--color-555); font-variant-numeric: tabular-nums; }
+.dark .dist-find__sub, .dark .dist-find__top small { color: #aaa; }
+.dist-find__input--wide { width: 122px; }
+.dist-find__rank { display: flex; flex-wrap: wrap; align-items: center; gap: 1px 5px; font-size: 15px; line-height: 1.2; }
+.dist-find__rank > img { height: 21px; width: auto; }
+.dist-find__rank .dist-find__top { margin-left: 3px; font-size: 15px; }
+.dist-find .stats-table-rating-grade { flex: none; min-width: 25px; text-align: center; }
+
+/* ランクの節目がある指標。背景に帯の色、境目に線、選んだ棒の上に割合 */
+.dist-graph--rank { min-height: 186px; }
+.dist-graph--rank .dist-graph__tick { font-size: 9.5px; font-variant-numeric: tabular-nums; }
+.dist-graph--rank .dist-graph__bars rect { opacity: .72; }
+.dist-graph--rank .dist-graph__bars rect.is-picked { opacity: 1; }
+.dist-graph rect.dist-graph__band { opacity: .1; }
+.dark .dist-graph rect.dist-graph__band { opacity: .13; }
+.dist-graph__edge { stroke: var(--color-ccc); stroke-width: 1; }
+.dark .dist-graph__edge { stroke: #444; }
+.dist-graph__share { pointer-events: none; }
+.dist-graph__share text { font-size: 12px; font-weight: 700; fill: var(--color-222); }
+.dist-graph__share rect { fill: var(--bg-main); opacity: .85; }
+.dark .dist-graph__share text { fill: #fff; }
+.dark .dist-graph__share rect { fill: #1a1a1a; }
+
+/* 一覧の自分の行の札 */
+.dist-you { flex: none; padding: 0 6px; border-radius: 6px; background: #e33; color: #fff; font-size: 11.5px; font-weight: 700; line-height: 1.55; }
+
+/* 集計の対象者数・集計日 */
+.dist-meta { margin: 12px 0 14px 2px; font-size: 13px; color: var(--color-555); }
+.dist-meta b { color: var(--color-222); }
+.dark .dist-meta { color: #aaa; }
+.dark .dist-meta b { color: #eee; }
+
+@media (max-width: 539px) {
+    /* 横幅が足りないので、「あなた」の札は行の中に置かず、赤い枠の右上に重ねる */
+    .ranked-dist-row--mine { position: relative; }
+    .ranked-dist-row--mine .dist-you { position: absolute; right: 10px; top: -9px; font-size: 10.5px; line-height: 1.5; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .dist-graph__bars.is-in rect { animation: none; }
+}

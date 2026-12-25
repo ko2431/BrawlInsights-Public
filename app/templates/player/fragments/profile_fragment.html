@@ -735,6 +735,10 @@
                 <img src="{{ url_for('static', path='/images/ui/info.png') }}" alt="情報" class="info-block__icon">
                 <p class="info-block__text">{% if lang == "ja" %}多くのアクティブなプレイヤーデータから算出された、このプレイヤーの評価です。アクティブでないプレイヤーは評価に含まれていないため、よりゲーム内で遭遇する分布に近い、ややレベルの高い評価になっています。{% else %}This is the player's rating calculated from data of many active players. Inactive players are not included in the rating, so it tends to be slightly higher and more representative of the distribution of players you'll encounter in the game.{% endif %}</p>
             </div>
+            <div class="rating-dist-links">
+                <a class="rating-dist-link" href="{{ url_for('ranked_rank_distribution', lang=lang) }}"><img src="{{ url_for('static', path='/images/ui/ranked.png') }}" alt=""><span>{% if lang == "ja" %}ガチバトルランク分布{% else %}Ranked Distribution{% endif %}</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m4.5 2 4 4-4 4"/></svg></a>
+                <a class="rating-dist-link" href="{{ url_for('player_stats_distribution', lang=lang) }}"><img src="{{ url_for('static', path='/images/ui/trophy.png') }}" alt=""><span>{% if lang == "ja" %}各種データ分布{% else %}Stats Distribution{% endif %}</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m4.5 2 4 4-4 4"/></svg></a>
+            </div>
             {% set valid_image_ranks = range(1, 23) %}
             {% set rank_map_ja = {
                 19: 'マスター',

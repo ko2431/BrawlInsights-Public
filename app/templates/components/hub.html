@@ -72,17 +72,17 @@
     </nav>
 
     {# お知らせ（今の【New】の段落の代わり。× で閉じると、そのお知らせは端末で出さなくなる） #}
-    {% if hub.notice %}
+    {% for notice in hub.notices %}
     {# subtabs があるお知らせは、そのサブタブを見ている間だけ出す #}
-    <div class="hub-notice" x-show="!noticeClosed && !editing{% if hub.notice.subtabs %} && {{ hub.notice.subtabs|tojson|forceescape }}.includes(sub){% endif %}" x-cloak data-notice="{{ hub.notice.id }}">
+    <div class="hub-notice" x-show="!closedNotices.includes('{{ notice.id }}') && !editing{% if notice.subtabs %} && {{ notice.subtabs|tojson|forceescape }}.includes(sub){% endif %}" x-cloak data-notice="{{ notice.id }}">
         <span class="hub-notice__tag">NEW</span>
-        {% if hub.notice.href %}<a href="{{ hub.notice.href }}" class="hub-notice__text">{{ hub.notice.html|safe }}</a>
-        {% else %}<span class="hub-notice__text">{{ hub.notice.html|safe }}</span>{% endif %}
-        <button type="button" class="hub-notice__close" @click="closeNotice()" aria-label="{{ '閉じる' if ja else 'Close' }}">
+        {% if notice.href %}<a href="{{ notice.href }}" class="hub-notice__text">{{ notice.html|safe }}</a>
+        {% else %}<span class="hub-notice__text">{{ notice.html|safe }}</span>{% endif %}
+        <button type="button" class="hub-notice__close" @click="closeNotice('{{ notice.id }}')" aria-label="{{ '閉じる' if ja else 'Close' }}">
             <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg>
         </button>
     </div>
-    {% endif %}
+    {% endfor %}
 
     {# 並び替え（1列のリスト。行のどこをつかんでもドラッグできる。タッチは少し長押ししてから） #}
     <section class="hub-edit" x-show="editing" x-cloak>

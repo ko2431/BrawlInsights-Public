@@ -30,6 +30,11 @@
         </button>
     </div>
 
+    {% include "stats/fragments/dist_mine_checkbox.html" %}
+
+    {# グラフと値の入力欄（js/pages/player_distribution.js が描く。人数の集計がまだないときは出さない） #}
+    <div class="dist-panel" x-show="currentData && currentData.graph" x-effect="drawGraph($el)" x-cloak></div>
+
     {# 上位% / ランク の切り替え（セグメント。PC は指標の並びの下に続けて、スマホは一番上に貼り付く） #}
     <div class="gseg-row gseg-row--sticky" data-glass-follow>
         <div class="gseg" role="group" aria-label="{% if lang == 'ja' %}表示モード{% else %}View mode{% endif %}">
@@ -37,8 +42,6 @@
             <button type="button" class="gseg__item" :class="{ 'is-active': mode === 'rank' }" :aria-pressed="mode === 'rank'" @click="mode = 'rank'">{% if lang == "ja" %}ランクベース{% else %}By Rank{% endif %}</button>
         </div>
     </div>
-
-    {% include "stats/fragments/dist_mine_checkbox.html" %}
 
     <template x-if="!currentData || !currentData.available">
         <p class="ranked-dist-page__empty">
@@ -54,6 +57,7 @@
                     <span class="stats-table-rating-grade" :class="row.grade_class" x-text="row.grade"></span>
                     <span class="ranked-dist-row__percent-label" {% if not lang == 'ja' %}style="margin-right: 2px;"{% endif %}>{% if lang == "ja" %}上位{% else %}Top{% endif %}</span>
                     <span class="ranked-dist-row__percent" x-text="row.percent_display"></span>
+                    <span class="dist-you" x-show="row.is_mine">{% if lang == "ja" %}あなた{% else %}You{% endif %}</span>
                 </div>
                 <div class="ranked-dist-row__right">
                     <template x-if="rowIconUrl(row)">
@@ -97,6 +101,7 @@
                     <span class="ranked-dist-row__score"
                           x-show="showNamedRankValue"
                           x-text="formatValue(row, true)"></span>
+                    <span class="dist-you" x-show="row.is_mine">{% if lang == "ja" %}あなた{% else %}You{% endif %}</span>
                 </div>
                 <div class="ranked-dist-row__right ranked-dist-row__right--rank">
                     <span class="stats-table-rating-grade" :class="row.grade_class" x-text="row.grade"></span>
@@ -106,6 +111,8 @@
             </div>
         </template>
     </div>
+
+    <p class="dist-meta" x-html="metaHtml"></p>
 
     {% include "components/ad_banner.html" %}
 
@@ -121,6 +128,7 @@
 <script>
 function playerDistPage(distribution, initialMetric, playerMetrics, hasMainAccount, hasUser, refreshUrl, playerAccounts) {
     const isJa = {{ (lang == "ja") | tojson }};
+    const graphScale = {{ (graph_scale or {}) | tojson }};
     const oldPlKeys = ['solo_pl_rank', 'team_pl_rank', 'highest_club_league'];
     const recordNames = {% if lang == "ja" %}{
         0: 'ランクなし', 1: 'レベル1', 2: 'レベル2', 3: 'レベル3', 4: 'レベル4',
@@ -285,6 +293,25 @@ function playerDistPage(distribution, initialMetric, playerMetrics, hasMainAccou
             const data = this.currentData;
             if (!data) return [];
             return this.mergeMineRows(data.rank_rows, 'rank');
+        },
+        get metaHtml() {
+            return window.biPlayerDistMeta(this.currentData, isJa);
+        },
+        drawGraph(el) {
+            const data = this.currentData;
+            if (!data || !data.graph) return;
+            const mine = this.showMine && this.currentMine;
+            window.biPlayerDistPanel(el, {
+                key: this.metric,
+                graph: Alpine.raw(data.graph),
+                ...graphScale,
+                mine: mine ? { value: this.mineValue(mine), percent: mine.percent } : null,
+                icon: metricMeta[this.metric].icon,
+                ja: isJa,
+                theme: this.iconMode,
+                rankName: (rank) => this.rowRankName({ rank }),
+                rankIcon: (rank) => this.rowIconUrl({ rank }),
+            });
         },
         valuesEqual(a, b) {
             if (a == null || b == null) return false;

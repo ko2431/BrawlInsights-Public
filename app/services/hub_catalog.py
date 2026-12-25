@@ -90,6 +90,7 @@ def _item(id: str, color: str, icon: Any, ja: tuple[str, ...], en: tuple[str, ..
 
 _CALCULATOR_BADGE_UNTIL = datetime.date(2027, 1, 3)
 _BRAWLER_DIST_BADGE_UNTIL = datetime.date(2027, 1, 8)
+_DIST_GRAPH_BADGE_UNTIL = datetime.date(2027, 1, 8)
 _CUSTOM = "/stats/ranking/custom?type="
 
 ITEMS: dict[str, dict[str, Any]] = {i["id"]: i for i in (
@@ -98,7 +99,8 @@ ITEMS: dict[str, dict[str, Any]] = {i["id"]: i for i in (
           endpoint="ranked_tier_list", tag="ranked"),
     _item("ranked_rank_distribution", "peach",
           (("ranked_icons/pro.png", 50, 27, 46, 2), ("ranked_icons/legendary.png", 26, 74, 41, 1), ("ranked_icons/diamond.png", 74, 74, 41, 1)),
-          ("ガチバトル", "ランク分布"), ("Ranked Rank", "Distribution"), endpoint="ranked_rank_distribution", slim=True),
+          ("ガチバトル", "ランク分布"), ("Ranked Rank", "Distribution"), endpoint="ranked_rank_distribution", slim=True,
+          badge="renewal", badge_until=_DIST_GRAPH_BADGE_UNTIL),
     _item("ranked_ranking", "blue", "ui/ranked.png", ("ガチバトル", "ランキング"), ("Ranked", "Leaderboards"),
           endpoint="ranked_ranking", slim=True),
     _item("multiplayer_tier_list", "yellow", "ui/trophy.png", ("マルチプレイ", "最強キャラTier表"), ("Multiplayer", "Brawler Tier List"),
@@ -107,7 +109,8 @@ ITEMS: dict[str, dict[str, Any]] = {i["id"]: i for i in (
           endpoint="skin_ranking", tag="active"),
     _item("player_stats_distribution", "lavender",
           (("ui/trophy.png", 50, 27, 46, 2), ("mode_icons/3v3.png", 25, 74, 36, 1), ("ui/total_prestige.png", 74, 74, 41, 1)),
-          ("プレイヤー", "各種データ分布"), ("Player Stats", "Distribution"), endpoint="player_stats_distribution", slim=True),
+          ("プレイヤー", "各種データ分布"), ("Player Stats", "Distribution"), endpoint="player_stats_distribution", slim=True,
+          badge="renewal", badge_until=_DIST_GRAPH_BADGE_UNTIL),
     _item("brawler_stats_distribution", "mint",
           (("ui/brawlers.png", 50, 27, 46, 2), ("ui/trophy.png", 33, 74, 34, 1), ("ui/win_streak.png", 73, 74, 31, 1)),
           ("キャラクター", "各種データ分布"), ("Brawler Stats", "Distribution"), endpoint="brawler_stats_distribution", slim=True,
@@ -211,7 +214,8 @@ _TOOLS_REWARDS = ("starrdrop_chances", "box_simulator", "starrdrop_calc", "rewar
 _TOOLS_OTHERS = ("tournament", "brawl_videos", "app_faq")
 
 # お知らせ（タブの上の1行。× で閉じると、その id は出さない）。until は UTC の日付（その日の終わりまで）、None は無期限。
-# href は URL、endpoint は url_for の名前（どちらも無ければリンクなし）。subtabs は出すサブタブ（None ならすべて）
+# href は URL、endpoint は url_for の名前（どちらも無ければリンクなし）。subtabs は出すサブタブ（None ならすべて）。
+# 1つのタブに何件でも置けるが、同じサブタブに2件が並ばないよう subtabs を分ける
 BRAWLER_DIST_NOTICE = {
     "id": "brawler-dist-2026-12",
     "ja": "<b>キャラクター各種データ分布</b>が新登場。キャラごとのトロフィーやパワーの<b>分布</b>、あなたの<b>評価</b>を簡単に確認可能！",
@@ -219,6 +223,14 @@ BRAWLER_DIST_NOTICE = {
     "endpoint": "brawler_stats_distribution",
     "subtabs": ("all", "brawlers"),
     "until": _BRAWLER_DIST_BADGE_UNTIL,
+}
+RANKED_DIST_NOTICE = {
+    "id": "ranked-dist-graph-2026-12",
+    "ja": "<b>ガチバトルランク分布</b>がリニューアル。分布を<b>グラフ</b>で分かりやすく確認できるように！",
+    "en": "<b>Ranked Rank Distribution</b> has been renewed. See the distribution at a glance with the new <b>graph</b>!",
+    "endpoint": "ranked_rank_distribution",
+    "subtabs": ("ranked",),
+    "until": _DIST_GRAPH_BADGE_UNTIL,
 }
 RANDOM_BRAWLER_NOTICE = {
     "id": "random-brawler-2026-12",
@@ -231,7 +243,7 @@ RANDOM_BRAWLER_NOTICE = {
 
 HUBS: dict[str, dict[str, Any]] = {
     "stats": {
-        "title_ja": "統計データ", "title_en": "Statistics", "ad_unit": "stats_hub", "notice": BRAWLER_DIST_NOTICE,
+        "title_ja": "統計データ", "title_en": "Statistics", "ad_unit": "stats_hub", "notices": (BRAWLER_DIST_NOTICE, RANKED_DIST_NOTICE),
         "subtabs": (
             _sub("all", "mastery_gold.png", "mastery", "すべて", "All",
                  "このタブでは、Tier表やランキングなどのブロスタのさまざまな統計データを閲覧できます。",
@@ -252,7 +264,7 @@ HUBS: dict[str, dict[str, Any]] = {
         ),
     },
     "tools": {
-        "title_ja": "ツール", "title_en": "Tools", "ad_unit": "tools_hub", "notice": RANDOM_BRAWLER_NOTICE,
+        "title_ja": "ツール", "title_en": "Tools", "ad_unit": "tools_hub", "notices": (RANDOM_BRAWLER_NOTICE,),
         "subtabs": (
             # 大会開催ツールは「すべて」でもいちばん先頭（今と同じ）
             _sub("all", "mastery_gold.png", "mastery", "すべて", "All",
@@ -461,7 +473,6 @@ def build(request, lang: str, hub: str, *, account_orders: dict | None = None, t
                       "style": card(i)["style"]} for i in order],
         })
 
-    notice = HUBS[hub]["notice"]
     logged_in = account_orders is not None
     js = {
         "hub": hub,
@@ -479,7 +490,7 @@ def build(request, lang: str, hub: str, *, account_orders: dict | None = None, t
         "title": HUBS[hub]["title_ja"] if ja else HUBS[hub]["title_en"],
         "ad_unit": HUBS[hub]["ad_unit"],
         "subtabs": subtabs,
-        "notice": _notice(notice, request, lang, ja) if notice and _active(notice["until"], now) else None,
+        "notices": [_notice(n, request, lang, ja) for n in HUBS[hub]["notices"] if _active(n["until"], now)],
         "js": js,
     }
 

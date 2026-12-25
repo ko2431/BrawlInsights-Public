@@ -225,7 +225,7 @@ def test_hub_entries_and_notice():
     stats, tools = hub_catalog.HUBS["stats"], hub_catalog.HUBS["tools"]
     order = hub_catalog.default_order("stats", "brawlers")
     assert order.index("brawler_stats_distribution") == order.index("player_stats_distribution") + 1
-    assert stats["notice"]["subtabs"] == ("all", "brawlers")
+    assert {n["id"]: n["subtabs"] for n in stats["notices"]} == {"brawler-dist-2026-12": ("all", "brawlers"), "ranked-dist-graph-2026-12": ("ranked",)}
     suggest = next(s for s in tools["subtabs"] if s["id"] == "brawlers")["suggest"]
     assert suggest[:2] == ("skin_ranking", "brawler_stats_distribution")
 

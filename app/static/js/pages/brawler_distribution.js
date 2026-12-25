@@ -9,12 +9,12 @@
     const config = JSON.parse(document.getElementById('brawler-dist-config').textContent);
     const { lang, percents, grades, icons, rankIcons } = config;
     const ja = lang === 'ja';
+    const { GRADE_COLORS, chip, formatPercent, percentOf: percentIn } = window.biDistTools;
     const $ = (name) => root.querySelector(`[data-bd="${name}"]`);
     const el = { select: $('select'), portrait: $('portrait'), metrics: $('metrics'), body: $('body'), meta: $('meta'), mineRow: $('mine-row'), ranking: $('ranking'), guide: $('guide') };
 
     const RATED = ['highest_trophies', 'trophies', 'max_win_streak'];
     const ROW_CLASS = { highest_trophies: 'player-dist-row--blue', trophies: 'player-dist-row--yellow', max_win_streak: 'brawler-dist-row--streak' };
-    const GRADE_COLORS = { SS: '#fd33d8', 'S+': '#fd3387', S: '#fd3333', 'S-': '#fd7033', 'A+': '#fdd533', A: '#fde933', 'A-': '#dffd33', 'B+': '#87fd33', B: '#33fd84', 'B-': '#33fdba', 'C+': '#33fdfd', C: '#33e2fd', 'C-': '#33cbfd', 'D+': '#33adfd', D: '#337dfd', 'D-': '#3351fd' };
     const COMPACT_PERCENTS = [.1, .5, 1, 2, 5, 10, 15, 20, 25, 32, 40, 50];
     const EXPANDED_PERCENTS = [.01, .02, .05, .1, .2, .3, .5, 1, 1.5, 2, 3, 4, 5, 7, 10, 12, 15, 18, 20, 25, 28, 32, 36, 40, 45, 50, 55, 60, 65, 70, 75, 80, 90];
     const STREAK_VALUES = [100, 80, 60, 50, 40, 35, 30, 25, 20, 18, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
@@ -37,28 +37,14 @@
 
     const format = (n) => Number(n).toLocaleString('en-US');
     const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const formatPercent = (p) => (p < 1 ? p.toFixed(2) : p < 10 ? p.toFixed(1) : String(Math.round(p))) + '%';
-    const chip = (grade) => `<span class="stats-table-rating-grade${grade === '-' ? '' : ` stats-table-rating-grade--${grade}`}">${grade}</span>`;
 
     // ---------- 評価（services/brawler_rating_service.py と同じ決め方） ----------
-    const gradeOf = (percent) => (percent == null ? '-' : grades.find(([, limit]) => percent <= limit)[0]);
+    const gradeOf = (percent) => window.biDistTools.gradeOf(grades, percent);
     const targetOf = (data, percent) => data.targets[percentIndex.get(Math.round(percent * 100))];
 
     function percentOf(data, floor, value) {
-        if (value <= 0) return null;
-        let left = 0;
-        let right = data.targets.length - 1;
-        let result = percents[right];
-        while (left <= right) {
-            const mid = (left + right) >> 1;
-            if (value >= data.targets[mid]) {
-                result = percents[mid];
-                right = mid - 1;
-            } else {
-                left = mid + 1;
-            }
-        }
-        return Math.max(result, floor);
+        const percent = percentIn(data.targets, percents, value);
+        return percent == null ? null : Math.max(percent, floor);
     }
 
     function nextGrade(data, floor, value, percent) {
@@ -132,18 +118,20 @@
         const sub = next
             ? (ja ? `${next.grade}まであと<b>${format(next.diff)}</b>` : `<b>${format(next.diff)}</b> to ${next.grade}`)
             : (ja ? '最高評価' : 'Highest rating');
-        $('result').innerHTML = `<span class="brawler-dist-find__top">${chip(gradeOf(percent))}<b>${top}</b></span><span class="brawler-dist-find__sub">${sub}</span>`;
+        $('result').innerHTML = `<span class="dist-find__top">${chip(gradeOf(percent))}<b>${top}</b></span><span class="dist-find__sub">${sub}</span>`;
     }
 
     function drawGraph(data, floor, animate) {
         const streak = state.metric === 'max_win_streak';
+        const ticks = [];
+        for (let value = streak ? 10 : 500; value < data.end; value += streak ? 10 : 500) ticks.push(value);
         moveCursor = window.biDistGraph($('graph'), {
             bins: data.bins,
             step: data.step,
             end: data.end,
-            tick: streak ? 10 : 500,
+            ticks,
             round: streak ? 1 : 10,
-            color: (value) => GRADE_COLORS[gradeOf(percentOf(data, floor, value))],
+            color: (value) => GRADE_COLORS[gradeOf(percentOf(data, floor, Math.max(1, value)))],
             mine: myValue(),
             value: state.value,
             labels: { mine: ja ? 'あなた' : 'You', graph: ja ? '分布のグラフ' : 'Distribution graph' },
@@ -186,7 +174,7 @@
             else rows.splice(below < 0 ? rows.length : below, 0, mine);
         }
         const icon = `<img src="${icons[state.metric]}" alt="" class="ranked-dist-row__rank-icon">`;
-        const badge = `<span class="brawler-dist-you">${ja ? 'あなた' : 'You'}</span>`;
+        const badge = `<span class="dist-you">${ja ? 'あなた' : 'You'}</span>`;
         $('list').innerHTML = rows.map((row) => {
             const rating = `${chip(row.grade)}<span class="ranked-dist-row__percent-label"${ja ? '' : ' style="margin-right: 2px;"'}>${ja ? '上位' : 'Top'}</span><span class="ranked-dist-row__percent">${row.percent == null ? '-' : formatPercent(row.percent)}</span>`;
             const value = `${icon}<span class="ranked-dist-row__score">${format(row.value)}</span>`;
@@ -209,11 +197,11 @@
         const base = streak ? (ja ? '連勝数ベース' : 'By Streak') : (ja ? 'トロフィーベース' : 'By Trophies');
         const modeButton = (mode, label) => `<button type="button" class="gseg__item${state.mode === mode ? ' is-active' : ''}" data-bd-mode="${mode}" aria-pressed="${state.mode === mode}">${label}</button>`;
         el.body.innerHTML = `
-            <div class="brawler-dist-panel">
+            <div class="dist-panel">
                 <div class="dist-graph" data-bd="graph"></div>
-                <div class="brawler-dist-find">
-                    <label class="brawler-dist-find__input"><img src="${icons[state.metric]}" alt=""><input type="number" inputmode="numeric" min="0" max="99999" data-bd="value" value="${state.value}" aria-label="${ja ? '調べる値' : 'Value to check'}"></label>
-                    <span class="brawler-dist-find__result" data-bd="result" aria-live="polite"></span>
+                <div class="dist-find">
+                    <label class="dist-find__input"><img src="${icons[state.metric]}" alt=""><input type="number" inputmode="numeric" min="0" max="99999" data-bd="value" value="${state.value}" aria-label="${ja ? '調べる値' : 'Value to check'}"></label>
+                    <span class="dist-find__result" data-bd="result" aria-live="polite"></span>
                 </div>
             </div>
             <div class="gseg-row"><div class="gseg" role="group" aria-label="${ja ? '表示モード' : 'View mode'}">${modeButton('percent', ja ? '上位%ベース' : 'By Top %')}${modeButton('value', base)}</div></div>

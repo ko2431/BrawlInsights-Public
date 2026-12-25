@@ -100,7 +100,7 @@
             sub: 'all',
             editing: false,
             editList: [],
-            noticeClosed: false,
+            closedNotices: [],
             touch: window.matchMedia('(hover: none)').matches,
 
             init() {
@@ -121,8 +121,7 @@
 
                 this.loadOrders();
 
-                const notice = root.querySelector('[data-notice]');
-                this.noticeClosed = !!(notice && lsGet(noticeKey(notice.dataset.notice)) === '1');
+                this.closedNotices = [...root.querySelectorAll('[data-notice]')].map((el) => el.dataset.notice).filter((id) => lsGet(noticeKey(id)) === '1');
 
                 // タッチで並び替えている間は、ページのスクロールを止める
                 this.$refs.editList.addEventListener('touchmove', (e) => {
@@ -168,10 +167,9 @@
                 const next = e.key === 'ArrowRight' ? (index + 1) % this.ids.length : (index - 1 + this.ids.length) % this.ids.length;
                 this.setSub(this.ids[next]);
             },
-            closeNotice() {
-                this.noticeClosed = true;
-                const notice = this.$root.querySelector('[data-notice]');
-                if (notice) lsSet(noticeKey(notice.dataset.notice), '1');
+            closeNotice(id) {
+                this.closedNotices.push(id);
+                lsSet(noticeKey(id), '1');
             },
 
             // ---- 並び順 ----

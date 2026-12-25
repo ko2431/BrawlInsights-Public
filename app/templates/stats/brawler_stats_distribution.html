@@ -17,6 +17,7 @@
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/stats.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/ranking.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/components/glass_tabs.css') }}?v={{ app_version }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/components/dist_graph.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/brawler_distribution.css') }}?v={{ app_version }}">
 {% endblock %}
 
@@ -82,7 +83,7 @@
         <a class="brawler-dist-link" data-bd="ranking" href="{{ url_for('brawler_ranking', lang=lang) }}"><img src="{{ url_for('static', path='/images/ui/leaderboards.png') }}" alt=""><span>{% if ja %}キャラクターランキング{% else %}Leaderboards{% endif %}</span></a>
         <a class="brawler-dist-link" data-bd="guide" href="{{ url_for('brawler_guide', lang=lang, brawler_id=brawler_id) }}?tab=home"><img src="{{ url_for('static', path='/images/ui/brawlers.png') }}" alt=""><span>{% if ja %}キャラクター図鑑{% else %}Brawler Guide{% endif %}</span></a>
     </div>
-    <p class="brawler-dist-meta" data-bd="meta"></p>
+    <p class="dist-meta" data-bd="meta"></p>
 
     {% include "components/ad_banner.html" %}
 

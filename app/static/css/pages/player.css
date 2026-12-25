@@ -400,6 +400,21 @@
     height: 14px;
     width: auto;
 }
+/* 評価の説明と表の間の、分布ページへのリンク */
+.rating-dist-links { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 7px; }
+.rating-dist-link { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: 5px; min-width: 0; padding: 6px 8px; border: 1px solid var(--color-ddd); border-radius: 10px; color: inherit; font-size: 13.5px; font-weight: 600; line-height: 1.3; white-space: nowrap; text-decoration: none; transition: background-color .15s ease, border-color .15s ease, transform .1s ease; }
+.rating-dist-link:hover { background: #eee; border-color: #bbb; }
+.rating-dist-link:active { transform: scale(.98); }
+.rating-dist-link:focus-visible { outline: 2px solid #3b82f6; outline-offset: 1px; }
+.dark .rating-dist-link { border-color: #444; background: #222; }
+.dark .rating-dist-link:hover { background: #2c2c2c; border-color: #555; }
+.rating-dist-link img { height: 18px; width: auto; }
+.rating-dist-link svg { flex: none; width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: .6; }
+@media (max-width: 539px) {
+    .rating-dist-links { gap: 5px; }
+    .rating-dist-link { gap: 4px; padding: 6px 2px; font-size: 12.5px; }
+    .rating-dist-link img { height: 16px; }
+}
 .stats-table-rating-grade {
     font-size: 13.5px;
     font-weight: bold;
