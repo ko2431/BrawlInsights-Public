@@ -74,36 +74,31 @@
         $('unowned').hidden = !unowned;
     }
 
+    let mineRequestId = 0;
     async function loadMine(refresh) {
         if (!config.hasMainAccount) return;
-        const account = state.account;
+        // 同じアカウントに戻ったときも、前のリクエストの結果は反映しない
+        const request = ++mineRequestId;
         const params = new URLSearchParams();
         if (refresh) params.set('refresh', '1');
-        if (account) params.set('tag', account);
+        if (state.account) params.set('tag', state.account);
         state.refreshing = true;
         drawMineRow(el.mineRow.hidden);
-        let loaded = false;
+        let data = null;
         try {
             const res = await fetch(`${config.mineUrl}?${params}`, { credentials: 'same-origin' });
-            const data = res.ok ? await res.json() : null;
-            if (account !== state.account) return;
-            if (data && data.available) {
-                state.mine = data.values;
-                loaded = true;
-            } else if (data && !refresh) {
-                state.mine = null;
-            }
+            if (res.ok) data = await res.json();
         } catch (e) {
-            // 失敗したときは直前の値を残す
-        } finally {
-            if (account === state.account) state.refreshing = false;
+            // 同じアカウントの更新に失敗したときは直前の値を残す
         }
-        if (account !== state.account) return;
-        // 保存済みの所持キャラがないアカウントは、1回だけ最新の情報を取りに行く
-        if (!loaded && !refresh) {
-            loadMine(true);
-            return;
+        if (request !== mineRequestId) return;
+        if (data && data.available) {
+            state.mine = data.values;
+        } else if (!refresh) {
+            // 保存済みの所持キャラが取れなければ、1回だけ最新の情報を取りに行く
+            return loadMine(true);
         }
+        state.refreshing = false;
         if (!state.touched) state.value = null;
         draw();
     }
@@ -191,8 +186,7 @@
         const data = detail.metrics[state.metric];
         const streak = state.metric === 'max_win_streak';
         if (state.value == null) {
-            const me = myValue();
-            state.value = me ? me : (streak ? 10 : 1000);
+            state.value = myValue() ?? (streak ? 10 : 1000);
         }
         const base = streak ? (ja ? '連勝数ベース' : 'By Streak') : (ja ? 'トロフィーベース' : 'By Trophies');
         const modeButton = (mode, label) => `<button type="button" class="gseg__item${state.mode === mode ? ' is-active' : ''}" data-bd-mode="${mode}" aria-pressed="${state.mode === mode}">${label}</button>`;
@@ -299,8 +293,9 @@
                 return;
             }
             if (request !== requestId) return;
-            el.body.classList.remove('is-loading');
         }
+        // 読み込み中に取得済みのキャラへ戻った場合も操作を再開する
+        el.body.classList.remove('is-loading');
         state.id = id;
         // 同じ値をほかのキャラと比べられるよう、本人が選んだ値は残す
         if (!state.touched) state.value = null;
@@ -345,7 +340,11 @@
         if (window.BINeedLogin && !config.hasUser) window.BINeedLogin.open('stats');
         else window.biNotice(ja ? 'メインアカウントが登録されていません' : 'No main account is registered', 'ng');
     });
-    mineSwitch.addEventListener('change', () => { if (config.hasMainAccount) draw(); });
+    mineSwitch.addEventListener('change', () => {
+        if (!config.hasMainAccount) return;
+        if (!state.touched) state.value = null;
+        draw();
+    });
     root.querySelectorAll('.ranked-dist-mine-check__refresh').forEach((button) => button.addEventListener('click', (event) => {
         event.preventDefault();
         if (!state.refreshing) loadMine(true);
@@ -356,7 +355,10 @@
         accountSelect.addEventListener('change', () => {
             state.account = accountSelect.value;
             window.BIPlayerAccount.save(state.account);
+            state.mine = null;
+            state.value = null;
             state.touched = false;
+            draw();
             loadMine(false);
         });
     }

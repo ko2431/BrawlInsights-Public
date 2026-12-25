@@ -45,12 +45,12 @@
 
     // 内訳の文字は、バーのその色の左端にそろえる。前の文字と近いときは右へずらし、右端からはみ出すときは左へ戻す
     function placeTally(section, counts) {
-        const bar = section.querySelector('.pb-tally__bar');
-        const width = bar.clientWidth;
-        if (!width) return;
         const shown = FAMILIES.filter((f) => counts[f]);
         section.querySelector('.pb-tally').hidden = !shown.length;
         if (!shown.length) return;
+        const bar = section.querySelector('.pb-tally__bar');
+        const width = bar.clientWidth;
+        if (!width) return;
         const total = shown.reduce((sum, f) => sum + counts[f], 0);
         const room = width - GAP * (shown.length - 1);
         const small = shown.filter((f) => room * counts[f] / total < MIN_WIDTH);

@@ -8,7 +8,7 @@
     'use strict';
 
     const { GRADE_COLORS, chip, formatPercent, gradeOf, percentOf } = window.biDistTools;
-    const DECIMALS = { average_power: 2, average_highest_trophies: 1, average_current_trophies: 1 };
+    const DECIMALS = { average_power: 2, average_highest_trophies: 2, average_current_trophies: 2 };
     const format = (n, digits = 0) => Number(n).toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
     // 目盛りの間隔を、きりのいい値にそろえる
@@ -59,11 +59,16 @@
             }
             return null;
         }
+        function formatDiff(diff) {
+            // 手入力で小数第3位以降まで指定されても、正の差を「あと0.00」と表示しない
+            if (decimals && diff < 0.01 - 1e-9) return ja ? '0.01未満' : '&lt;0.01';
+            return format(diff, decimals);
+        }
         function result(value) {
             const percent = percentAt(value);
             const next = nextGrade(value, percent);
             const top = `<span class="dist-find__top">${chip(gradeOf(grades, percent))}<b>${percent == null ? '-' : `<small>${ja ? '上位' : 'Top '}</small>${formatPercent(percent)}`}</b></span>`;
-            const diff = next && `<b>${format(next.diff, decimals)}</b>${unit(next.diff)}`;
+            const diff = next && `<b>${formatDiff(next.diff)}</b>${unit(next.diff)}`;
             const sub = `<span class="dist-find__sub">${next ? (ja ? `${next.grade}まであと${diff}` : `${diff} to ${next.grade}`) : (ja ? '最高評価' : 'Highest rating')}</span>`;
             if (!rank) {
                 output.innerHTML = top + sub;
