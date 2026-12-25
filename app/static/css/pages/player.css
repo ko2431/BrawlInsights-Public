@@ -411,7 +411,6 @@
 .rating-dist-link img { height: 18px; width: auto; }
 .rating-dist-link svg { flex: none; width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: .6; }
 @media (max-width: 539px) {
-    .rating-dist-links { gap: 5px; }
     .rating-dist-link { gap: 4px; padding: 6px 2px; font-size: 12.5px; }
     .rating-dist-link img { height: 16px; }
 }
