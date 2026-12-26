@@ -1549,6 +1549,38 @@ class UserDailyMission(Base):
     )
 
 
+class UserLoginStreak(Base):
+    """
+    連続ログインの記録（docs/plans/mission_plan_2026-12-26.md 4章）。1人1行。日は UTC（日本時間の朝9時で切り替わる）。
+    その日に初めて来たときに services/login_streak.py が書く。記録がない人は、初めて来たときに user_activity_daily から引き継ぐ。
+    書き込みを軽くするため users への外部キーは置かない。
+    """
+    __tablename__ = 'user_login_streaks'
+
+    user_id = Column(Integer, primary_key=True, autoincrement=False)
+    days = Column(Integer, nullable=False)  # 今の連続日数
+    best = Column(Integer, nullable=False)  # 最長
+    last_date = Column(Date, nullable=False)  # 最後に数えた日
+    lost_days = Column(Integer, nullable=True)  # 復活できる、途切れる前の日数
+    lost_last_date = Column(Date, nullable=True)  # 途切れた記録で最後に来た日
+    returned_on = Column(Date, nullable=True)  # 途切れた後に戻った日（翌日の終わりまで復活できる）
+    reward_date = Column(Date, nullable=True)  # 毎日ログインの付与を試した日
+    reward = Column(Integer, nullable=False, server_default='0')  # その日に付与した額
+    reward_status = Column(Text, nullable=True)  # success / other_account（同じタグの別アカウントで受け取り済み）/ limit（所持上限）
+
+
+class LoginFreeDay(Base):
+    """
+    連続ログインで、来ていなくても休んだことにしない日（サーバー障害など。UTC の日付）。管理画面で登録する。
+    """
+    __tablename__ = 'login_free_days'
+
+    date = Column(Date, primary_key=True)
+    note = Column(Text, nullable=False, server_default='')
+    created_by = Column(Integer, ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
+    created_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+
 class Post(Base):
     """
     募集掲示板の投稿を格納するテーブル。

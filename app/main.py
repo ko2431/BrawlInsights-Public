@@ -39,7 +39,7 @@ from app.services import announcement_service
 from app.services import home_lists
 from app.services.special_reward_link_service import get_public_home_banners
 from app.services import main_account_reward_service
-from app.services import live_notify, mission_service, reaction_rules, push_service
+from app.services import live_notify, login_streak, mission_service, reaction_rules, push_service
 from app.services import stats_collector
 from app.services.brawl_service import get_player_name, get_player_icon_from_db, get_player_summaries_from_db, get_club_name, get_club_badge_id_from_db, get_released_brawler_ids
 from app.services.notification_service import empty_board_notification_context, get_board_notification_context
@@ -764,6 +764,7 @@ class UserToStateMiddleware(BaseHTTPMiddleware):
         # [この部分は公開用リポジトリでは非公開にされています]
         request.state.tournament_notification_context = {}
         request.state.live_notify_connect = False
+        request.state.streak_bonus = None  # このページで連続ログインのボーナスを付与したとき、その記録（services/login_streak.py）
         request.state.mission_state = None  # デイリーミッションの今日の状態（HTMLページのみ。services/mission_service.py）
         if should_load_page_extras:
             try:
@@ -790,11 +791,18 @@ class UserToStateMiddleware(BaseHTTPMiddleware):
             # デイリー初回アクセスのトークン付与処理 ---
             try:
                 # Redisを使い、本日すでにトークン付与チェックを行ったかを確認
-                cache_key = f"daily_token_claimed:{current_user_for_state.id}"
+                # 切り替えの日に旧方式で受け取り済みの人も、連続日数は数えるので、キーを分ける
+                cache_key = f"{'daily_login_counted' if mission_service.enabled() else 'daily_token_claimed'}:{current_user_for_state.id}"
                 already_checked_today = await get_cache(cache_key)
 
                 # Redisにキーがなければ、DBを確認してトークンを付与する
-                if not already_checked_today:
+                if not already_checked_today and mission_service.enabled():
+                    # 連続ログインの日数を数え、その日の額（節目の日はボーナス）を付与する。節目は、このページで知らせる
+                    async with get_db_connection_for_bg_task() as db_conn:
+                        streak, is_bonus = await login_streak.visit(db_conn, current_user_for_state)
+                    if is_bonus:
+                        request.state.streak_bonus = streak
+                elif not already_checked_today:
                     async with get_db_connection_for_bg_task() as db_conn:
                         # 同じタグ(メイン・サブ)を登録している別アカウントで受け取り済みの場合は付与しない
                         claim_status = await main_account_reward_service.claim_with_main_account_limit(
@@ -813,6 +821,7 @@ class UserToStateMiddleware(BaseHTTPMiddleware):
                         else:
                             logger.debug(f"ユーザー '{current_user_for_state.name}' はトークン所持数が上限に達しているため、デイリー初回アクセストークンを付与できません")
 
+                if not already_checked_today:
                     # チェック済みフラグをRedisにセット。UTCの深夜0時に失効させる。
                     now_utc = datetime.datetime.now(datetime.timezone.utc)
                     tomorrow_utc = now_utc + datetime.timedelta(days=1)

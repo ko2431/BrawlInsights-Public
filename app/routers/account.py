@@ -16,7 +16,7 @@ from app.services.brawl_service import get_player_name, get_player, check_verify
 from app.services.user_service import SUB_ACCOUNTS_MAX_LIMIT, SUB_ACCOUNT_EXPAND_COST, User, get_user, is_user_name_used, verify_password, get_all_secret_questions, get_gift_code, has_user_used_gift_code, reset_user_blocks_by_blocker, get_user_block_list, get_ticket_sell_options, get_elixir_sell_options, TICKET_SELL_TOKEN_RATE, ELIXIR_SELL_DIVISOR, TUTORIAL_MISSIONS, TUTORIAL_MISSION_KEYS, TUTORIAL_MISSION_REWARD, tutorial_mission_token_total, try_claim_tutorial_mission, APP_LOGIN_MISSION_REWARD
 # [この部分は公開用リポジトリでは非公開にされています]
 from app.services import main_account_reward_service
-from app.services import mission_service
+from app.services import login_streak, mission_service
 from app.services.mission_catalog import REWARD as MISSION_REWARD
 from app.services import stats_collector
 from app.services import player_verification_service
