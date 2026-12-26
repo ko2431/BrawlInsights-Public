@@ -677,6 +677,7 @@
 }
 
 .board-blocks-list {
+    flex: none; /* overflow: hidden の flex の子は縮むため、人数が多いと下が切れてスクロールもできなくなる */
     list-style: none;
     margin: 0;
     padding: 0;
