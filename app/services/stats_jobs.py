@@ -314,6 +314,7 @@ async def _user_rows(db: asyncpg.Connection, day: datetime.date) -> list[tuple[s
     ):
         for r in await db.fetch(dist_sql.format(expr=expr), active_since):
             rows.append((metric, {"n": r["v"]}, r["n"]))
+    rows += await _streak_rows(db, day)
     return rows
 
 
@@ -347,6 +348,16 @@ async def _setting_rows(db: asyncpg.Connection) -> list[tuple[str, dict, float]]
     ):
         rows.append(("users.tutorial_done", {"key": r["key"]}, r["n"]))
     return rows
+
+
+async def _streak_rows(db: asyncpg.Connection, day: datetime.date) -> list[tuple[str, dict, float]]:
+    """連続ログインの日数の分布（その日に来た人）。公開する前は行がないので、何も記録しない。"""
+    return [("streak.users", {"days": r["bucket"]}, r["n"]) for r in await db.fetch(
+        """
+        SELECT CASE WHEN days >= 100 THEN '100+' WHEN days >= 30 THEN '30-99' WHEN days >= 14 THEN '14-29'
+                    WHEN days >= 7 THEN '7-13' WHEN days >= 2 THEN '2-6' ELSE '1' END AS bucket, count(*) AS n
+        FROM user_login_streaks WHERE last_date >= $1 GROUP BY 1
+        """, day)]
 
 
 async def _push_device_rows(db: asyncpg.Connection) -> list[tuple[str, dict, float]]:

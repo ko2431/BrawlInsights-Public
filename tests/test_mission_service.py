@@ -508,3 +508,26 @@ def test_login_free_days_page_is_for_admins_only():
     from app.core import admin_permissions as ap
     for method, path in (("GET", ""), ("POST", "/add"), ("POST", "/delete")):
         assert ap.resolve_admin_route_permission(method, f"/ja/admin/login-free-days{path}") == "admin"
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_stats_are_counted_from_the_tables(test_db_pool, on):
+    from app.services import stats_flow, stats_jobs, stats_registry
+    async with test_db_pool.acquire() as conn:
+        await _setup(conn, "trophy_table", "cost_calc")
+        await _give(conn, "trophy_table", uid=OTHER)
+        await conn.execute("UPDATE user_daily_missions SET done_at = now()")
+        await conn.execute("UPDATE user_daily_missions SET claimed_at = now() WHERE user_id = $1", OTHER)
+        await conn.execute("DELETE FROM stats_daily WHERE metric LIKE 'mission.%'")
+        source = next(x for x in stats_flow.sources() if x.name == "missions")
+        assert set(source.metrics) <= {m.key for m in stats_registry.METRICS.values()}
+        await stats_flow.run_source(conn, source, ms.mission_day(), ms.mission_day(), source="live")
+        rows = {(r["metric"], r["dims"]): r["value"] for r in await conn.fetch("SELECT metric, dims, value FROM stats_daily WHERE metric LIKE 'mission.%'")}
+        assert rows[("mission.assigned", "")] == 3 and rows[("mission.claimed", "")] == 1 and rows[("mission.users", "")] == 2
+        assert rows[("mission.done", "mission=trophy_table;slot=1")] == 2
+        await conn.execute("DELETE FROM stats_daily WHERE metric LIKE 'mission.%'")
+
+        await conn.execute("INSERT INTO user_login_streaks (user_id, days, best, last_date) VALUES ($1, 8, 8, $3), ($2, 120, 120, $3)", UID, OTHER, ms.mission_day())
+        assert {(r[1]["days"], r[2]) for r in await stats_jobs._streak_rows(conn, ms.mission_day())} == {("7-13", 1), ("100+", 1)}
+        await conn.execute("DELETE FROM user_login_streaks")
+        await _clear(conn)

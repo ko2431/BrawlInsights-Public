@@ -70,6 +70,7 @@ _WAIT = "extract(epoch FROM started_at - created_at)"
 _PROCESS = "extract(epoch FROM completed_at - started_at)"
 _REPLIED = f"first_reply_at < created_at + {REPLY_WINDOW}"
 _REPLY_MINUTES = "extract(epoch FROM first_reply_at - created_at) / 60"
+_MISSION_DIMS = (("mission", "mission"), ("slot", "slot"))
 _TOURNAMENT_DIMS = (("format", "format"), ("official", "is_official::int"))
 
 # 投稿ごとに、投稿者以外から最初に普通のメッセージが付いた時刻（messages の (thread_id, created_at) のインデックスで読む）
@@ -190,6 +191,13 @@ def _sources() -> list[Source]:
             Agg("campaign.giveaway_entries", "COALESCE(sum(count), 0)"),
             Agg("campaign.giveaway_entrants", "count(DISTINCT user_id)", kind="distinct"),
             Agg("campaign.giveaway_tokens", "COALESCE(sum(tokens_spent), 0)"),
+        ), utc_date=True),
+        # デイリーミッション。日は UTC の日付（割り当てた日）。達成・受け取りは翌日まで増えるので、3日分の数え直しで落ち着く
+        Source("missions", "user_daily_missions", "date", "SELECT min(date) FROM user_daily_missions", (
+            Agg("mission.assigned", "count(*)", dims=_MISSION_DIMS),
+            Agg("mission.done", "count(done_at)", dims=_MISSION_DIMS),
+            Agg("mission.claimed", "count(claimed_at)", dims=_MISSION_DIMS),
+            Agg("mission.users", "count(DISTINCT user_id) FILTER (WHERE done_at IS NOT NULL)", kind="distinct"),
         ), utc_date=True),
         Source("reward_links", "special_reward_link_claims", "created_at",
                "SELECT min(created_at) FROM special_reward_link_claims", (

@@ -15,6 +15,8 @@ import datetime
 from dataclasses import dataclass, field
 from typing import Any
 
+from app.services import mission_catalog
+
 CATEGORIES: dict[str, str] = {
     "usage": "利用",
     "community": "掲示板・企画",
@@ -45,7 +47,7 @@ DIM_LABELS: dict[str, str] = {
     "mode": "モード", "method": "方法", "via": "経路", "pay": "支払い", "state": "開始・延長", "q": "分位",
     "n": "件数", "key": "項目", "table": "テーブル", "task": "タスク", "category": "カテゴリー", "target": "対象",
     "action": "操作", "product": "商品", "source": "経路", "format": "形式", "official": "主催", "vote": "評価",
-    "ticket": "チケット", "opt": "検索条件",
+    "ticket": "チケット", "opt": "検索条件", "mission": "ミッション", "slot": "枠", "days": "連続日数", "missed": "休んだ日数",
 }
 
 VALUE_LABELS: dict[str, dict[str, str]] = {
@@ -92,7 +94,7 @@ TUTORIAL_KEYS = {
     "board_club": "クラブ募集", "board_general": "雑談", "board_theme": "テーマ",
 }
 REWARD_KEYS = {
-    "daily_login": "デイリーログイン", "basic_mission": "ベーシックミッション", "advance_mission": "アドバンスミッション",
+    "daily_login": "デイリーログイン", "basic_mission": "日替わりミッション1（旧ベーシック）", "advance_mission": "日替わりミッション2（旧アドバンス）",
     "ad_token": "リワード広告（トークン）", "ad_ticket": "リワード広告（チケット）", "minigame_ad": "リワード広告（ミニゲーム）",
     "app_login:ios": "アプリログイン（iOS）", "app_login:android": "アプリログイン（Android）", "giftcode": "ギフトコード",
     **{f"tutorial:{k}": f"チュートリアル: {v}" for k, v in {
@@ -112,6 +114,7 @@ BATTLE_TYPES = {"ranked": "通常（トロフィー）", "soloRanked": "ガチ�
                 "tournament": "大会", "challenge": "チャレンジ"}
 TOKEN_REASONS = {
     "daily_login": "デイリーログイン", "tutorial_mission": "チュートリアルミッション", "basic_mission": "ベーシックミッション",
+    "daily_mission": "デイリーミッション（日替わり）", "streak_restore": "連続ログインの復活",
     "advance_mission": "アドバンスミッション", "app_login_mission": "アプリログインミッション", "ad_reward": "リワード広告",
     "ad_ticket_as_tokens": "リワード広告（トークン換算）", "giveaway_prize": "事前応募型の賞品",
     "giveaway_prize_as_tokens": "事前応募型の賞品（トークン換算）", "giveaway_entry": "事前応募型の応募",
@@ -249,6 +252,25 @@ _add("reward.claim", "報酬の受け取り", "回", "flow", "usage", "features"
      values={"key": REWARD_KEYS},
      desc="デイリー報酬・ミッション・リワード広告等の受取回数（ギフトコードはgiftcodeに集約）",
      note="リワード広告経由の受取回数は広告収益の目安になります")
+_MISSION_NAMES = {m.key: m.ja for m in mission_catalog.MISSIONS.values()}
+_MISSION_SLOTS = {"1": "見る", "2": "使う・参加する"}
+_MISSION_SINCE = "新しいデイリーミッションの公開日から（DB集計）"
+_MISSION_NOTE = "日付はUTC基準（朝9時区切り）です。達成と受け取りは翌日まで増えるため、直近の値は後から変わります。"
+for _key, _label, _desc in (
+    ("mission.assigned", "ミッションの割り当て", "その日に来た人に割り当てたデイリーミッション（日替わりの2つ）の件数"),
+    ("mission.done", "ミッションの達成", "割り当てたデイリーミッションのうち、達成された件数"),
+    ("mission.claimed", "ミッションの受け取り", "達成したデイリーミッションのうち、報酬が受け取られた件数"),
+):
+    _add(_key, _label, "件", "flow", "usage", "features", dims=("mission", "slot"), since=_MISSION_SINCE, note=_MISSION_NOTE, desc=_desc,
+         values={"mission": _MISSION_NAMES, "slot": _MISSION_SLOTS})
+_add("mission.users", "ミッションを達成したユーザー", "人", "distinct", "usage", "features", since=_MISSION_SINCE, note=_MISSION_NOTE)
+_add("streak.users", "連続ログインの日数", "人", "snapshot", "usage", "features", total="none", dims=("days",), since="新しいデイリーミッションの公開日から",
+     desc="前日に来たユーザーの連続ログイン日数の分布",
+     values={"days": {"1": "1日", "2-6": "2〜6日", "7-13": "7〜13日", "14-29": "14〜29日", "30-99": "30〜99日", "100+": "100日以上"}})
+_add("streak.milestone", "連続ログインのボーナス", "回", "flow", "usage", "features", total="sum", dims=("days",), hourly=True,
+     since="新しいデイリーミッションの公開日から", desc="節目の日にボーナスを付与した回数")
+_add("streak.restore", "連続ログインの復活", "回", "flow", "usage", "features", total="sum", dims=("missed",), hourly=True,
+     since="新しいデイリーミッションの公開日から", desc="途切れた記録をトークンで復活した回数（内訳は休んだ日数）")
 _add("push.send", "プッシュ送信", "回", "flow", "usage", "features", total="sum", dims=("kind", "platform", "result"), since=LIVE_1206, hourly=True)
 _add("media.uploads", "画像アップロード", "件", "flow", "usage", "features", dims=("kind",), since="2026-10-30から（DB集計）")
 _add("push.announcements", "お知らせプッシュ配信", "回", "flow", "usage", "features", since="2026-10-31から（DB集計）")
@@ -426,6 +448,9 @@ _add("calc.active_delete_ads", "アクティブユーザーにおける広告削
 _add("calc.reply_rate", "24時間以内の返信率", "%", "ratio", "community", "board", dims=("type",), since=_DB_0727, values={"type": POST_TYPES},
      desc="当日投稿のうち投稿者以外から24時間以内に返信が付いた割合（削除済みを含む）",
      derive={"op": "ratio", "num": "board.replied_24h", "den": "board.posts"})
+_add("calc.mission_done_rate", "ミッションの達成率", "%", "ratio", "usage", "features", dims=("mission", "slot"), since=_MISSION_SINCE,
+     values={"mission": _MISSION_NAMES, "slot": _MISSION_SLOTS}, note=_MISSION_NOTE,
+     desc="割り当てたデイリーミッションのうち達成された割合", derive={"op": "ratio", "num": "mission.done", "den": "mission.assigned"})
 _add("calc.error_rate", "エラー率", "%", "ratio", "system", "system", since=LIVE_1206, hourly=True,
      desc="全リクエストにおける4xx・5xxの割合（ボットを含む）", derive={"op": "ratio", "num": "req.error", "den": "req.count"})
 _add("calc.latency", "応答時間", "ミリ秒", "stat", "system", "system", total="none", dims=("q", "server"), since=LIVE_1206, hourly=True,
