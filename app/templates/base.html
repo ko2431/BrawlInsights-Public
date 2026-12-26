@@ -169,6 +169,8 @@
     </script>
     {% endif %}
 
+    {# 広告を出さないページ: 管理画面と、hide_page_ads を渡したページ（スポンサーページ） #}
+    {% set is_ad_free_page = is_admin_section or hide_page_ads|default(false) %}
     {# --- 広告ブロック損失収益回復メッセージ --- #}
     {% set is_excluded_page = 
         request.url.path in [
@@ -181,7 +183,7 @@
             '/ja/forgot-password', '/en/forgot-password',
             '/ja/forgot-username', '/en/forgot-username'
         ]
-        or is_admin_section
+        or is_ad_free_page
         or '/reset-password/' in request.url.path
         or '/validate/' in request.url.path
     %}
@@ -231,7 +233,7 @@
     {% endif %}
 
     {# AdSenseコード #}
-    {% if platform == 'web' and not is_admin_section and (not current_user or not (current_user.is_admin or current_user.is_delete_ads)) %}
+    {% if platform == 'web' and not is_ad_free_page and (not current_user or not (current_user.is_admin or current_user.is_delete_ads)) %}
         {# [この部分は公開用リポジトリでは非公開にされています] #}
         <script>
         if (!window.__biAdsGate) {
@@ -250,7 +252,7 @@
     {% else %}
         <script>
         (function () {
-            var allowAds = {{ 'true' if (not is_admin_section and (not current_user or not (current_user.is_admin or current_user.is_delete_ads))) else 'false' }};
+            var allowAds = {{ 'true' if (not is_ad_free_page and (not current_user or not (current_user.is_admin or current_user.is_delete_ads))) else 'false' }};
             var skipIntegrity = {{ 'true' if (not settings.ADBLOCK_GATE_ENABLED) or is_excluded_page else 'false' }};
             var showWarn = {{ 'true' if not is_excluded_page else 'false' }};
             var useAdTest = {{ 'true' if is_test_ip or (current_user and current_user.is_admin) else 'false' }};
@@ -732,7 +734,7 @@
             };
 
             const shouldShowBannerForUser = () => {
-                {% if is_admin_section or (current_user and (current_user.is_admin or current_user.is_delete_ads)) %}
+                {% if is_ad_free_page or (current_user and (current_user.is_admin or current_user.is_delete_ads)) %}
                 return false;
                 {% else %}
                 const isLoggedIn = {{ 'true' if current_user else 'false' }};
@@ -1080,7 +1082,7 @@
     {% if is_admin_section %}<script src="{{ url_for('static', path='/js/form_status.js') }}?v={{ app_version }}"></script>{% endif %}
 
     {# AdSense の手動の広告ユニット（components/adsense_unit.html）を読み込む。出す相手は adsense_unit と同じ #}
-    {% if platform == 'web' and not is_admin_section and not (current_user and (current_user.is_admin or current_user.is_delete_ads)) %}
+    {% if platform == 'web' and not is_ad_free_page and not (current_user and (current_user.is_admin or current_user.is_delete_ads)) %}
     <script defer src="{{ url_for('static', path='/js/adsense_units.js') }}?v={{ app_version }}"></script>
     {% endif %}
 

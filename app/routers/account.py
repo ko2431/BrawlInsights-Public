@@ -1001,7 +1001,8 @@ async def use_gift_code_process(
 
     except ValueError:
         # get_gift_codeでコードが見つからなかった場合
-        message = "このギフトコードは存在しません。" if lang == "ja" else "This gift code does not exist."
+        # [この部分は公開用リポジトリでは非公開にされています]
+        message = "このコードは存在しません" if lang == "ja" else "This code does not exist"
         return JSONResponse({"success": False, "message": message}, status_code=status.HTTP_404_NOT_FOUND)
     except DataBaseError as e:
         logger.error(f"ギフトコード適用中にデータベースエラー (User ID: {current_user.id}, Code: {code_to_use}): {e}")

@@ -1397,3 +1397,20 @@
 .acct-confirm__title { margin: 0; font-size: 17px; font-weight: 800; }
 .acct-confirm__text { margin: 4px 0 0; font-size: 13.5px; line-height: 1.35; color: var(--fk-sub); }
 .acct-confirm__actions { margin-top: 10px; }
+
+/* スポンサーページの入口と、コードの確認のシート（components/partner_code_sheet.html） */
+.partner-entry .info-item__value { flex: 1; text-align: left; }
+.partner-entry__name { min-width: 0; margin-right: 6px; overflow: hidden; font-size: 14px; color: var(--color-777); white-space: nowrap; text-overflow: ellipsis; }
+.partner-entry svg { flex: none; width: 15px; height: 15px; color: var(--color-777); transition: transform .3s cubic-bezier(.32, .72, 0, 1); }
+.partner-entry:hover svg { transform: translateX(2px); }
+.partner-code__cap { font-size: 12.5px; font-weight: 600; color: var(--sheet-sub); }
+.partner-code__user { display: flex; align-items: center; gap: 10px; margin: 7px 0 8px; padding: 9px 11px; border-radius: 11px; background: var(--sheet-ground); }
+.partner-code__user img { flex: none; width: 36px; height: 36px; border-radius: 8px; }
+.partner-code__user span { display: flex; flex-direction: column; min-width: 0; line-height: 1.35; }
+.partner-code__user b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.partner-code__user small { font-size: 12px; color: var(--sheet-sub); }
+.partner-code__done { padding: 22px 16px 18px; text-align: center; animation: partner-code-in .5s cubic-bezier(.32, .72, 0, 1); }
+@keyframes partner-code-in { from { opacity: 0; transform: translateY(6px); } }
+.partner-code__check { display: inline-grid; place-items: center; width: 50px; height: 50px; margin-bottom: 8px; border-radius: 50%; background: rgba(30, 158, 69, .13); color: var(--sheet-ok); }
+.partner-code__check svg { width: 28px; height: 28px; }
+.partner-code__done .button { width: 100%; margin-top: 16px; }

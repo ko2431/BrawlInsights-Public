@@ -28,6 +28,7 @@
         tournaments: 'tools',
         boards: 'board',
         account: 'account',
+        sponsor: 'account',
         admin: 'account',
         player: 'home',
         club: 'home',

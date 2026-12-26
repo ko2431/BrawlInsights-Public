@@ -276,6 +276,48 @@ def get_random_ad_banner(lang: str, platform: str) -> dict | None:
     return None
 
 
+@dataclass(frozen=True, slots=True)
+class SponsorFolder:
+    """スポンサーページ・管理画面に出す、1フォルダ分の内容。"""
+    name: str
+    is_archived: bool  # archive_* に変えた（抽選の対象外）
+    start_at: datetime.datetime | None
+    end_at: datetime.datetime | None
+    banners: tuple[dict, ...]  # {"image_url", "click_url", "lang"}
+
+
+def _to_sponsor_folder(entry: _BannerFolder, *, is_archived: bool = False) -> SponsorFolder:
+    return SponsorFolder(
+        name=entry.name,
+        is_archived=is_archived,
+        start_at=entry.start_at,
+        end_at=entry.end_at,
+        banners=tuple({
+            "image_url": f"{AD_BANNER_STATIC_PREFIX}/{entry.name}/{b['file']}",
+            "click_url": b.get("url") or entry.default_url,
+            "lang": b.get("lang"),
+        } for b in entry.banners),
+    )
+
+
+def list_sponsor_folders() -> list[SponsorFolder]:
+    """sponsor_* フォルダの一覧（掲載期間外のものも含む）。"""
+    snapshot = _get_snapshot()
+    return [_to_sponsor_folder(entry) for entry in snapshot.sponsors] if snapshot else []
+
+
+def get_sponsor_folder(name: str) -> SponsorFolder | None:
+    """sponsor_* フォルダの内容。掲載終了後に archive_* へ変えたものも、掲載期間を出せるように探す。"""
+    for folder in list_sponsor_folders():
+        if folder.name == name:
+            return folder
+    if not name.startswith("sponsor_") or "/" in name or ".." in name:
+        return None
+    archived = _resolve_banner_storage() / f"archive_{name.removeprefix('sponsor_')}"
+    entry = _build_folder(archived) if archived.is_dir() else None
+    return _to_sponsor_folder(entry, is_archived=True) if entry else None
+
+
 def _load_config(folder: Path) -> dict | None:
     """フォルダ内の config.json を読み込む。存在しない・不正な場合は None を返す。"""
     config_path = folder / "config.json"
