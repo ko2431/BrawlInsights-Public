@@ -57,7 +57,7 @@ from app.services.token_gift_service import (
 from app.utils.utils import get_icon_path, get_remote_ip
 from app.services.all_maps_service import build_map_board_index_json
 from app.services.map_mode_catalog import ensure_catalog
-from app.services import board_live, live_notify, reaction_rules
+from app.services import board_live, feature_usage, live_notify, reaction_rules
 from app.exceptions.custom_exceptions import BrawlStarsAPIError, DataBaseError
 
 
@@ -1778,6 +1778,7 @@ async def chat_thread(
     # 通知から開いたときでなくても、このスレッドの通知は見たことにする
     if user:
         await _mark_thread_notifications_read(request, db, user, thread_id)
+        # [この部分は公開用リポジトリでは非公開にされています]
 
     # ブロックリストを取得
     blocker_user_id = user.id if user else None

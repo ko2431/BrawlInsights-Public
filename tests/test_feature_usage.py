@@ -1,4 +1,5 @@
 """使った機能の記録（ミッションの出し分け用。docs/plans/mission_plan_2026-12-26.md 10.4）のテスト。"""
+import asyncio
 import datetime
 from types import SimpleNamespace
 
@@ -41,8 +42,8 @@ def _noted():
     ("custom_ranking", b"type=solo_victories&region=global", ("victories",)),
     ("custom_ranking", b"type=prestige", ()),  # 「旧〇〇」は対象にしない
     ("custom_ranking", b"", ()),
-    ("chat_thread", b"from=theme", ("theme_thread",)),
-    ("chat_thread", b"", ()),
+    ("chat_thread", b"from=theme", ()),  # スレッドの種類は、チャットの画面の側で見る
+    ("pick_tool", b"", ("pick_tool",)),
     ("announcement_detail", b"", ("announcements",)),
     ("account_page", b"", ()),
     (None, b"", ()),
@@ -55,7 +56,7 @@ def test_all_routes_exist():
     """ルート名を変えたときに、記録が黙って止まらないようにする。"""
     from app.main import app
     names = {getattr(route, "name", None) for route in app.routes}
-    used = set(feature_usage.ROUTE_FEATURES) | feature_usage._BATTLE_ROUTES | {"custom_ranking", "chat_thread"}
+    used = set(feature_usage.ROUTE_FEATURES) | feature_usage._BATTLE_ROUTES | {"custom_ranking"}
     assert used <= names
 
 
@@ -104,6 +105,31 @@ async def test_flush_keeps_records_when_redis_fails(monkeypatch):
     await feature_usage.flush()
     assert not feature_usage._buffer
     assert [list(fields) for fields in redis.hashes.values()] == [["7:trophy_table"]]
+
+
+@pytest.mark.asyncio
+async def test_cancelled_flush_is_sent_at_shutdown(monkeypatch):
+    """送っている途中で終了が始まっても、終了時の最後の送信で残りが送られる。"""
+    started = asyncio.Event()
+
+    class Slow(Redis):
+        async def hset(self, *args, **kwargs):
+            started.set()
+            await asyncio.sleep(60)
+
+    feature_usage.note(7, "trophy_table")
+    monkeypatch.setattr(feature_usage, "get_redis", lambda: Slow())
+    task = asyncio.create_task(feature_usage.flush())
+    await started.wait()
+    feature_usage.note(7, "all_maps")  # 送っている間に足された分
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+
+    redis = Redis()
+    monkeypatch.setattr(feature_usage, "get_redis", lambda: redis)
+    await feature_usage.flush()
+    assert {f for fields in redis.hashes.values() for f in fields} == {"7:trophy_table", "7:all_maps"}
 
 
 def test_buffer_has_a_limit(monkeypatch):
