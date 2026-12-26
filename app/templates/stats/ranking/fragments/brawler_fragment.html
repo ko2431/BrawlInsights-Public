@@ -32,6 +32,8 @@
         </form>
     </div>
 
+    {% include "stats/includes/brawler_trophy_goal.html" %}
+
     <div class="info-block" style="padding: 0;">
         <p class="info-block__text">{% if lang == "ja" %}各プレイヤーをクリックすると、そのプレイヤーのプロフィールページに移動します。ランキングに最新のトロフィーが反映されるまでに最大で約3分かかることがあります。{% else %}Click on a player to go to their profile page. It may take up to 3 minutes for the leaderboards to reflect the latest trophies.{% endif %}</p>
     </div>

@@ -1285,6 +1285,12 @@ class PrestigeBorder(Base):
     date = Column(Date, nullable=False)
     brawler_id = Column(Integer, ForeignKey('brawlers.id'), nullable=False)
     border = Column(Integer, nullable=False)
+    # 世界ランキングの主な順位のトロフィー。その順位がない・記録前の行は NULL
+    rank_1 = Column(Integer, nullable=True)
+    rank_10 = Column(Integer, nullable=True)
+    rank_100 = Column(Integer, nullable=True)
+    rank_200 = Column(Integer, nullable=True)
+    recorded_at = Column(DateTime(timezone=True), nullable=True)
     
     # リレーションシップ
     brawler = relationship("Brawler", back_populates="prestige_borders")

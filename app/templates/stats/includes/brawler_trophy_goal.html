@@ -1,0 +1,35 @@
+{# /app/templates/stats/includes/brawler_trophy_goal.html - キャラクターランキングの絞り込みの下に出す、所持者の中でのトロフィーの目安。
+   歴代・地域別と、集計中のキャラでは分布ページへのリンクだけ。入れ替え中の古いプロセスには trophy_goal がない #}
+{% if brawler and trophy_goal is defined %}
+{% import "macros/trophy_goal.html" as tg with context %}
+{% set g = trophy_goal %}
+{% set dist_url = url_for('brawler_stats_distribution', lang=lang) ~ '?brawler_id=' ~ brawler.id ~ '&metric=' %}
+{% if type == "alltime" or region != "global" or (g and g.tops_state == "collecting") %}
+<div class="goal goal-band">
+    <a class="goal-only-link" href="{{ dist_url ~ ('highest_trophies' if type == 'alltime' else 'trophies') }}"><span>{% if lang == "ja" %}所持者のトロフィーの分布{% if type != "alltime" and region == "global" %}（集計中）{% elif region != "global" %}（全地域）{% endif %}{% else %}Trophy distribution among owners{% if type != "alltime" and region == "global" %} (collecting data){% elif region != "global" %} (all regions){% endif %}{% endif %}</span>{{ tg.arrow() }}</a>
+</div>
+{% elif g and g.tops %}
+<div class="goal goal-band">
+    <details class="goal-fold">
+        <summary>
+            {% if g.mine and g.mine.owned %}
+            {{ tg.you() }}{{ tg.mine_items(g.mine) }}
+            {% else %}
+            <span class="goal-fold__title">{{ tg.trophy() }}{% if lang == "ja" %}所持者の中での目安{% else %}Owner Targets{% endif %}</span>
+            <span class="goal-fold__preview">{% for row in g.tops if row.percent in ("1%", "10%") %}<span>{{ tg.top(row.percent) }} {{ tg.num(row.value) }}</span>{% endfor %}</span>
+            {% endif %}
+            <svg class="goal-fold__caret" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>
+        </summary>
+        <div class="goal-fold__body">
+            {{ tg.head('所持者の中での目安' if lang == 'ja' else 'Owner Targets', '分布を見る' if lang == 'ja' else 'Distribution', dist_url ~ 'trophies') }}
+            <div class="goal-tiles" style="--n: {{ g.tops | length }}">
+                {% for row in g.tops %}
+                <div class="goal-tile{% if row.reached %} is-reached{% endif %}"><span class="goal-tile__label">{{ tg.top(row.percent) }}</span><b class="goal-tile__value">{{ tg.num(row.value) }}</b>{{ tg.chip(row.grade, row.grade_class) }}{% if row.reached %}<i class="goal-tile__check" role="img" aria-label="{% if lang == 'ja' %}達成済み{% else %}Reached{% endif %}"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m2.8 6.3 2.2 2.2 4.2-4.8"/></svg></i>{% endif %}</div>
+                {% endfor %}
+            </div>
+            <p class="goal-meta">{% if lang == "ja" %}所持者{{ tg.num(g.owners) }}人・{{ g.date.month }}/{{ g.date.day }}集計{% else %}{{ tg.num(g.owners) }} owners · {{ g.date.month }}/{{ g.date.day }}{% endif %}</p>
+        </div>
+    </details>
+</div>
+{% endif %}
+{% endif %}

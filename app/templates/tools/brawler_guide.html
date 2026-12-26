@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/tools.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/ranked_stats.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/components/glass_tabs.css') }}?v={{ app_version }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/components/trophy_goal.css') }}?v={{ app_version }}">
 {% endblock %}
 
 {% block content %}
@@ -49,6 +50,9 @@
             <li><a href="#section-chat">{% if lang == "ja" %}掲示板{% else %}Chat{% endif %}</a></li>
             {% endif %}
             <li><a href="#section-status">{% if lang == "ja" %}ステータス{% else %}Status{% endif %}</a></li>
+            {% if trophy_goal is defined and trophy_goal %}
+            <li><a href="#section-trophies">{% if lang == "ja" %}トロフィー{% else %}Trophies{% endif %}</a></li>
+            {% endif %}
             <li><a href="#section-gadgets">{% if lang == "ja" %}ガジェット{% else %}Gadgets{% endif %}</a></li>
             <li><a href="#section-starpowers">{% if lang == "ja" %}スターパワー{% else %}Star Powers{% endif %}</a></li>
             <li><a href="#section-gears">{% if lang == "ja" %}ギア{% else %}Gears{% endif %}</a></li>
@@ -307,6 +311,9 @@
             {% endif %}
         </div>
     </section>
+
+    {# ^ 2-2. トロフィー（世界ランキングの主な順位・所持者の中での目安） #}
+    {% include "tools/includes/brawler_guide_trophies.html" %}
 
     {# バナー広告 (アプリのみ) #}
     {% if platform != "web" %}

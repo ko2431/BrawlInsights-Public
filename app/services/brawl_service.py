@@ -957,7 +957,7 @@ class PlayerBrawler:
 #* トップランカー関連
 #* /---*---*---*---*---*---*---*---*/
 async def record_prestige_borders(available_brawlers: list[Brawler], db: asyncpg.Connection) -> None:
-    """トップランカーボーダーを記録する。
+    """トップランカーボーダーと、世界ランキングの主な順位（1・10・100・200位）を記録する。
 
     Args:
         available_brawlers (list[Brawler]): 利用可能なキャラクターのリスト

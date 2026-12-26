@@ -50,6 +50,7 @@ from app.utils.utils import build_brawler_tier_groups, brawler_name_sort_key, ge
 from app.utils.utils import BRAWLER_RARITY_LABELS_JA, BRAWLER_RARITY_LABELS_EN
 from app.utils.nav_context import nav_template_vars, resolve_nav_context
 from app.services.map_mode_catalog import ensure_catalog, get_map_by_en, get_map_by_id, get_map_names_by_id, get_mode_slug_to_id, get_mode_by_id, get_mode_theme, get_mode_board_colors, mode_icon_candidates, MODE_THEME_BY_ID
+from app.services.trophy_goal_service import build_trophy_goal
 from app.services.trophy_stats_service import get_trophy_stats
 
 router = APIRouter(

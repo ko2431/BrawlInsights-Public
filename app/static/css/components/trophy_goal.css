@@ -1,0 +1,141 @@
+/* /app/static/css/components/trophy_goal.css
+   キャラのトロフィーの目安。図鑑の「トロフィー」（表2枚）とキャラクターランキングの帯（1行。押すとマスが開く）。部品は macros/trophy_goal.html */
+.goal b { font-variant-numeric: tabular-nums; }
+.goal svg { flex: none; width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.goal .dist-you { flex: none; padding: 0 6px; border-radius: 6px; background: #e33; color: #fff; font-size: 11.5px; font-weight: 700; line-height: 1.6; }
+.goal-trophy { flex: none; width: auto; height: 15px; }
+
+/* 見出しと、詳しいページへのリンク */
+.goal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 1px 5px; }
+.goal-head h3 { display: flex; align-items: center; gap: 5px; margin: 0; font-size: 15.5px; font-weight: 700; white-space: nowrap; }
+.goal-head a { display: inline-flex; align-items: center; gap: 2px; margin: -4px -4px -4px 0; padding: 4px; border-radius: 7px; color: #1666c0; font-size: 13px; font-weight: 600; white-space: nowrap; transition: background-color .15s ease; }
+.goal-head a:hover { background: rgba(60, 130, 230, .1); }
+.goal-head a svg { transition: transform .2s cubic-bezier(.32, .72, 0, 1); }
+.goal-head a:hover svg { transform: translateX(2px); }
+.dark .goal-head a { color: #8ab4f8; }
+.goal-meta { margin: 4px 1px 8px; color: var(--color-555); font-size: 12px; line-height: 1.35; }
+.goal-meta span { white-space: nowrap; }
+.dark .goal-meta { color: #aaa; }
+.goal-empty { margin: 0 0 10px; padding: 14px 10px; border-radius: 10px; background: rgba(128, 128, 128, .09); color: var(--color-555); font-size: 13px; line-height: 1.45; text-align: center; }
+.dark .goal-empty { color: #bbb; }
+
+/* 自分の値 */
+.goal-mine { display: flex; align-items: center; gap: 4px 9px; min-height: 36px; margin-bottom: 12px; padding: 4px 10px; border: 1px solid rgba(230, 50, 50, .32); border-radius: 11px; background: rgba(230, 50, 50, .06); font-size: 13.5px; white-space: nowrap; }
+.dark .goal-mine { background: rgba(230, 60, 60, .13); }
+.goal-mine__value, .goal-mine__rate { flex: none; display: inline-flex; align-items: center; gap: 4px; }
+.goal-mine__value b { font-size: 15.5px; }
+.goal-mine__next { flex: none; margin-left: auto; color: var(--color-555); font-size: 12.5px; }
+.goal-mine__next b { color: var(--color-111); }
+.dark .goal-mine__next { color: #bbb; }
+.dark .goal-mine__next b { color: #fff; }
+
+/* 図鑑: 表2枚 */
+.goal-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: start; }
+.goal-cards--single { grid-template-columns: minmax(0, 1fr); }
+.goal-card { padding: 9px 11px 0; border: 1px solid var(--color-eee); border-radius: 13px; background: #fafafa; }
+.dark .goal-card { border-color: #3a3a3a; background: #222; }
+.goal-line { display: flex; align-items: center; justify-content: space-between; min-height: 30px; border-top: 1px solid var(--color-eee); font-size: 14px; white-space: nowrap; }
+.dark .goal-line { border-color: #333; }
+.goal-line__label, .goal-line__value { display: inline-flex; align-items: center; gap: 5px; }
+.goal-line__value b { font-size: 15px; }
+
+/* ランキング: 1行の帯と、開いたときのマス */
+.goal-band { margin: 0 0 10px; }
+.goal-only-link { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; padding: 5px 11px; border: 1px solid var(--color-ddd); border-radius: 11px; color: inherit; font-size: 13.5px; font-weight: 600; transition: background-color .15s ease; }
+.goal-only-link:hover { background: rgba(128, 128, 128, .1); }
+.goal-fold { border: 1px solid var(--color-ddd); border-radius: 11px; }
+.dark .goal-only-link, .dark .goal-fold { border-color: #444; background: #1d1d1d; }
+.dark .goal-only-link:hover { background: #2a2a2a; }
+.goal-fold summary { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 11px; border-radius: 10px; font-size: 13.5px; white-space: nowrap; list-style: none; cursor: pointer; transition: background-color .15s ease; -webkit-tap-highlight-color: transparent; }
+.goal-fold summary::-webkit-details-marker { display: none; }
+.goal-fold summary:hover { background: rgba(128, 128, 128, .08); }
+.goal-fold summary:focus-visible { outline: 2px solid #3b82f6; outline-offset: -2px; }
+.goal-fold__title { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; }
+.goal-fold__preview { display: inline-flex; gap: 10px; margin-left: auto; color: var(--color-555); font-size: 12.5px; }
+.dark .goal-fold__preview { color: #bbb; }
+.goal .goal-fold__caret { width: 12px; height: 12px; margin-left: -3px; transition: transform .42s cubic-bezier(.32, .72, 0, 1); }
+.goal-fold[open] .goal-fold__caret { transform: rotate(180deg); }
+.goal-fold__body { padding: 5px 10px 1px; }
+.goal-fold[open] .goal-fold__body { animation: goal-open .42s cubic-bezier(.32, .72, 0, 1); }
+@keyframes goal-open { from { opacity: 0; transform: translateY(-5px); } }
+.goal-tiles { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 6px; }
+.goal-tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 2px; border: 1px solid var(--color-eee); border-radius: 11px; background: #fafafa; white-space: nowrap; }
+.dark .goal-tile { border-color: #3a3a3a; background: #222; }
+.goal-tile__label { color: var(--color-555); font-size: 12.5px; }
+.goal-tile__label b { color: var(--color-222); }
+.dark .goal-tile__label { color: #aaa; }
+.dark .goal-tile__label b { color: #eee; }
+.goal-tile__value { font-size: 17px; line-height: 1.3; }
+.goal-tile.is-reached { border-color: rgba(20, 160, 90, .5); background: rgba(20, 170, 95, .08); }
+.dark .goal-tile.is-reached { background: rgba(20, 170, 95, .15); }
+.goal-tile__check { position: absolute; right: -3px; top: -4px; display: grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; background: #17a05c; color: #fff; }
+.goal .goal-tile__check svg { width: 10px; height: 10px; stroke-width: 2; }
+
+/* 等級 (プロフィール評価と同一) */
+.goal .stats-table-rating-grade { flex: none; min-width: 25px; margin: 0; padding: 0 4px; border-radius: 5px; background: var(--color-ddd); font-size: 13px; font-weight: 700; line-height: 1.5; text-align: center; }
+.goal .goal-tile .stats-table-rating-grade { margin-top: 2px; font-size: 12px; }
+.goal .stats-table-rating-grade--SS { background-color: rgba(253, 0, 207, 0.8); color: #fff; }
+.goal .stats-table-rating-grade--S\+ { background-color: rgba(253, 0, 105, 0.8); color: #fff; }
+.goal .stats-table-rating-grade--S { background-color: rgba(253, 0, 0, 0.8); color: #fff; }
+.goal .stats-table-rating-grade--S- { background-color: rgba(253, 76, 0, 0.8); color: #fff; }
+.goal .stats-table-rating-grade--A\+ { background-color: rgba(253, 202, 0, 0.8); color: #000; }
+.goal .stats-table-rating-grade--A { background-color: rgba(253, 228, 0, 0.8); color: #000; }
+.goal .stats-table-rating-grade--A- { background-color: rgba(215, 253, 0, 0.8); color: #000; }
+.goal .stats-table-rating-grade--B\+ { background-color: rgba(105, 253, 0, 0.8); color: #000; }
+.goal .stats-table-rating-grade--B { background-color: rgba(0, 253, 101, 0.8); color: #000; }
+.goal .stats-table-rating-grade--B- { background-color: rgba(0, 253, 169, 0.8); color: #000; }
+.goal .stats-table-rating-grade--C\+ { background-color: rgba(0, 253, 253, 0.8); color: #000; }
+.goal .stats-table-rating-grade--C { background-color: rgba(0, 219, 253, 0.8); color: #000; }
+.goal .stats-table-rating-grade--C- { background-color: rgba(0, 190, 253, 0.8); color: #000; }
+.goal .stats-table-rating-grade--D\+ { background-color: rgba(0, 152, 253, 0.8); color: #fff; }
+.goal .stats-table-rating-grade--D { background-color: rgba(0, 93, 253, 0.8); color: #fff; }
+.goal .stats-table-rating-grade--D- { background-color: rgba(0, 38, 253, 0.8); color: #fff; }
+
+@media (max-width: 839px) {
+    .goal-card .goal-head { flex-direction: column; align-items: flex-start; gap: 0; margin-bottom: 3px; }
+    .goal-card .goal-head a { margin: 0 0 0 -4px; padding: 1px 4px 3px; font-size: 12px; }
+}
+@media (max-width: 539px) {
+    .goal-mine { gap: 4px 7px; padding: 4px 9px; }
+    .goal-cards { gap: 7px; }
+    .goal-card { padding: 8px 8px 0; }
+    .goal-card .goal-head h3 { font-size: 14px; }
+    .goal-line { font-size: 13px; }
+    .goal-line .goal-trophy { display: none; }
+    .goal-line__value b { font-size: 14px; }
+    .goal-empty { padding: 10px 8px; font-size: 12px; }
+    .goal-fold summary { gap: 6px; padding: 4px 8px; font-size: 13px; }
+    .goal-fold summary .goal-mine__value b { font-size: 14.5px; }
+    .goal-fold summary .goal-mine__next { font-size: 11.5px; }
+    .goal-fold__preview > span:first-child:not(:last-child) { display: none; }
+    .goal-tiles { gap: 5px; }
+    .goal-tile { padding: 5px 0; }
+    .goal-tile__label { font-size: 11.5px; }
+    .goal-tile__value { font-size: 15.5px; }
+}
+@media (max-width: 379px) {
+    .goal-mine { gap: 4px 5px; padding: 4px 7px; font-size: 13px; }
+    .goal-mine__value b { font-size: 14.5px; }
+    .goal-mine .goal-mine__next { font-size: 11.5px; }
+    .goal-fold summary { gap: 5px; padding: 4px 7px; font-size: 12.5px; }
+    .goal-fold summary .goal-trophy { display: none; }
+}
+@media (max-width: 359px) {
+    .goal-mine, .goal-fold summary { padding: 4px 6px; font-size: 12.5px; }
+    .goal-mine__value b { font-size: 14px; }
+    .goal-mine .goal-trophy, .goal-fold .goal-mine__value { display: none; }
+    .goal-mine .goal-mine__next { font-size: 11px; }
+    .goal .goal-mine .dist-you { padding: 0 4px; font-size: 10.5px; }
+    .goal-fold__preview { font-size: 11.5px; }
+    .goal .goal-card { padding: 8px 6px 0; }
+    .goal .goal-card .goal-head h3 { gap: 3px; font-size: 12.5px; }
+    .goal-line, .goal-line__value b { font-size: 12px; }
+    .goal-line__label { gap: 3px; }
+    .goal .goal-line .stats-table-rating-grade { min-width: 22px; padding: 0 2px; font-size: 11.5px; }
+    .goal .goal-tile__label { font-size: 10px; }
+    .goal-tile__value { font-size: 14.5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .goal-fold[open] .goal-fold__body { animation: none; }
+    .goal .goal-fold__caret { transition: none; }
+}

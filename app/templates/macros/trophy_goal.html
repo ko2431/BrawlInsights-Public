@@ -1,0 +1,15 @@
+{# /app/templates/macros/trophy_goal.html - トロフィーの目安の部品（図鑑・キャラクターランキング）。データは services/trophy_goal_service.py、見た目は css/components/trophy_goal.css #}
+{% macro num(value) %}{{ "{:,}".format(value) }}{% endmacro %}
+{% macro trophy() %}<img src="{{ url_for('static', path='/images/ui/trophy.png') }}" alt="" class="goal-trophy">{% endmacro %}
+{% macro chip(grade, cls) %}<span class="stats-table-rating-grade {{ cls }}">{{ grade }}</span>{% endmacro %}
+{% macro arrow() %}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5"/></svg>{% endmacro %}
+{% macro top(percent) %}{% if lang == "ja" %}上位{% else %}Top {% endif %}<b>{{ percent }}</b>{% endmacro %}
+{% macro you() %}<span class="dist-you">{% if lang == "ja" %}あなた{% else %}You{% endif %}</span>{% endmacro %}
+{% macro head(title, link, href) %}<div class="goal-head"><h3>{{ trophy() }}{{ title }}</h3><a href="{{ href }}">{{ link }}{{ arrow() }}</a></div>{% endmacro %}
+
+{# 自分のトロフィー・等級・上位%・次の等級までの差（mine.owned のときだけ） #}
+{% macro mine_items(mine) %}
+<span class="goal-mine__value">{{ trophy() }}<b>{{ num(mine.value) }}</b></span>
+{% if mine.rating and mine.rating.percent is not none %}<span class="goal-mine__rate">{{ chip(mine.rating.grade, mine.rating.grade_class) }}<span>{{ top(mine.rating.percent_display) }}</span></span>{% endif %}
+<span class="goal-mine__next">{% if mine.rating and mine.rating.next_grade %}{% if lang == "ja" %}{{ mine.rating.next_grade }}まであと<b>{{ num(mine.rating.next_diff) }}</b>{% else %}<b>{{ num(mine.rating.next_diff) }}</b> to {{ mine.rating.next_grade }}{% endif %}{% endif %}</span>
+{% endmacro %}

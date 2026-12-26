@@ -25,6 +25,7 @@ from app.services.trophy_stats_service import (
     parse_mode_id_param,
     resolve_trophy_filter_ids,
 )
+from app.services.trophy_goal_service import build_trophy_goal
 from app.services.user_service import get_all_regions
 from app.utils.utils import get_first_thursdays, format_utc_date, get_icon_path, calc_ranked_season, group_brawlers_by_rarity
 from app.utils.utils import build_brawler_tier_groups, brawler_name_sort_key, get_brawler_display_name

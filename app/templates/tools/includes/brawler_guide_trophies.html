@@ -1,0 +1,54 @@
+{# /app/templates/tools/includes/brawler_guide_trophies.html - キャラクター図鑑の「トロフィー」。入れ替え中の古いプロセスには trophy_goal がない #}
+{% if trophy_goal is defined and trophy_goal %}
+{% import "macros/trophy_goal.html" as tg with context %}
+{% set g = trophy_goal %}
+<section id="section-trophies" class="brawler-guide-section goal" x-data="{ open: true }">
+    <h2 class="section-title tools-page__section-title" @click="open = !open">
+        <span>{% if lang == "ja" %}トロフィー{% else %}Trophies{% endif %}</span>
+        <span class="section-toggle-icon" x-text="open ? '△' : '▽'"></span>
+    </h2>
+    <div x-show="open" x-transition>
+        <div class="info-block" style="padding: 0;">
+            <p class="info-block__text">
+                {% if lang == "ja" %}このキャラクターの<b>世界ランキング</b>の主な順位と、<b>所持者の中での上位%</b>に必要なトロフィーをまとめています。いずれも現在トロフィーの値で、データは毎日更新されます。
+                {% else %}This section shows key <b>world leaderboard</b> positions and the trophies needed to reach each <b>top % among owners</b> of this brawler. All values are current trophies and are updated daily.
+                {% endif %}
+            </p>
+        </div>
+
+        {% if g.mine %}
+        <div class="goal-mine{% if not g.mine.owned %} goal-mine--unowned{% endif %}">
+            {{ tg.you() }}
+            {% if g.mine.owned %}{{ tg.mine_items(g.mine) }}{% else %}<span>{% if lang == "ja" %}未所持{% else %}Not owned{% endif %}</span>{% endif %}
+        </div>
+        {% endif %}
+
+        <div class="goal-cards{% if g.tops_state == 'unavailable' %} goal-cards--single{% endif %}">
+            <div class="goal-card">
+                {{ tg.head('世界ランキング' if lang == 'ja' else 'World Ranks', '1〜200位を見る' if lang == 'ja' else 'Top 200', url_for('brawler_ranking', lang=lang) ~ '?brawler_id=' ~ g.brawler_id) }}
+                {% if g.ranks %}
+                {% for row in g.ranks %}
+                <div class="goal-line"><span>{% if lang == "ja" %}<b>{{ row.rank }}</b>位{% else %}#<b>{{ row.rank }}</b>{% endif %}</span><span class="goal-line__value">{{ tg.trophy() }}<b>{{ tg.num(row.value) }}</b></span></div>
+                {% endfor %}
+                <p class="goal-meta">{% if lang == "ja" %}{{ g.recorded_at.strftime('%-m/%-d %-H:%M') }}時点{% else %}As of {{ g.recorded_at.strftime('%-m/%-d %-H:%M') }} JST{% endif %}</p>
+                {% else %}
+                <p class="goal-empty">{% if lang == "ja" %}順位のデータがありません{% else %}No leaderboard data{% endif %}</p>
+                {% endif %}
+            </div>
+            {% if g.tops_state != "unavailable" %}
+            <div class="goal-card">
+                {{ tg.head('所持者の中での目安' if lang == 'ja' else 'Owner Targets', '分布を見る' if lang == 'ja' else 'Distribution', url_for('brawler_stats_distribution', lang=lang) ~ '?brawler_id=' ~ g.brawler_id ~ '&metric=trophies') }}
+                {% if g.tops %}
+                {% for row in g.tops %}
+                <div class="goal-line"><span class="goal-line__label">{{ tg.chip(row.grade, row.grade_class) }}<span>{{ tg.top(row.percent) }}</span></span><span class="goal-line__value">{{ tg.trophy() }}<b>{{ tg.num(row.value) }}</b></span></div>
+                {% endfor %}
+                <p class="goal-meta">{% if lang == "ja" %}所持者{{ tg.num(g.owners) }}人・<span>{{ g.date.month }}/{{ g.date.day }}集計</span>{% else %}{{ tg.num(g.owners) }} owners · <span>{{ g.date.month }}/{{ g.date.day }}</span>{% endif %}</p>
+                {% else %}
+                <p class="goal-empty">{% if lang == "ja" %}データを集計中です。集計済みの所持者が1,000人を超えると表示されます。{% else %}Data is being collected. Targets appear once more than 1,000 owners have been recorded.{% endif %}</p>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% endif %}
