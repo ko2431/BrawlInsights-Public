@@ -158,6 +158,6 @@ def mission_processor(request: Request) -> dict:
     mission_watch: このページで見張るもの（js/mission_watch.js） / streak_bonus: このページで付与した節目のボーナス（js/streak_bonus.js）
     UserToStateMiddleware が request.state.mission_state・streak_bonus を設定済みであること前提。
     """
-    values = {"missions_on": settings.MISSION_RENEWAL_ENABLED, "mission_badge": 0, "mission_watch": None, "streak_bonus": None}
+    values = {"missions_on": settings.is_mission_renewed(), "mission_badge": 0, "mission_watch": None, "streak_bonus": None}
     # [この部分は公開用リポジトリでは非公開にされています]
     return values

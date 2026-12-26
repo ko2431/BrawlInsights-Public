@@ -7,7 +7,7 @@
   次に来たとき・アカウントタブを開いたときに自動でつなげる（無料。7日未満の記録・期限の後でも）。
 - 所持上限で付与できなかった日は、その日のうちに上限を下回れば付与し直す。
 - 記録がまだない人は、初めて来たときに user_activity_daily（2025-07-11 から）の利用日を引き継ぐ。
-- 公開するまでは settings.MISSION_RENEWAL_ENABLED が False で、main.py が今の毎日ログイン（5トークン）を付与する。
+- 公開の日時（settings.MISSION_RENEWAL_AT）までは、main.py が今の毎日ログイン（5トークン）を付与する。
 """
 from __future__ import annotations
 

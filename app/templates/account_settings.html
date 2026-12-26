@@ -272,7 +272,7 @@
                 {% if missions_on %}
                 {% include "components/account_missions.html" %}
                 {% else %}
-                {# 新しいデイリーミッション（MISSION_RENEWAL_ENABLED）を公開するまでの表示。公開が落ち着いたら消す #}
+                {# 新しいデイリーミッション（MISSION_RENEWAL_AT）を公開するまでの表示。公開が落ち着いたら消す #}
                 {% macro tutorial_missions_box() %}
                 {# 未達成のときは開閉をlocalStorageに保存して、閉じたら次回以降も閉じたままにする。全達成後は下に移り、常に閉じた状態から始める #}
                 {% if tutorial_all_complete %}

@@ -794,7 +794,8 @@ class UserToStateMiddleware(BaseHTTPMiddleware):
                 # 日付(UTC)をキーに入れ、付与も同じ日付で行う。処理中に日付が変わっても、翌日の分を済みにしない
                 # 切り替えの日に旧方式で受け取り済みの人も、連続日数は数えるので、キーを分ける
                 now_utc = datetime.datetime.now(datetime.timezone.utc)
-                cache_key = (f"{'daily_login_counted' if mission_service.enabled() else 'daily_token_claimed'}"
+                is_renewed = mission_service.enabled(now_utc)
+                cache_key = (f"{'daily_login_counted' if is_renewed else 'daily_token_claimed'}"
                              f":{current_user_for_state.id}:{now_utc:%Y%m%d}")
                 already_checked_today = await get_cache(cache_key)
                 check_result: bool | str = True
@@ -802,7 +803,7 @@ class UserToStateMiddleware(BaseHTTPMiddleware):
                     already_checked_today = None  # 所持上限で付与できなかった人が、上限を下回った
 
                 # Redisにキーがなければ、DBを確認してトークンを付与する
-                if not already_checked_today and mission_service.enabled():
+                if not already_checked_today and is_renewed:
                     # 連続ログインの日数を数え、その日の額（節目の日はボーナス）を付与する。節目は、このページで知らせる
                     async with get_db_connection_for_bg_task() as db_conn:
                         streak, is_bonus = await login_streak.visit(db_conn, current_user_for_state, now_utc)

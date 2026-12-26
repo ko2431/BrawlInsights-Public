@@ -1,6 +1,6 @@
 """デイリーミッションの割り当て・達成・受け取り（docs/plans/mission_plan_2026-12-26.md 5章・10章）。
 
-- 公開するまでは settings.MISSION_RENEWAL_ENABLED が False で、どの入口も何もしない。
+- 公開の日時（settings.MISSION_RENEWAL_AT）までは、どの入口も何もしない。
 - その日に初めて来たときに、その人の使い方から2つを選んで user_daily_missions に固定する。DB を読むのは1人1日1回。
 - 選び方の計算は services/mission_catalog.py（DB に触らない）。
 - 日は UTC の日付（日本時間の朝9時で切り替わる）。
