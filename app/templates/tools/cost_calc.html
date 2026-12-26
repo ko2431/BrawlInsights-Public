@@ -29,7 +29,7 @@
 
     {% set ja = lang == 'ja' %}
     {% set ends = [('from', '開始' if ja else 'Start'), ('to', '目標' if ja else 'Target')] %}
-    <div class="rc upgrade" x-data="costPage()">
+    <div class="rc upgrade" x-data="costPage()" data-mission-area>
         <div class="gtabs-anchor" aria-hidden="true"></div>
         <div class="gtabs-edge" aria-hidden="true"><i></i><i></i><i></i><i class="gtabs-edge__tint"></i></div>
         <nav class="gtabs rc-tabs" data-glass-tabs x-ref="tabs" aria-label="{{ '計算方法' if ja else 'Calculation type' }}">

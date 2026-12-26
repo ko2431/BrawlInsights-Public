@@ -104,7 +104,7 @@
                 <img src="{{ url_for('static', path='/images/mode_icons/event.png') }}" alt="" class="gtab__icon">
                 <span class="gtab__label">{% if lang == "ja" %}トークンと<wbr>チケット{% else %}Tokens{% endif %}</span>
             </a>
-            <a href="#" class="gtab" :class="{ 'is-active': activeSubTab === 'codes' }" :aria-current="activeSubTab === 'codes' ? 'page' : null" @click.prevent="setAccountSubTab('codes')">
+            <a href="#" class="gtab" data-mission-tab="codes" :class="{ 'is-active': activeSubTab === 'codes' }" :aria-current="activeSubTab === 'codes' ? 'page' : null" @click.prevent="setAccountSubTab('codes')">
                 <img src="{{ url_for('static', path='/images/mode_icons/presentPlunder.png') }}" alt="" class="gtab__icon">
                 <span class="gtab__label">{% if lang == "ja" %}プレゼント企画と<wbr>コード入力{% else %}Giveaways &amp; <wbr>Codes{% endif %}</span>
             </a>

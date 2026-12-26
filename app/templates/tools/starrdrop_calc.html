@@ -13,7 +13,7 @@
 {% endblock %}
 
 {% block content %}
-<div class="tools-page__container rc" x-data="dropBoxEvCalculatorApp()" x-effect="calculateEV()" @keydown.window="handleBoxMenuKeydown($event)">
+<div class="tools-page__container rc" data-mission-area x-data="dropBoxEvCalculatorApp()" x-effect="calculateEV()" @keydown.window="handleBoxMenuKeydown($event)">
     {% if platform != "web" %}
     <div class="back-button__container"
          x-data="{ showManualBackButton: localStorage.getItem('brawlInsightsShowNavBar') !== 'true' }"

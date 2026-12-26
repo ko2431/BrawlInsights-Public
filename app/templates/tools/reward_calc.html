@@ -42,7 +42,7 @@
         'rankedStarrDrops': ('ranked.png', 'ガチバトルスタードロップ', 'Ranked Starr Drops'),
         'hyperchargeStarrDrops': ('hypercharge_drop.png', 'ハイパーチャージスタードロップ', 'Hypercharge Starr Drops')
     } %}
-    <div x-data="{ pro: false }">
+    <div x-data="{ pro: false }" data-mission-area>
         <div class="gtabs-anchor" aria-hidden="true"></div>
         <div class="gtabs-edge" aria-hidden="true"><i></i><i></i><i></i><i class="gtabs-edge__tint"></i></div>
         <nav class="gtabs rc-tabs" data-glass-tabs x-ref="tabs" aria-label="{{ 'パスの種類' if lang == 'ja' else 'Pass type' }}">

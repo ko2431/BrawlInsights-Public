@@ -149,3 +149,16 @@ def tournament_notification_processor(request: Request) -> dict:
 def live_notify_processor(request: Request) -> dict:
     """画面内の通知の WebSocket（js/notify_live.js）につなぐか。UserToStateMiddleware が request.state.live_notify_connect を設定する。"""
     return {"notify_connect": bool(getattr(request.state, "live_notify_connect", False))}
+
+
+def mission_processor(request: Request) -> dict:
+    """
+    デイリーミッションの受け取れる数（アカウントタブの黄色いバッジ）と、このページで見張るもの（js/mission_watch.js）をテンプレートに渡す。
+    UserToStateMiddleware が request.state.mission_state を設定済みであること前提。
+    """
+    empty = {"mission_badge": 0, "mission_watch": None}
+    state = getattr(request.state, "mission_state", None)
+    if state is None:
+        return empty
+    # [この部分は公開用リポジトリでは非公開にされています]
+    return empty

@@ -640,6 +640,7 @@
             if (this.noRepeat && this.pendingDrawn) this.drawn = this.pendingDrawn;
             this.pendingDrawn = null;
             this.save();
+            window.dispatchEvent(new CustomEvent('bi-mission-result', { detail: { key: 'random_brawler' } })); // デイリーミッション（js/mission_watch.js）
         },
 
         // ---------------------------------------------------------------- 結果のコピー・共有

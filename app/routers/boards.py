@@ -57,7 +57,7 @@ from app.services.token_gift_service import (
 from app.utils.utils import get_icon_path, get_remote_ip
 from app.services.all_maps_service import build_map_board_index_json
 from app.services.map_mode_catalog import ensure_catalog
-from app.services import board_live, feature_usage, live_notify, reaction_rules
+from app.services import board_live, feature_usage, live_notify, mission_service, reaction_rules
 from app.exceptions.custom_exceptions import BrawlStarsAPIError, DataBaseError
 
 
@@ -2361,6 +2361,7 @@ async def create_new_post(
         await live_notify.mark_board_active(user.id if user else None)
         # 一覧を見ている人に新着として届く（中身はそれぞれの画面が ids= で取り直す）
         await board_live.post_created(post_data.type, post_id)
+        # [この部分は公開用リポジトリでは非公開にされています]
         return {"success": True, "post_id": post_id}
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
@@ -2399,6 +2400,7 @@ async def delete_post(
         await touch_board_campaign_user(post.host_id)
         if not was_deleted:
             await board_live.post_deleted(post.type, post_id)
+            await mission_service.undo_deleted(db, post.host_id, post_id=post_id)
         return {"success": True, "message": "Post deleted successfully"}
     except DataBaseError as e:
         logger.error(f"投稿(ID: {post_id})の削除中にDBエラーが発生しました: {e}", exc_info=True)
@@ -2567,6 +2569,7 @@ async def toggle_post_good(
         await live_notify.mark_board_active(user.id)
         # 一覧を見ている人のいいねの数が変わる
         await board_live.like_count_changed(result.get("post_type"), post_id, result["up_vote_count"])
+        # [この部分は公開用リポジトリでは非公開にされています]
         return {
             "success": True,
             "up_vote_count": result["up_vote_count"],
@@ -2803,6 +2806,7 @@ async def create_chat_message(
             )
             await touch_board_campaign_user(user.id)
             await live_notify.mark_board_active(user.id)
+            # [この部分は公開用リポジトリでは非公開にされています]
 
         return {"success": True, "message_id": message_id}
     except ValueError as e:
@@ -3095,6 +3099,7 @@ async def delete_message(
         thread_id = message.thread_id # 削除前にスレッドIDを保持
         await message.delete(db)
         await touch_board_campaign_user(message.user_id)
+        await mission_service.undo_deleted(db, message.user_id, message_id=message_id)
 
         # メッセージが削除されたことをブロードキャスト
         await manager.broadcast(
@@ -3217,6 +3222,7 @@ async def add_message_reaction(
             )
         await touch_board_campaign_user(user.id)
         await live_notify.mark_board_active(user.id)
+        # [この部分は公開用リポジトリでは非公開にされています]
 
         return {"success": True, "reaction_id": reaction_id, "reaction": reaction_dict}
     except ValueError as e:

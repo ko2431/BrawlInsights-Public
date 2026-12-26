@@ -343,7 +343,9 @@
             </div>
 
             {# (6) 完成画像 (Completed時) #}
+            {# デイリーミッション（js/mission_watch.js）: 完成した画像が出て、全画面広告の処理も終わってから知らせる #}
             <img x-show="genState === 'completed'"
+                 x-effect="if (genState === 'completed' && !isSubmittingJob) $dispatch('bi-mission-result', { key: 'image_' + committedImageType, jobId: job.id })"
                   :src="resultImageSrc"
                  alt=""
                  class="profile-image-tool__gen-result-image"

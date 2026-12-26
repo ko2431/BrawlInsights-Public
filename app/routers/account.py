@@ -16,6 +16,8 @@ from app.services.brawl_service import get_player_name, get_player, check_verify
 from app.services.user_service import SUB_ACCOUNTS_MAX_LIMIT, SUB_ACCOUNT_EXPAND_COST, User, get_user, is_user_name_used, verify_password, get_all_secret_questions, get_gift_code, has_user_used_gift_code, reset_user_blocks_by_blocker, get_user_block_list, get_ticket_sell_options, get_elixir_sell_options, TICKET_SELL_TOKEN_RATE, ELIXIR_SELL_DIVISOR, TUTORIAL_MISSIONS, TUTORIAL_MISSION_KEYS, TUTORIAL_MISSION_REWARD, tutorial_mission_token_total, try_claim_tutorial_mission, APP_LOGIN_MISSION_REWARD
 # [この部分は公開用リポジトリでは非公開にされています]
 from app.services import main_account_reward_service
+from app.services import mission_service
+from app.services.mission_catalog import REWARD as MISSION_REWARD
 from app.services import stats_collector
 from app.services import player_verification_service
 from app.services.board_service import get_today_post_count_by_user
@@ -1723,6 +1725,9 @@ async def reset_board_blocks_process(
         message = "データベースエラーのため、ブロックを解除できませんでした。" if lang == "ja" else "Could not remove blocks due to a database error."
         return JSONResponse({"success": False, "message": message}, status_code=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
+# [この部分は公開用リポジトリでは非公開にされています]
+
+
 # --- ボーナスミッションクリアエンドポイント ---
 @router.post("/bonus-mission/claim", response_class=JSONResponse, name="account_claim_basic_mission")
 async def claim_bonus_mission(
@@ -1733,6 +1738,11 @@ async def claim_bonus_mission(
 ):
     try:
         today_utc = datetime.datetime.now(datetime.timezone.utc).date()
+        if mission_service.enabled():  # 切り替えの前に開いたままのページから押されたとき
+            return JSONResponse(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                content={"success": False, "message": "ミッションが更新されました。ページを再読み込みしてください" if lang == "ja" else "Missions have been updated. Please reload the page"}
+            )
         if current_user.last_bonus_mission_date == today_utc:
             return JSONResponse(
                 status_code=status.HTTP_400_BAD_REQUEST,

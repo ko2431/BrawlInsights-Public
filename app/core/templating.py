@@ -12,6 +12,7 @@ from .context_processors import (
     # [この部分は公開用リポジトリでは非公開にされています]
     tournament_notification_processor,
     live_notify_processor,
+    mission_processor,
 )
 from app.utils.utils import format_display_datetime, format_last_played_time, strip_game_color_tags
 from app.utils.player_tracking import PRICING_FOR_CLIENT, tracking_remaining_seconds
@@ -43,6 +44,7 @@ templates = Jinja2Templates(
         # [この部分は公開用リポジトリでは非公開にされています]
         tournament_notification_processor,
         live_notify_processor,
+        mission_processor,
     ],  # type: ignore
 )
 

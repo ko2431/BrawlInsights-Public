@@ -28,7 +28,7 @@ from app.services.brawl_service import (Player, get_player, get_player_from_db, 
                                         get_ban_suggestions, get_pick_suggestions, predict_win_rate,
                                         get_accessory_stats, get_max_accessory_counts, get_all_skins, get_all_pins, get_all_player_icons, get_all_accessories, get_all_sprays, get_all_buffies,
                                         get_player_name, get_player_icon_from_db)
-from app.services import bsinfoapi
+from app.services import bsinfoapi, mission_service
 from app.services.image_generation_service import (
     IMAGE_REGENERATE_AFTER,
     INITIAL_PROFILE_IMAGE_TYPES,

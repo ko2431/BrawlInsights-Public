@@ -11,7 +11,7 @@
 {% endblock %}
 
 {% block content %}
-<div class="tools-page__container rc" x-data="trophyRewardCalculator()" x-effect="calculateRewards()">
+<div class="tools-page__container rc" data-mission-area x-data="trophyRewardCalculator()" x-effect="calculateRewards()">
     {% if platform != "web" %}
     <div class="back-button__container"
          x-data="{ showManualBackButton: localStorage.getItem('brawlInsightsShowNavBar') !== 'true' }"
