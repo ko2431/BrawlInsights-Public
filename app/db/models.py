@@ -1507,6 +1507,25 @@ class UserActivityDaily(Base):
     )
 
 
+class UserFeatureUsage(Base):
+    """
+    ユーザーが、どの機能を直近30日のどの日に使ったか（デイリーミッションの出し分け用。docs/plans/mission_plan_2026-12-26.md 10.4）。
+    1人・1機能で1行。日は UTC（日本時間の朝9時で切り替わる）。days は last_date を0番目として、n日前に使っていれば n番目のビットが立つ。
+    5分ごとの user_view_sync が書く（services/feature_usage.py）。last_date から60日を過ぎた行は worker が消す。
+    書き込みを軽くするため、users への外部キーと feature・last_date の索引は置かない。
+    """
+    __tablename__ = 'user_feature_usage'
+
+    user_id = Column(Integer, nullable=False)
+    feature = Column(Text, nullable=False)
+    last_date = Column(Date, nullable=False)
+    days = Column(Integer, nullable=False, server_default='1')
+
+    __table_args__ = (
+        PrimaryKeyConstraint('user_id', 'feature', name='pk_user_feature_usage'),
+    )
+
+
 class Post(Base):
     """
     募集掲示板の投稿を格納するテーブル。

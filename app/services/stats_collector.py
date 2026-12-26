@@ -222,7 +222,14 @@ async def _flush_loop() -> None:
         except Exception as e:
             logger.debug(f"サーバー状態の記録に失敗しました: {e}")
         await flush()
+        await _flush_feature_usage()
         await asyncio.sleep(FLUSH_SECONDS)
+
+
+async def _flush_feature_usage() -> None:
+    """使った機能の記録（ミッションの出し分け用）も、同じ周期で Redis へ送る。"""
+    from app.services import feature_usage  # feature_usage がこのモジュールを読み込むため、ここで読み込む
+    await feature_usage.flush()
 
 
 async def start_stats_flusher() -> None:
@@ -250,6 +257,10 @@ async def stop_stats_flusher() -> None:
         await asyncio.wait_for(flush(), timeout=5.0)
     except Exception as e:
         logger.warning(f"終了時の統計カウンター送信に失敗しました: {e}")
+    try:
+        await asyncio.wait_for(_flush_feature_usage(), timeout=5.0)
+    except Exception as e:
+        logger.warning(f"終了時の使った機能の記録の送信に失敗しました: {e}")
 
 
 # ---------- DB に書く ----------

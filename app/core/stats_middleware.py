@@ -16,7 +16,7 @@ import re
 import time
 
 from app.core.config import settings
-from app.services import stats_collector
+from app.services import feature_usage, stats_collector
 
 _BOT_RE = re.compile(
     rb"bot|crawl|spider|slurp|bingpreview|facebookexternalhit|embedly|preview|python-|httpx|aiohttp|curl/|wget/"
@@ -77,6 +77,10 @@ class StatsMiddleware:
         finally:
             try:
                 _record(scope, lang, status_holder[0], time.perf_counter() - started)
+            except Exception:
+                pass
+            try:
+                feature_usage.note_request(scope, status_holder[0])  # ログイン中の人が使った機能（ミッションの出し分け用）
             except Exception:
                 pass
 

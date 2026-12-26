@@ -187,6 +187,19 @@ async def sync_user_view_data_from_redis(db: asyncpg.Connection) -> None:
         raise
 
 
+async def sync_user_views_task(db: asyncpg.Connection) -> None:
+    """5分ごとの user_view_sync。閲覧（PV・最終閲覧日時・日ごとの利用）と、使った機能の記録を DB に書く。"""
+    try:
+        await sync_user_view_data_from_redis(db)
+    finally:
+        await _sync_feature_usage(db)
+
+
+async def _sync_feature_usage(db: asyncpg.Connection) -> None:
+    """使った機能の記録を書く。失敗しても閲覧の同期には影響させない（残りは Redis にあり、次の回で書く）。"""
+    # [この部分は公開用リポジトリでは非公開にされています]
+
+
 async def update_accessory_stats_task(db: asyncpg.Connection, ctx=None) -> None:
     """アクセサリー（ガジェット・スターパワー・ギア）の所持率を計算・保存するタスク"""
     # [この部分は公開用リポジトリでは非公開にされています]
