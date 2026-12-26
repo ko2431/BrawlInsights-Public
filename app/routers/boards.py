@@ -2400,7 +2400,7 @@ async def delete_post(
         await touch_board_campaign_user(post.host_id)
         if not was_deleted:
             await board_live.post_deleted(post.type, post_id)
-            await mission_service.undo_deleted(db, post.host_id, post_id=post_id)
+            # [この部分は公開用リポジトリでは非公開にされています]
         return {"success": True, "message": "Post deleted successfully"}
     except DataBaseError as e:
         logger.error(f"投稿(ID: {post_id})の削除中にDBエラーが発生しました: {e}", exc_info=True)
@@ -3099,7 +3099,7 @@ async def delete_message(
         thread_id = message.thread_id # 削除前にスレッドIDを保持
         await message.delete(db)
         await touch_board_campaign_user(message.user_id)
-        await mission_service.undo_deleted(db, message.user_id, message_id=message_id)
+        # [この部分は公開用リポジトリでは非公開にされています]
 
         # メッセージが削除されたことをブロードキャスト
         await manager.broadcast(
