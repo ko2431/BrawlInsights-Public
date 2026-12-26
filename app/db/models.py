@@ -1526,6 +1526,29 @@ class UserFeatureUsage(Base):
     )
 
 
+class UserDailyMission(Base):
+    """
+    デイリーミッションの日替わりの2つ（docs/plans/mission_plan_2026-12-26.md 10章）。1人・1日・1枠で1行。日は UTC（日本時間の朝9時で切り替わる）。
+    その日に初めて来たときに services/mission_service.py が選んで固定する。内容は services/mission_catalog.py の key。
+    報酬は翌日の終わりまで受け取れる。30日を過ぎた行は worker が消す（同じミッションを続けて出さないための履歴も兼ねる）。
+    書き込みを軽くするため users への外部キーは置かない。
+    """
+    __tablename__ = 'user_daily_missions'
+
+    date = Column(Date, nullable=False)
+    user_id = Column(Integer, nullable=False)
+    slot = Column(SmallInteger, nullable=False)  # 1: 見る、2: 使う・参加する
+    mission = Column(Text, nullable=False)
+    done_at = Column(DateTime(timezone=True), nullable=True)  # 達成した日時
+    ref_id = Column(Integer, nullable=True)  # 達成した投稿・発言の ID（受け取る前に消されたら、達成を取り消す）
+    claimed_at = Column(DateTime(timezone=True), nullable=True)  # 報酬を受け取った日時
+
+    __table_args__ = (
+        PrimaryKeyConstraint('date', 'user_id', 'slot', name='pk_user_daily_missions'),
+        CheckConstraint('claimed_at IS NULL OR done_at IS NOT NULL', name='ck_user_daily_missions_claimed_after_done'),
+    )
+
+
 class Post(Base):
     """
     募集掲示板の投稿を格納するテーブル。
