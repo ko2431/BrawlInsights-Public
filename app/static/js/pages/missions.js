@@ -89,6 +89,8 @@
             if (!res.ok || res.redirected) return;
             root.innerHTML = await res.text();
             start();
+            // 広告の残り回数は、押したときの判定（account_settings.html の tokenAdRemaining）も表示とそろえる
+            window.dispatchEvent(new CustomEvent('bi-token-ad-left', { detail: { left: Number(box().dataset.adLeft) || 0 } }));
         } catch (e) { /* 取り直せなければ、今の表示のまま */ }
     }
 

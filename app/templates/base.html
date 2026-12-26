@@ -776,6 +776,9 @@
                 return fresh;
             };
 
+            // 全画面広告が出ている間は、自動で開くシートなどを待たせる（js/streak_bonus.js）
+            window.biIsFullscreenAdActive = () => isFullscreenAdActive;
+
             // フルスクリーン広告の開始/終了（バナー一時非表示 + resize ガード）
             window.biBeginFullscreenAd = async () => {
                 isFullscreenAdActive = true;

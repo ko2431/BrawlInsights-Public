@@ -25,6 +25,7 @@
 <div class="account-page__container" 
      x-data="accountSettingsPage()"
      x-on:bi-tokens-updated.window="currentTokenBalance = $event.detail.tokens; if (typeof $event.detail.elixirs === 'number') currentElixirBalance = $event.detail.elixirs"
+     x-on:bi-token-ad-left.window="tokenAdRemaining = $event.detail.left"
      x-on:reward-claimed.window="handleRewardClaim()"
      x-on:reward-ad-closed.window="handleAdClosed()"
     x-on:reward-ad-failed.window="handleAdFailed($event)"

@@ -51,7 +51,11 @@
         setTimeout(() => { veil.querySelector('.ms-cel__days b').textContent = days; }, 700);
     }
 
-    const show = () => setTimeout(days % 100 === 0 ? sheet : notice, 600);
+    // 全画面広告の準備中・表示中は、閉じるまで待つ（広告の下で消えたり、閉じた直後の指で押されたりしないように）
+    const show = () => setTimeout(() => {
+        if (window.biIsFullscreenAdActive && window.biIsFullscreenAdActive()) show();
+        else (days % 100 === 0 ? sheet : notice)();
+    }, 600);
     if (document.readyState === 'complete') show();
     else window.addEventListener('load', show, { once: true });
 })();

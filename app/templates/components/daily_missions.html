@@ -15,7 +15,7 @@
 <div class="ms-row is-off" aria-disabled="true">{{ ms_body(m.amount, m.name, m.sub) }}</div>
 {% endif %}
 {% endmacro %}
-<div class="account-info-box ms-box" id="daily-missions" data-marks="{{ missions.marks | join(',') }}" data-claimable="{{ missions.claimable }}">
+<div class="account-info-box ms-box" id="daily-missions" data-marks="{{ missions.marks | join(',') }}" data-claimable="{{ missions.claimable }}" data-ad-left="{{ [0, 5 - (token_ad_claimed_today or 0)] | max }}">
     <div class="ms-box__head"><span class="ms-box__title">{{ 'デイリーミッション' if ja else 'Daily Missions' }}</span><span class="ms-box__note">{{ '1日最大100トークン・朝9時更新' if ja else 'Up to 100 a day · UTC date' }}</span></div>
 
     {% set s = missions.streak %}
@@ -27,7 +27,7 @@
             {% if s.status == "success" %}
             <span class="ms-streak__got">{{ ms_check() }}{% if ja %}+{{ s.reward }}トークン{% else %}+{{ s.reward }} tokens{% endif %}</span>
             {% else %}
-            <span class="ms-streak__none">{% if s.status == "limit" %}{{ '所持上限のため付与なし' if ja else 'Token limit reached' }}{% else %}{{ '別アカウントで受取済み' if ja else 'Claimed elsewhere' }}{% endif %}</span>
+            <span class="ms-streak__none">{% if s.status == "limit" %}{{ '所持上限のため未付与' if ja else 'Token limit reached' }}{% else %}{{ '別アカウントで受取済み' if ja else 'Claimed elsewhere' }}{% endif %}</span>
             {% endif %}
             <div class="ms-streak__next">
                 {%- if s.is_bonus and s.status == "success" -%}

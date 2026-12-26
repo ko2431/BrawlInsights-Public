@@ -154,7 +154,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="Brawl Insights",
     description="ブロスタの戦績Webアプリ",
-    version="15.5.5",
+    version="15.5.6",
     lifespan=lifespan, # lifespan を指定
     docs_url=None,    # Swagger UI を無効化
     redoc_url=None    # ReDoc を無効化
@@ -791,15 +791,23 @@ class UserToStateMiddleware(BaseHTTPMiddleware):
             # デイリー初回アクセスのトークン付与処理 ---
             try:
                 # Redisを使い、本日すでにトークン付与チェックを行ったかを確認
+                # 日付(UTC)をキーに入れ、付与も同じ日付で行う。処理中に日付が変わっても、翌日の分を済みにしない
                 # 切り替えの日に旧方式で受け取り済みの人も、連続日数は数えるので、キーを分ける
-                cache_key = f"{'daily_login_counted' if mission_service.enabled() else 'daily_token_claimed'}:{current_user_for_state.id}"
+                now_utc = datetime.datetime.now(datetime.timezone.utc)
+                cache_key = (f"{'daily_login_counted' if mission_service.enabled() else 'daily_token_claimed'}"
+                             f":{current_user_for_state.id}:{now_utc:%Y%m%d}")
                 already_checked_today = await get_cache(cache_key)
+                check_result: bool | str = True
+                if already_checked_today == login_streak.LIMIT and login_streak.can_retry(current_user_for_state):
+                    already_checked_today = None  # 所持上限で付与できなかった人が、上限を下回った
 
                 # Redisにキーがなければ、DBを確認してトークンを付与する
                 if not already_checked_today and mission_service.enabled():
                     # 連続ログインの日数を数え、その日の額（節目の日はボーナス）を付与する。節目は、このページで知らせる
                     async with get_db_connection_for_bg_task() as db_conn:
-                        streak, is_bonus = await login_streak.visit(db_conn, current_user_for_state)
+                        streak, is_bonus = await login_streak.visit(db_conn, current_user_for_state, now_utc)
+                    if streak.reward_status == login_streak.LIMIT:
+                        check_result = login_streak.LIMIT
                     if is_bonus:
                         request.state.streak_bonus = streak
                 elif not already_checked_today:
@@ -813,6 +821,7 @@ class UserToStateMiddleware(BaseHTTPMiddleware):
                             daily=True,
                             user_id=current_user_for_state.id,
                             grant=lambda: current_user_for_state.claim_tokens(db=db_conn, claimed=5, reason="daily_login"),
+                            period=now_utc.date().isoformat(),
                         )
                         if claim_status == main_account_reward_service.CLAIM_SUCCESS:
                             logger.debug(f"ユーザー '{current_user_for_state.name}' にデイリー初回アクセストークンを5付与しました")
@@ -822,12 +831,11 @@ class UserToStateMiddleware(BaseHTTPMiddleware):
                             logger.debug(f"ユーザー '{current_user_for_state.name}' はトークン所持数が上限に達しているため、デイリー初回アクセストークンを付与できません")
 
                 if not already_checked_today:
-                    # チェック済みフラグをRedisにセット。UTCの深夜0時に失効させる。
-                    now_utc = datetime.datetime.now(datetime.timezone.utc)
+                    # チェック済みフラグをRedisにセット。UTCの深夜0時の1分後に失効させる(期限が0になると無期限で残るため、余裕を足す)
                     tomorrow_utc = now_utc + datetime.timedelta(days=1)
                     midnight_utc = tomorrow_utc.replace(hour=0, minute=0, second=0, microsecond=0)
                     seconds_until_midnight = int((midnight_utc - now_utc).total_seconds())
-                    await set_cache(cache_key, True, seconds_until_midnight)
+                    await set_cache(cache_key, check_result, seconds_until_midnight + 60)
 
             except Exception as e:
                 _log_middleware_exception(
