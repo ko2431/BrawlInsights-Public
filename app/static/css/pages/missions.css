@@ -1,0 +1,116 @@
+/* /app/static/css/pages/missions.css
+   アカウントタブのデイリーミッション・連続ログイン・チュートリアル・スペシャル（docs/plans/mission_plan_2026-12-26.md 7章）。
+   中身は components/daily_missions.html・components/mission_rows.html、動きは js/pages/missions.js */
+:root {
+    --ms-y: #f5c400; --ms-y-ink: #3a2a00; --ms-y-soft: rgba(245, 196, 0, .16);
+    --ms-ok: #1e9e45; --ms-sub: #77777c; --ms-line: rgba(60, 60, 67, .12); --ms-fill: rgba(120, 120, 128, .12); --ms-dot: #dcdcdf; --ms-rail: #dcdcdf; --ms-goal: #f8edc4;
+    --ms-ease: cubic-bezier(.32, .72, 0, 1);
+}
+.dark { --ms-y: #ffd54f; --ms-y-soft: rgba(255, 213, 79, .14); --ms-ok: #4fd07a; --ms-sub: #a1a1a6; --ms-line: rgba(235, 235, 245, .13); --ms-fill: rgba(120, 120, 128, .26); --ms-dot: #48484a; --ms-rail: #48484a; --ms-goal: #4a4228; }
+
+.ms-box { margin-top: 10px; padding: 10px 14px 6px; }
+.ms-box__head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.ms-box__title { font-size: 15px; font-weight: 700; color: var(--color-222); }
+.ms-box__note { flex: none; margin-left: auto; font-size: 12px; color: var(--ms-sub); }
+.ms-tokens { font-variant-numeric: tabular-nums; }
+.ms-token-glow { animation: ms-glow-num 1.5s ease-out; }
+@keyframes ms-glow-num { 0%, 55% { color: var(--ms-ok); text-shadow: 0 0 10px color-mix(in srgb, var(--ms-ok) 45%, transparent); } }
+
+/* ------------------------------------------------ 連続ログイン */
+.ms-streak { padding: 10px 12px; border-radius: 13px; background: var(--ms-fill); margin-bottom: 6px; }
+.ms-streak__top { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; column-gap: 9px; white-space: nowrap; }
+.ms-streak__top .ms-streak__fire { grid-row: span 2; }
+.ms-streak__next { grid-column: 2 / 4; }
+.ms-streak__fire { width: 34px; height: 34px; flex: none; }
+.ms-streak__days { font-size: 16px; font-weight: 800; color: var(--color-222); }
+.ms-streak__days b { font-size: 21px; font-variant-numeric: tabular-nums; margin-right: 1px; }
+.ms-streak__next { font-size: 12.5px; color: var(--ms-sub); }
+.ms-streak__got { flex: none; display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; color: var(--ms-ok); white-space: nowrap; }
+.ms-streak__none { font-size: 11.5px; color: var(--ms-sub); }
+.ms-streak__got svg { width: 16px; height: 16px; }
+.ms-streak__next b { color: var(--color-222); }
+/* 1日ずつの丸の線。大きさは一定で横にスクロールする。端は少しぼかして、続きがあることを示す */
+.ms-line { position: relative; margin: 9px -12px 0; }
+.ms-track { display: flex; padding: 5px 10px 2px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; --l: 0px; --r: 26px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--l), #000 calc(100% - var(--r)), transparent); mask-image: linear-gradient(90deg, transparent, #000 var(--l), #000 calc(100% - var(--r)), transparent); }
+.ms-track::-webkit-scrollbar { display: none; }
+.ms-track.is-left { --l: 12px; }
+.ms-track.is-end { --r: 0px; }
+.ms-day { position: relative; flex: 0 0 43px; display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 11px; line-height: 1; color: var(--ms-sub); font-variant-numeric: tabular-nums; padding-bottom: 2px; }
+.ms-day::before { content: ""; position: absolute; top: 15.5px; left: -4.5px; width: 9px; height: 3px; background: var(--ms-rail); }
+.ms-day:first-child::before { display: none; }
+.ms-day span { position: relative; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--ms-dot); color: var(--ms-sub); font-size: 12px; font-weight: 700; letter-spacing: -.03em; }
+.ms-day svg { width: 18px; height: 18px; }
+.ms-day.is-done::before { background: var(--color-333); }
+.ms-day.is-done span { background: var(--color-333); color: var(--color-fff); }
+.ms-day.is-goal span { background: var(--ms-goal); box-shadow: inset 0 0 0 1.5px var(--ms-y); color: var(--color-222); font-weight: 800; }
+.ms-day.is-goal.is-done span { background: var(--ms-y); color: var(--ms-y-ink); }
+.ms-day.is-w3 span { font-size: 11px; }
+.ms-day.is-today { color: var(--color-222); font-weight: 800; }
+.ms-day.is-today span { outline: 2px solid var(--color-333); outline-offset: 2px; }
+.ms-arrow { display: none; }
+@media (hover: hover) and (min-width: 840px) {
+    .ms-arrow { position: absolute; top: 5px; z-index: 1; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: var(--bg-fdfdfd); box-shadow: 0 1px 6px rgba(0, 0, 0, .2); color: var(--color-222); cursor: pointer; opacity: 0; transition: opacity .2s; }
+    .ms-line:hover .ms-arrow:not([hidden]), .ms-arrow:focus-visible { opacity: 1; }
+    .ms-arrow[hidden] { display: none; }
+    .ms-arrow svg { width: 16px; height: 16px; }
+    .ms-arrow--l { left: 8px; } .ms-arrow--l svg { transform: scaleX(-1); } .ms-arrow--r { right: 8px; }
+}
+/* 途切れたとき */
+.ms-lost { margin-top: 9px; padding: 9px 10px; border-radius: 10px; background: var(--bg-fdfdfd); }
+.ms-lost__text { font-size: 13px; line-height: 1.45; color: var(--color-222); }
+.ms-lost__text small { display: block; font-size: 12px; color: var(--ms-sub); }
+.ms-lost__row { display: flex; gap: 7px; margin-top: 7px; }
+.ms-btn { flex: 1; min-height: 36px; padding: 6px 12px; border: 0; border-radius: 10px; background: var(--ms-fill); color: var(--color-222); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; transition: transform .15s ease; }
+.ms-btn:active, .ms-claim:active { transform: scale(.96); }
+.ms-btn--main { background: var(--color-333); color: var(--color-fff); }
+
+/* ------------------------------------------------ ミッションの行（リスト） */
+.ms-row { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 7px 0; border-top: 1px solid var(--ms-line); color: var(--color-222); text-decoration: none; }
+.ms-row:first-child { border-top: 0; }
+.ms-row__amt { flex: none; width: 42px; padding: 3px 0; border-radius: 8px; background: var(--ms-fill); font-size: 14px; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; }
+.ms-row__main { flex: 1; min-width: 0; font-size: 14.5px; font-weight: 600; line-height: 1.35; }
+.ms-row__main small { display: block; font-size: 11.5px; font-weight: 400; color: var(--ms-sub); line-height: 1.35; }
+.ms-row__go { flex: none; width: 18px; height: 18px; color: var(--ms-sub); }
+.ms-row__cnt { flex: none; font-size: 13px; font-weight: 700; color: var(--ms-sub); font-variant-numeric: tabular-nums; }
+.ms-row__ok { flex: none; display: flex; align-items: center; gap: 3px; font-size: 12.5px; font-weight: 700; color: var(--ms-ok); }
+.ms-row__ok svg { width: 17px; height: 17px; }
+.ms-row.is-claimed .ms-row__main { color: var(--ms-sub); font-weight: 500; }
+.ms-row.is-claimed .ms-row__amt { color: var(--ms-sub); }
+.ms-row.is-pop .ms-row__ok svg { animation: ms-pop .5s var(--ms-ease); }
+@keyframes ms-pop { 0% { transform: scale(.2); } 60% { transform: scale(1.25); } }
+.ms-claim:disabled, .ms-btn:disabled { opacity: .55; cursor: default; }
+.ms-claim { flex: none; min-height: 34px; padding: 5px 13px; border: 0; border-radius: 10px; background: var(--color-333); color: var(--color-fff); font: inherit; font-size: 13.5px; font-weight: 700; white-space: nowrap; cursor: pointer; transition: transform .15s ease; }
+.ms-sub { margin: 8px 0 2px; padding-top: 8px; border-top: 1px solid var(--ms-line); font-size: 12px; font-weight: 700; color: var(--ms-sub); }
+
+/* 押せない行（Web 版の広告視聴など） */
+.ms-row.is-off { cursor: not-allowed; }
+.ms-row.is-off .ms-row__amt, .ms-row.is-off .ms-row__name { opacity: .38; }
+.ms-row__spin { flex: none; width: 17px; height: 17px; border-radius: 50%; border: 2.5px solid var(--ms-fill); border-top-color: var(--ms-sub); animation: ms-spin .8s linear infinite; }
+@keyframes ms-spin { to { transform: rotate(1turn); } }
+.ms-row__amt.is-3 { font-size: 13px; }
+.ms-row__tag { flex: none; padding: 1px 6px; border: 1px solid currentColor; border-radius: 6px; font-size: 11px; font-weight: 700; color: var(--ms-sub); white-space: nowrap; }
+.ms-fold { display: flex; width: 100%; align-items: center; gap: 8px; padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+.ms-fold .ms-box__title { font-size: 14px; }
+.ms-fold .section-toggle-icon { margin-left: auto; font-size: 15px; }
+.ms-box.is-folded { padding-bottom: 10px; } .ms-box.is-folded .ms-box__head { margin-bottom: 0; }
+
+/* 「100日連続ログイン」と「+100トークン」を1行に収める */
+@media (max-width: 430px) {
+    .ms-streak__top { grid-template-columns: 30px 1fr auto; column-gap: 7px; }
+    .ms-streak__fire { width: 30px; height: 30px; }
+    .ms-streak__days { font-size: 15px; }
+    .ms-streak__days b { font-size: 20px; }
+    .ms-streak__got { font-size: 12.5px; }
+}
+/* iPhone SE などの狭い幅で、見出しを1行に収める */
+@media (max-width: 385px) {
+    .ms-box__title { font-size: 14px; }
+    .ms-box__note { font-size: 11px; }
+    .ms-fold .ms-box__title { font-size: 13px; }
+    .ms-streak__top { grid-template-columns: 28px 1fr auto; column-gap: 7px; }
+    .ms-streak__fire { width: 28px; height: 28px; }
+    .ms-streak__days { font-size: 14.5px; }
+    .ms-streak__days b { font-size: 19px; }
+    .ms-streak__got { font-size: 12.5px; }
+    .ms-streak__next { font-size: 12px; }
+}

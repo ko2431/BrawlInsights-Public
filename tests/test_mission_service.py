@@ -458,3 +458,53 @@ def test_watch_config(keys, route, query, extra, expected):
 def test_watch_config_ignores_finished_missions():
     done = ms.State(TODAY, tuple(ms.Item(TODAY, i.slot, i.key, ms.DONE) for i in _state("trophy_table", "like_general").items))
     assert ms.watch_config(done, "trophy_table") is None and ms.watch_config(None, "trophy_table") is None
+
+
+# ---------------------------------------------------------------- 画面に渡すもの
+class _Request:
+    """url_for だけの代わり。"""
+
+    def url_for(self, name, **params):
+        from app.main import app
+        return SimpleNamespace(path=str(app.url_path_for(name, **params)))
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_view_rows(test_db_pool, on):
+    from app.services import login_streak, mission_view
+    async with test_db_pool.acquire() as conn:
+        user_ = await _setup(conn, "player_ranked_battles", "like_general")
+        await _give(conn, "image_max_winstreak", day=ms.mission_day() - datetime.timedelta(days=1))
+        await conn.execute("UPDATE user_daily_missions SET done_at = now() WHERE mission = 'image_max_winstreak'")
+        view = await mission_view.build(_Request(), conn, user_, "ja")
+        assert view["streak"] is None  # まだ今日の来訪を数えていない
+        first, second = view["today"]
+        assert first["href"] == f"/ja/player/battles/{user_.main_account[1:]}?tab=powerleague"
+        assert (second["href"], second["progress"], second["status"]) == ("/ja/boards/general", "0/5", "todo")
+        assert [r["status"] for r in view["yesterday"]] == ["done"] and view["claimable"] == 1 and len(view["marks"]) == 1
+
+        await login_streak.visit(conn, user_)
+        streak = (await mission_view.build(_Request(), conn, user_, "en"))["streak"]
+        assert (streak["days"], streak["reward"], streak["next_days"], streak["next_reward"], streak["left"]) == (1, 5, 7, 20, 6)
+        assert (streak["line"]["first"], streak["line"]["last"], streak["line"]["bonus"]["100"]) == (1, 100, 100)
+        await conn.execute("DELETE FROM user_login_streaks WHERE user_id = $1", UID)
+        await conn.execute("DELETE FROM main_account_reward_claims")
+        await _clear(conn)
+
+
+@pytest.mark.asyncio(loop_scope="session")
+async def test_every_mission_has_a_link(test_db_pool, on):
+    from app.services import mission_view
+    async with test_db_pool.acquire() as conn:
+        user_ = await _setup(conn)
+        hrefs = {m.key: await mission_view._href(_Request(), conn, user_, m, "en") for m in catalog.MISSIONS.values()}
+        assert all(h.startswith("/en") or h == "#giveaway" for h in hrefs.values())
+        assert hrefs["club_profile"] == "/en#club-search"  # 所属クラブがない
+        assert hrefs["max_winstreak"] == "/en/stats/ranking/custom?type=max_winstreak"
+        await _clear(conn)
+
+
+def test_login_free_days_page_is_for_admins_only():
+    from app.core import admin_permissions as ap
+    for method, path in (("GET", ""), ("POST", "/add"), ("POST", "/delete")):
+        assert ap.resolve_admin_route_permission(method, f"/ja/admin/login-free-days{path}") == "admin"

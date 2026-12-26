@@ -1,0 +1,78 @@
+{# /app/templates/components/daily_missions.html #}
+{# アカウントタブのデイリーミッションの箱（連続ログイン・日替わりの2つ・広告視聴・昨日の達成分）。中身は services/mission_view.py、動きは js/pages/missions.js。
+   アカウントページに埋め込むほか、戻ってきたときに GET /{lang}/account/missions/box で取り直して差し替える。
+   広告の行は、アカウントページの Alpine（accountSettingsPage）の中で動く #}
+{% from "components/mission_rows.html" import ms_check, ms_go, ms_body, ms_ok %}
+{% set ja = lang == "ja" %}
+{% macro daily_row(m) %}
+{% if m.status == "todo" %}
+<a href="{{ m.href }}" class="ms-row">{{ ms_body(m.amount, m.name, m.sub) }}{% if m.progress %}<span class="ms-row__cnt">{{ m.progress }}</span>{% endif %}{{ ms_go() }}</a>
+{% elif m.status == "done" %}
+<div class="ms-row" data-mission-row>{{ ms_body(m.amount, m.name) }}<button type="button" class="ms-claim" data-mission-claim data-date="{{ m.date }}" data-slot="{{ m.slot }}">{{ '受け取る' if ja else 'Claim' }}</button></div>
+{% elif m.status == "claimed" %}
+<div class="ms-row is-claimed">{{ ms_body(m.amount, m.name) }}{{ ms_ok('受取済み' if ja else 'Claimed') }}</div>
+{% else %}
+<div class="ms-row is-off" aria-disabled="true">{{ ms_body(m.amount, m.name, m.sub) }}</div>
+{% endif %}
+{% endmacro %}
+<div class="account-info-box ms-box" id="daily-missions" data-marks="{{ missions.marks | join(',') }}" data-claimable="{{ missions.claimable }}">
+    <div class="ms-box__head"><span class="ms-box__title">{{ 'デイリーミッション' if ja else 'Daily Missions' }}</span><span class="ms-box__note">{{ '1日最大100トークン・朝9時更新' if ja else 'Up to 100 a day · UTC date' }}</span></div>
+
+    {% set s = missions.streak %}
+    {% if s %}
+    <div class="ms-streak" data-streak data-line='{{ s.line | tojson }}'>
+        <div class="ms-streak__top">
+            <img class="ms-streak__fire" src="{{ url_for('static', path='/images/ui/' ~ ('win_streak_blue.png' if s.restore else 'win_streak.png')) }}" alt="">
+            <div class="ms-streak__days">{% if ja %}<b>{{ s.days }}</b>日連続ログイン{% else %}<b>{{ s.days }}</b>-day streak{% endif %}</div>
+            {% if s.status == "success" %}
+            <span class="ms-streak__got">{{ ms_check() }}{% if ja %}+{{ s.reward }}トークン{% else %}+{{ s.reward }} tokens{% endif %}</span>
+            {% else %}
+            <span class="ms-streak__none">{% if s.status == "limit" %}{{ '所持上限のため付与なし' if ja else 'Token limit reached' }}{% else %}{{ '別アカウントで受取済み' if ja else 'Claimed elsewhere' }}{% endif %}</span>
+            {% endif %}
+            <div class="ms-streak__next">
+                {%- if s.is_bonus and s.status == "success" -%}
+                {% if ja %}<b>ボーナス達成</b>・次は{{ s.next_days }}日目に<b>+{{ s.next_reward }}トークン</b>{% else %}<b>Bonus earned</b> · <b>+{{ s.next_reward }} tokens</b> on day {{ s.next_days }}{% endif %}
+                {%- else -%}
+                {% if ja %}あと{{ s.left }}日で<b>+{{ s.next_reward }}トークン</b>{% else %}<b>+{{ s.next_reward }} tokens</b> in {{ s.left }} day{{ 's' if s.left != 1 }}{% endif %}
+                {%- endif -%}
+            </div>
+        </div>
+        <div class="ms-line">
+            <button type="button" class="ms-arrow ms-arrow--l" data-streak-move="-1" aria-label="{{ '前の日へ' if ja else 'Earlier days' }}" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5.5l6.5 6.5L9 18.5"/></svg></button>
+            <div class="ms-track" tabindex="0" role="group" aria-label="{{ '連続ログインの日ごとの報酬' if ja else 'Daily streak rewards' }}"></div>
+            <button type="button" class="ms-arrow ms-arrow--r" data-streak-move="1" aria-label="{{ '先の日へ' if ja else 'Later days' }}" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5.5l6.5 6.5L9 18.5"/></svg></button>
+        </div>
+        {% if s.restore %}
+        <div class="ms-lost" data-streak-lost>
+            <div data-lost-step="ask">
+                <div class="ms-lost__text">{% if ja %}{{ s.restore.lost_days }}日連続の記録が途切れました<small>{{ s.restore.until }}まで復活できます</small>{% else %}Your {{ s.restore.lost_days }}-day streak ended<small>You can restore it until {{ s.restore.until }}</small>{% endif %}</div>
+                <div class="ms-lost__row"><button type="button" class="ms-btn ms-btn--main" data-lost-open>{% if ja %}{{ s.restore.cost }}トークンで復活{% else %}Restore for {{ s.restore.cost }} tokens{% endif %}</button></div>
+            </div>
+            <div data-lost-step="confirm" hidden>
+                <div class="ms-lost__text">{% if ja %}{{ s.restore.cost }}トークンを使って{{ s.restore.days }}日連続に戻しますか？<small>現在所持: <span x-text="currentTokenBalance.toLocaleString('en-US')"></span>トークン</small>{% else %}Spend {{ s.restore.cost }} tokens to restore a {{ s.restore.days }}-day streak?<small>You have <span x-text="currentTokenBalance.toLocaleString('en-US')"></span> tokens</small>{% endif %}</div>
+                <div class="ms-lost__row"><button type="button" class="ms-btn" data-lost-close>{{ 'キャンセル' if ja else 'Cancel' }}</button><button type="button" class="ms-btn ms-btn--main" data-lost-ok>OK</button></div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <div>
+        {% for m in missions.today %}{{ daily_row(m) }}{% endfor %}
+        {% set ad_left = [0, 5 - (token_ad_claimed_today or 0)] | max %}
+        {% set ad_off = platform not in ['ios', 'android'] or ad_left <= 0 %}
+        <a href="#" role="button" class="ms-row{% if ad_off %} is-off{% endif %}"{% if ad_off %} aria-disabled="true"{% endif %} @click.prevent="handleTokenAdClick()">
+            <span class="ms-row__amt">+15</span>
+            <span class="ms-row__main">
+                <span class="ms-row__name" x-text="isTokenAdBusy ? tokenAdBusyText : $el.dataset.name" data-name="{{ '広告を視聴して獲得' if ja else 'Watch an ad to earn' }}">{{ '広告を視聴して獲得' if ja else 'Watch an ad to earn' }}</span>
+                <small x-show="!isTokenAdBusy">{% if ja %}アプリ版限定！本日残り{{ ad_left }}回{% else %}App-only! {{ ad_left }} remaining today{% endif %}</small>
+            </span>
+            <span class="ms-row__spin" x-show="isTokenAdBusy" x-cloak></span>
+            {% if not ad_off %}<span x-show="!isTokenAdBusy" style="display: flex;">{{ ms_go() }}</span>{% endif %}
+        </a>
+    </div>
+    {% if missions.yesterday %}
+    <div class="ms-sub">{{ '昨日の達成分（受け取り期限：次の朝9時まで）' if ja else 'From yesterday (claim by the next reset)' }}</div>
+    <div>{% for m in missions.yesterday %}{{ daily_row(m) }}{% endfor %}</div>
+    {% endif %}
+</div>

@@ -106,7 +106,7 @@
     </section>
 
     {# 1. プレイヤー検索セクション #}
-    <section class="home-page__section search-section"> {# セクション共通クラス + 固有クラス #}
+    <section class="home-page__section search-section" id="player-search"> {# セクション共通クラス + 固有クラス #}
         <h1 class="page-title--main">{% if lang == "ja" %}プレイヤー検索{% else %}Player Search{% endif %}</h1> {# components.css の見出しクラス #}
         <div class="search-grid"> {# 検索ブロックを並べるグリッド #}
             {# 1-1. プレイヤータグ検索 #}
@@ -378,7 +378,7 @@
     {% endif %}
 
     {# 2. クラブ検索セクション #}
-    <section class="home-page__section search-section">
+    <section class="home-page__section search-section" id="club-search">
         <h1 class="page-title--main">{% if lang == "ja" %}クラブ検索{% else %}Club Search{% endif %}</h1>
         <div class="search-grid">
             {# 2-1. クラブタグ検索 #}

@@ -1,0 +1,7 @@
+{# /app/templates/components/mission_rows.html #}
+{# ミッションの行の部品（見た目は css/pages/missions.css）。デイリー・チュートリアル・スペシャルで共通。
+   ms_body は行の中身（額・名前・補足）。行の右側（受け取る・受取済み・矢印など）は呼び出し側で続けて書く #}
+{% macro ms_check() %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.6l4.6 4.6L19 7.4"/></svg>{% endmacro %}
+{% macro ms_go() %}<svg class="ms-row__go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5.5l6.5 6.5L9 18.5"/></svg>{% endmacro %}
+{% macro ms_body(amount, name, sub='') %}<span class="ms-row__amt{% if amount >= 100 %} is-3{% endif %}">+{{ amount }}</span><span class="ms-row__main"><span class="ms-row__name">{{ name }}</span>{% if sub %}<small>{{ sub }}</small>{% endif %}</span>{% endmacro %}
+{% macro ms_ok(text) %}<span class="ms-row__ok">{{ ms_check() }}{{ text }}</span>{% endmacro %}

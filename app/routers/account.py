@@ -16,7 +16,7 @@ from app.services.brawl_service import get_player_name, get_player, check_verify
 from app.services.user_service import SUB_ACCOUNTS_MAX_LIMIT, SUB_ACCOUNT_EXPAND_COST, User, get_user, is_user_name_used, verify_password, get_all_secret_questions, get_gift_code, has_user_used_gift_code, reset_user_blocks_by_blocker, get_user_block_list, get_ticket_sell_options, get_elixir_sell_options, TICKET_SELL_TOKEN_RATE, ELIXIR_SELL_DIVISOR, TUTORIAL_MISSIONS, TUTORIAL_MISSION_KEYS, TUTORIAL_MISSION_REWARD, tutorial_mission_token_total, try_claim_tutorial_mission, APP_LOGIN_MISSION_REWARD
 # [この部分は公開用リポジトリでは非公開にされています]
 from app.services import main_account_reward_service
-from app.services import login_streak, mission_service
+from app.services import login_streak, mission_service, mission_view
 from app.services.mission_catalog import REWARD as MISSION_REWARD
 from app.services import stats_collector
 from app.services import player_verification_service
@@ -109,6 +109,10 @@ async def account_page(
             player_accounts[0]["hide_name_history"] = bool(current_user_main_account_hide_name_history)
             player_accounts[0]["hide_club_history"] = bool(current_user_main_account_hide_club_history)
 
+    # デイリーミッション・連続ログイン（公開するまでは None で、旧ミッションを出す）
+    missions = None
+    # [この部分は公開用リポジトリでは非公開にされています]
+
     # テンプレートに渡すコンテキスト
     context = {
         "request": request,
@@ -152,6 +156,7 @@ async def account_page(
         ),
         "elixir_sell_divisor": ELIXIR_SELL_DIVISOR,
         "tutorial_missions": tutorial_missions,
+        "missions": missions,
         "tutorial_all_complete": tutorial_all_complete,
         "tutorial_token_total": tutorial_token_total,
         "tutorial_mission_reward": tutorial_mission_reward,

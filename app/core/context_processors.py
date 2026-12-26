@@ -153,12 +153,11 @@ def live_notify_processor(request: Request) -> dict:
 
 def mission_processor(request: Request) -> dict:
     """
-    デイリーミッションの受け取れる数（アカウントタブの黄色いバッジ）と、このページで見張るもの（js/mission_watch.js）をテンプレートに渡す。
-    UserToStateMiddleware が request.state.mission_state を設定済みであること前提。
+    デイリーミッション・連続ログインの、全ページ共通の表示（services/mission_service.py・login_streak.py）をテンプレートに渡す。
+    missions_on: 公開しているか / mission_badge: 受け取れる数（アカウントタブの黄色いバッジ） /
+    mission_watch: このページで見張るもの（js/mission_watch.js） / streak_bonus: このページで付与した節目のボーナス（js/streak_bonus.js）
+    UserToStateMiddleware が request.state.mission_state・streak_bonus を設定済みであること前提。
     """
-    empty = {"mission_badge": 0, "mission_watch": None}
-    state = getattr(request.state, "mission_state", None)
-    if state is None:
-        return empty
+    values = {"missions_on": settings.MISSION_RENEWAL_ENABLED, "mission_badge": 0, "mission_watch": None, "streak_bonus": None}
     # [この部分は公開用リポジトリでは非公開にされています]
-    return empty
+    return values

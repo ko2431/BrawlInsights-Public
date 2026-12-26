@@ -11,6 +11,9 @@
     <link rel="stylesheet" href="{{ url_for('static', path='/css/components/glass_tabs.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/components/glass_pop.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/account.css') }}?v={{ app_version }}">
+    {% if missions_on %}
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/pages/missions.css') }}?v={{ app_version }}">
+    {% endif %}
     {# [この部分は公開用リポジトリでは非公開にされています] #}
     <link rel="stylesheet" href="{{ url_for('static', path='/css/components/sheet.css') }}?v={{ app_version }}">
     <link rel="stylesheet" href="{{ url_for('static', path='/css/components/form_kit.css') }}?v={{ app_version }}">
@@ -252,19 +255,23 @@
                 <p class="account-description">
                     {% if lang == "ja" %}
                         ブックマーク枠の拡張、プレイヤー自動追跡の有効化、プレゼント企画への参加などには、<b>トークン</b>が必要です。
-                        <br>トークンは、毎日デイリーミッションで合計<b>105個</b>獲得できます。
+                        <br>トークンは、毎日デイリーミッションで合計<b>{{ 100 if missions_on else 105 }}個</b>獲得できます。
                     {% else %}
                         <b>Tokens</b> are required to expand bookmark slots, extend the viewing history, enable automatic player tracking, and participate in occasional giveaways.
-                        <br>Tokens are awarded daily through daily missions (up to <b>105</b> total). The daily rewards reset at 00:00 (UTC).
+                        <br>Tokens are awarded daily through daily missions (up to <b>{{ 100 if missions_on else 105 }}</b> total). The daily rewards reset at 00:00 (UTC).
                     {% endif %}
                 </p>
                 <div class="account-info-box token-section-box">
                     <div class="info-item">
                         <span class="info-item__label">{% if lang == "ja" %}現在所持:{% else %}Your Tokens:{% endif %}</span>
-                        <span class="info-item__value"><span x-text="currentTokenBalance.toLocaleString('en-US')">{{ "{:,}".format(current_user.tokens) }}</span>{% if current_user.token_limit is not none %} / {{ current_user.token_limit }}{% endif %}</span>
+                        <span class="info-item__value"><span x-text="{{ 'shownTokenBalance' if missions_on else 'currentTokenBalance' }}.toLocaleString('en-US')"{% if missions_on %} class="ms-tokens" :class="{ 'ms-token-glow': tokenGlow }" style="display: inline-block;"{% endif %}>{{ "{:,}".format(current_user.tokens) }}</span>{% if current_user.token_limit is not none %} / {{ current_user.token_limit }}{% endif %}</span>
                     </div>
                 </div>
                 
+                {% if missions_on %}
+                {% include "components/account_missions.html" %}
+                {% else %}
+                {# 新しいデイリーミッション（MISSION_RENEWAL_ENABLED）を公開するまでの表示。公開が落ち着いたら消す #}
                 {% macro tutorial_missions_box() %}
                 {# 未達成のときは開閉をlocalStorageに保存して、閉じたら次回以降も閉じたままにする。全達成後は下に移り、常に閉じた状態から始める #}
                 {% if tutorial_all_complete %}
@@ -496,6 +503,7 @@
 
                 {% if tutorial_missions and tutorial_all_complete %}
                 {{ tutorial_missions_box() }}
+                {% endif %}
                 {% endif %}
             </div>
         </section>
@@ -1379,6 +1387,7 @@
 {% if current_user %}
 <script src="{{ url_for('static', path='/js/form_kit.js') }}?v={{ app_version }}"></script>
 <script src="{{ url_for('static', path='/js/pages/account_info.js') }}?v={{ app_version }}"></script>
+{% if missions_on and missions %}<script src="{{ url_for('static', path='/js/pages/missions.js') }}?v={{ app_version }}"></script>{% endif %}
 {% endif %}
 <script src="{{ url_for('static', path='/js/image_viewer.js') }}?v={{ app_version }}"></script>
 <script src="{{ url_for('static', path='/js/help_tip.js') }}?v={{ app_version }}"></script>
@@ -1690,6 +1699,10 @@ function accountSettingsPage() {
         })(),
         isDeleteAdsEnabled: {{ 'true' if current_user and current_user.is_delete_ads else 'false' }},
         currentTokenBalance: {{ current_user.tokens if current_user else 0 }},
+        // 「現在所持」に出す数。変わったときは数え上げ、増えたときは軽く緑に光らせる（animateTokenBalance）
+        shownTokenBalance: {{ current_user.tokens if current_user else 0 }},
+        tokenGlow: false,
+        tokenCountRun: 0,
         currentTicketBalance: {{ current_user.ad_skip_tickets if current_user else 0 }},
         currentElixirBalance: {{ current_user.auto_track_elixirs if current_user else 0 }},
         ticketSellTokenRate: {{ ticket_sell_token_rate|default(6) }},
@@ -1746,7 +1759,28 @@ function accountSettingsPage() {
                 this.initializePurchases();
             }
 
+            {% if missions_on %}
+            this.$watch('currentTokenBalance', (to, from) => this.animateTokenBalance(to, from));
+            {% endif %}
             this.initAccountSubTab();
+        },
+
+        animateTokenBalance(to, from) {
+            if (to > from) {
+                this.tokenGlow = false;
+                requestAnimationFrame(() => { this.tokenGlow = true; });
+            }
+            const run = ++this.tokenCountRun;
+            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { this.shownTokenBalance = to; return; }
+            const start = this.shownTokenBalance;
+            const t0 = performance.now();
+            const step = (now) => {
+                if (run !== this.tokenCountRun) return;
+                const p = Math.min(1, Math.max(0, (now - t0) / 850));
+                this.shownTokenBalance = Math.round(start + (to - start) * (1 - Math.pow(1 - p, 2.2)));
+                if (p < 1) requestAnimationFrame(step);
+            };
+            requestAnimationFrame(step);
         },
 
         resolveAccountSubTabFromHash() {

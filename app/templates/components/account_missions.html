@@ -1,0 +1,68 @@
+{# /app/templates/components/account_missions.html #}
+{# アカウントタブの「トークン」の中のミッション（B-090）。並びは、チュートリアル（未達成のとき）→ デイリー → スペシャル → チュートリアル（全達成のとき。閉じた状態） #}
+{% from "components/mission_rows.html" import ms_check, ms_go, ms_body, ms_ok %}
+{% set ja = lang == "ja" %}
+{% macro tutorial_box() %}
+{# 未達成のときは開閉を localStorage に保存して、閉じたら次回以降も閉じたままにする。全達成後は下に移り、常に閉じた状態から始める #}
+<div class="account-info-box ms-box" :class="{ 'is-folded': !open }"
+     {% if tutorial_all_complete %}x-data="{ open: false }"{% else %}x-data="{ open: (() => { try { return localStorage.getItem('bi_account_tutorial_missions_open') !== 'false'; } catch (e) { return true; } })() }"
+     x-init="$watch('open', val => { try { localStorage.setItem('bi_account_tutorial_missions_open', val); } catch (e) {} })"{% endif %}>
+    <button type="button" class="ms-fold ms-box__head" @click="open = !open" :aria-expanded="open">
+        <span class="ms-box__title" style="font-weight: 400;">{% if ja %}チュートリアルミッションで<b>{{ tutorial_token_total }}トークン</b>獲得{% else %}Earn <b>{{ tutorial_token_total }}</b> tokens from Tutorial Missions{% endif %}</span>
+        {% if not tutorial_all_complete %}
+        {% set remaining = tutorial_missions | rejectattr('is_cleared') | list | length %}
+        <span class="ms-row__tag" x-show="!open" x-cloak>{% if ja %}残り{{ remaining }}個{% else %}{{ remaining }} left{% endif %}</span>
+        {% endif %}
+        <span class="section-toggle-icon" x-text="open ? '△' : '▽'"></span>
+    </button>
+    <div x-show="open" x-transition{% if tutorial_all_complete %} x-cloak{% endif %}>
+        {% for m in tutorial_missions %}
+        {% set name = m.description_ja if ja else m.description_en %}
+        {% if m.is_cleared %}
+        <div class="ms-row is-claimed">{{ ms_body(tutorial_mission_reward, name) }}{{ ms_ok('達成' if ja else 'Done') }}</div>
+        {% else %}
+        {% set note = '' %}
+        {% if m.is_main_account_claimed %}
+        {% set note = "\n\n※登録中のメイン・サブアカウントのいずれかで、別のアカウントが報酬を受け取り済みのため、達成してもトークンは付与されません。" if ja else "\n\n* The reward has already been claimed by another account linked to one of your main or sub accounts, so no tokens will be given." %}
+        {% endif %}
+        <a href="#" role="button" class="ms-row" data-alert="{{ ((m.alert_ja if ja else m.alert_en) ~ note) | e }}" @click.prevent="alert($el.dataset.alert)">{{ ms_body(tutorial_mission_reward, name) }}{% if m.is_main_account_claimed %}<span class="ms-row__tag">{{ '受取済' if ja else 'Claimed' }}</span>{% endif %}{{ ms_go() }}</a>
+        {% endif %}
+        {% endfor %}
+    </div>
+</div>
+{% endmacro %}
+{% macro app_login(name, cleared, store_url) %}
+{% if cleared %}
+<div class="ms-row is-claimed">{{ ms_body(100, name) }}{{ ms_ok('達成' if ja else 'Done') }}</div>
+{% elif platform == "web" %}
+<a href="{{ store_url }}" class="ms-row" target="_blank" rel="noopener noreferrer">{{ ms_body(100, name, 'アプリ版でログインしてここを押すと達成！' if ja else 'Log in with the app and tap here to complete!') }}{{ ms_go() }}</a>
+{% else %}
+<a href="#" role="button" class="ms-row" @click.prevent="claimAppLoginMission()">{{ ms_body(100, name, 'アプリ版でログインしてここを押すと達成！' if ja else 'Log in with the app and tap here to complete!') }}{{ ms_go() }}</a>
+{% endif %}
+{% endmacro %}
+
+{% if tutorial_missions and not tutorial_all_complete %}{{ tutorial_box() }}{% endif %}
+
+{% if missions %}<div data-daily-missions data-url="{{ url_for('account_missions_box', lang=lang) }}" data-claim-url="{{ url_for('account_mission_claim', lang=lang) }}" data-restore-url="{{ url_for('account_login_streak_restore', lang=lang) }}">{% include "components/daily_missions.html" %}</div>{% endif %}
+
+<div class="account-info-box ms-box">
+    <div class="ms-box__head"><span class="ms-box__title">{{ 'スペシャルミッション' if ja else 'Special Mission' }}</span></div>
+    <div>
+        {% if ja %}
+        {# アンケートの回が切り替わったらリンクとaccount.pyのギフトコードを更新する #}
+        {% if is_survey_cleared %}
+        <div class="ms-row is-claimed">{{ ms_body(100, '第8弾アンケートに回答') }}{{ ms_ok('達成') }}</div>
+        {% else %}
+        <a href="https://forms.gle/9R1R2A9iZXfWsyEaA" class="ms-row" target="_blank" rel="noopener noreferrer">{{ ms_body(100, '第8弾アンケートに回答', 'もれなく100トークン+抽選で2名にブロスタパス！') }}{{ ms_go() }}</a>
+        {% endif %}
+        {% endif %}
+        {% set discord = 'Discordサーバーに参加' if ja else 'Join Discord Server' %}
+        <a href="https://discord.com/servers/brawl-insights-1129770095158239272" class="ms-row{% if is_discord_joined %} is-claimed{% endif %}" target="_blank" rel="noopener noreferrer">
+            {%- if is_discord_joined %}{{ ms_body(100, discord) }}{{ ms_ok('達成' if ja else 'Done') }}{% else %}{{ ms_body(100, discord, '参加後、「参加特典」のチャンネルをお読みください' if ja else 'After joining, please read the 🎁 channel') }}{{ ms_go() }}{% endif -%}
+        </a>
+        {% if platform in ("web", "ios") %}{{ app_login('iOSアプリ版でログイン' if ja else 'Log in with the iOS app', is_ios_app_login_cleared, ios_app_store_url) }}{% endif %}
+        {% if platform in ("web", "android") %}{{ app_login('Androidアプリ版でログイン' if ja else 'Log in with the Android app', is_android_app_login_cleared, android_play_store_url) }}{% endif %}
+    </div>
+</div>
+
+{% if tutorial_missions and tutorial_all_complete %}{{ tutorial_box() }}{% endif %}

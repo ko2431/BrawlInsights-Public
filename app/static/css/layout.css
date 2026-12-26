@@ -147,6 +147,12 @@
     line-height: 17px;
 }
 .nav-tab-badge[hidden] { display: none; }
+/* デイリーミッションの受け取れる数（アカウントタブ）。管理画面のホームの黄色いバッジと同じ色 */
+.nav-tab-badge--mission { background-color: #f5c400; color: #3a2a00; }
+.dark .nav-tab-badge--mission { background-color: #ffd54f; color: #3a2a00; }
+/* 管理者向けの赤と両方あるとき。右端を決めて左へ伸ばすので、桁が増えても黄色の数字が隠れず、画面からもはみ出さない */
+.nav-tab-badges:has(.nav-tab-badge:not([hidden]) + .nav-tab-badge--mission:not([hidden])) { position: absolute; top: -5px; right: -23px; z-index: 1; display: flex; gap: 1px; }
+.footer-mobile-nav .nav-tab-badges:has(.nav-tab-badge:not([hidden]) + .nav-tab-badge--mission:not([hidden])) .nav-tab-badge { position: static; }
 
 /* =============================================== */
 /* PC のヘッダー（固定）                             */
@@ -261,6 +267,7 @@
 }
 .header-pc__nav-badges {
     display: inline-flex;
+    gap: 4px;
     margin-left: -1px;
 }
 .header-pc__nav-badges:empty,
