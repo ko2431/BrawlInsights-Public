@@ -1,7 +1,7 @@
 // /app/static/js/mission_watch.js
 // デイリーミッションの達成の判定（docs/plans/mission_plan_2026-12-26.md 10.2）。
 // 今日の未達成のミッションに当たるページでだけ、base.html が読み込む。設定は #bi-mission-watch（services/mission_service.py の watch_config）。
-// - view     中身が出てから、合計3秒表示したら達成（別のタブ・アプリに移っている間は数えない）
+// - view     中身が出てから、合計2秒表示したら達成（別のタブ・アプリに移っている間は数えない）
 // - operate  [data-mission-area] の中で、本人が値・スイッチ・メニュー・タブを変えたら達成（自動の読み込みでの変化は数えない）
 // - result   各画面が結果を出したときに bi-mission-result イベントで知らせる（detail: { key, jobId }）
 // - server   投稿・いいねなどサーバーが判定するもの。応答のヘッダー X-BI-Mission（受け取れるミッションの数）で分かる
@@ -14,7 +14,7 @@
     try { config = JSON.parse(holder.textContent); } catch (e) { return; }
     const url = holder.dataset.url;
     const ja = !(document.documentElement.lang || '').startsWith('en');
-    const VIEW_MS = 3000;
+    const VIEW_MS = 2000;
     const TICK_MS = 250;
     const GESTURE_MS = 3000; // 値の変化が、本人の操作によるものとみなす時間
     const pages = config.pages || [];
@@ -33,6 +33,7 @@
             const res = await originalFetch(url, {
                 method: 'POST',
                 credentials: 'same-origin',
+                keepalive: true, // 送っている間にページを移っても、最後まで届ける
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ key, job_id: jobId || null }),
             });
@@ -56,7 +57,7 @@
         };
     }
 
-    // ---------------------------------------------------------------- 3秒の表示
+    // ---------------------------------------------------------------- 2秒の表示
     // 中身を後から読み込むページ（プレイヤー・ランキングなど）は、読み込みが終わってから数える
     function contentReady() {
         if (document.readyState === 'loading') return false;

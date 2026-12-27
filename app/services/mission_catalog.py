@@ -28,7 +28,7 @@ class Mission:
     ja: str
     en: str
     route: str  # 押したときに開くページ（url_for の名前）。本垢・所属クラブのページは target で決める
-    judge: str  # 達成の種類。view: ページを3秒表示 / operate: ページの中で操作 / result: 結果が出る・サーバーに届く
+    judge: str  # 達成の種類。view: ページを2秒表示 / operate: ページの中で操作 / result: 結果が出る・サーバーに届く
     feature: str | None = None  # 使った日の記録（feature_usage）の名前。どれくらい使っているかで出やすさを変える
     query: str = ""  # 行き先の URL に付けるクエリ
     target: str = "route"  # route / main_player / main_club / giveaway / home_search
