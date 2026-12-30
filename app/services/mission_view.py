@@ -7,7 +7,7 @@ from typing import Any
 import asyncpg
 from fastapi import Request
 
-from app.services import login_streak, mission_service
+from app.services import login_streak, mission_service, token_spend_service
 from app.services import mission_catalog as catalog
 
 # [この部分は公開用リポジトリでは非公開にされています]

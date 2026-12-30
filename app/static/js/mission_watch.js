@@ -26,6 +26,14 @@
         window.dispatchEvent(new CustomEvent('bi-mission-done', { detail: { claimable } }));
     }
 
+    // 操作の直後に全画面広告が出る画面（応募など）では、広告が閉じてから出す
+    function notifyAfterAd(claimable) {
+        setTimeout(() => {
+            if (window.biIsFullscreenAdActive && window.biIsFullscreenAdActive()) notifyAfterAd(claimable);
+            else notify(claimable);
+        }, 100);
+    }
+
     async function complete(key, jobId) {
         if (state[key]) return;
         state[key] = 'sending';
@@ -52,7 +60,7 @@
         window.fetch = async function (...args) {
             const res = await originalFetch.apply(this, args);
             const claimable = res.headers.get('X-BI-Mission');
-            if (claimable !== null) setTimeout(() => notify(Number(claimable)), 0);
+            if (claimable !== null) notifyAfterAd(Number(claimable));
             return res;
         };
     }

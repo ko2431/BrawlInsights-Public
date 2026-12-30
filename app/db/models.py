@@ -1575,6 +1575,41 @@ class UserLoginStreak(Base):
     reward_status = Column(Text, nullable=True)  # success / other_account（同じタグの別アカウントで受け取り済み）/ limit（所持上限）
 
 
+class TokenSpendEvent(Base):
+    """
+    期間限定の「トークンを使って獲得」の期間（docs/plans/mission_plan_2026-12-26.md 6章・13章）。管理画面で登録する。期間どうしは重ならない。
+    段階と報酬の額は services/token_spend_service.py。
+    """
+    __tablename__ = 'token_spend_events'
+
+    id = Column(Integer, primary_key=True)
+    starts_at = Column(DateTime(timezone=True), nullable=False)
+    ends_at = Column(DateTime(timezone=True), nullable=False)
+    created_by = Column(Integer, ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
+    created_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+    __table_args__ = (
+        CheckConstraint('ends_at > starts_at', name='ck_token_spend_events_period'),
+    )
+
+
+class TokenSpendProgress(Base):
+    """
+    「トークンを使って獲得」の、期間・ユーザーごとの対象の消費の累計と、報酬を受け取った段階。期間中に対象の消費をした人だけ行がある。
+    書き込みを軽くするため users への外部キーは置かない。
+    """
+    __tablename__ = 'token_spend_progress'
+
+    event_id = Column(Integer, ForeignKey('token_spend_events.id', ondelete='CASCADE'), nullable=False)
+    user_id = Column(Integer, nullable=False)
+    spent = Column(Integer, nullable=False, server_default='0')
+    claimed_steps = Column(ARRAY(SmallInteger), nullable=False, server_default='{}')  # 受け取った段階（1〜3）
+
+    __table_args__ = (
+        PrimaryKeyConstraint('event_id', 'user_id', name='pk_token_spend_progress'),
+    )
+
+
 class LoginFreeDay(Base):
     """
     連続ログインで、来ていなくても休んだことにしない日（サーバー障害など。UTC の日付）。管理画面で登録する。

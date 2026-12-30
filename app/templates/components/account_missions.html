@@ -43,7 +43,7 @@
 
 {% if tutorial_missions and not tutorial_all_complete %}{{ tutorial_box() }}{% endif %}
 
-{% if missions %}<div data-daily-missions data-url="{{ url_for('account_missions_box', lang=lang) }}" data-claim-url="{{ url_for('account_mission_claim', lang=lang) }}" data-restore-url="{{ url_for('account_login_streak_restore', lang=lang) }}">{% include "components/daily_missions.html" %}</div>{% endif %}
+{% if missions %}<div data-daily-missions data-url="{{ url_for('account_missions_box', lang=lang) }}" data-claim-url="{{ url_for('account_mission_claim', lang=lang) }}"{% if missions.spend is defined %} data-spend-claim-url="{{ url_for('account_token_spend_claim', lang=lang) }}"{% endif %} data-restore-url="{{ url_for('account_login_streak_restore', lang=lang) }}">{% include "components/daily_missions.html" %}</div>{% endif %}
 
 <div class="account-info-box ms-box">
     <div class="ms-box__head"><span class="ms-box__title">{{ 'スペシャルミッション' if ja else 'Special Mission' }}</span></div>

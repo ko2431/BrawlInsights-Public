@@ -97,6 +97,7 @@ REWARD_KEYS = {
     "daily_login": "デイリーログイン", "basic_mission": "日替わりミッション1（旧ベーシック）", "advance_mission": "日替わりミッション2（旧アドバンス）",
     "ad_token": "リワード広告（トークン）", "ad_ticket": "リワード広告（チケット）", "minigame_ad": "リワード広告（ミニゲーム）",
     "app_login:ios": "アプリログイン（iOS）", "app_login:android": "アプリログイン（Android）", "giftcode": "ギフトコード",
+    "token_spend": "トークンを使って獲得",
     **{f"tutorial:{k}": f"チュートリアル: {v}" for k, v in {
         "view_main_profile": "メインアカウントのプロフィール", "bookmark_player": "ブックマーク", "join_tournament": "大会参加",
         "use_pick_tool": "ピック提案ツール", "generate_profile_image": "プロフィール画像", "view_brawler_guide": "キャラクター図鑑",
@@ -114,7 +115,7 @@ BATTLE_TYPES = {"ranked": "通常（トロフィー）", "soloRanked": "ガチ�
                 "tournament": "大会", "challenge": "チャレンジ"}
 TOKEN_REASONS = {
     "daily_login": "デイリーログイン", "tutorial_mission": "チュートリアルミッション", "basic_mission": "ベーシックミッション",
-    "daily_mission": "デイリーミッション（日替わり）", "streak_restore": "連続ログインの復活",
+    "daily_mission": "デイリーミッション（日替わり）", "streak_restore": "連続ログインの復活", "token_spend": "トークンを使って獲得",
     "advance_mission": "アドバンスミッション", "app_login_mission": "アプリログインミッション", "ad_reward": "リワード広告",
     "ad_ticket_as_tokens": "リワード広告（トークン換算）", "giveaway_prize": "事前応募型の賞品",
     "giveaway_prize_as_tokens": "事前応募型の賞品（トークン換算）", "giveaway_entry": "事前応募型の応募",
@@ -124,7 +125,7 @@ TOKEN_REASONS = {
     "tournament_prize": "大会の賞品", "tournament_prize_official": "公式大会の賞品",
     "tournament_refund": "大会の返金", "tournament_deposit": "大会の預け入れ",
     "auto_track": "自動追跡", "battle_log_retention": "バトル履歴の保存期間", "history_slot": "閲覧履歴の枠",
-    "bookmark_slot": "ブックマークの枠", "club_history_slot": "クラブ閲覧履歴の枠", "sub_account_slot": "サブアカウントの枠",
+    "bookmark_slot": "ブックマークの枠", "club_bookmark_slot": "クラブブックマークの枠", "club_history_slot": "クラブ閲覧履歴の枠", "sub_account_slot": "サブアカウントの枠",
     "penalty": "ペナルティ", "board_repost": "掲示板のリポスト", "ticket_pack": "チケットパック", "profile_image": "プロフィール画像",
     "admin": "管理者による変更", "special_reward_link": "特別報酬リンク",
 }
@@ -271,6 +272,13 @@ _add("streak.milestone", "連続ログインのボーナス", "回", "flow", "us
      since="新しいデイリーミッションの公開日から", desc="節目の日にボーナスを付与した回数")
 _add("streak.restore", "連続ログインの復活", "回", "flow", "usage", "features", total="sum", dims=("missed",), hourly=True,
      since="新しいデイリーミッションの公開日から", desc="途切れた記録をトークンで復活した回数（内訳は休んだ日数）")
+_SPEND_STEPS = {"1": "30トークン", "2": "100トークン", "3": "200トークン"}  # token_spend_service.STEPS とそろえる
+for _key, _label, _desc in (
+    ("token_spend.reached", "「トークンを使って獲得」の達成", "期間中の対象の消費が各段階に届いた回数"),
+    ("token_spend.claimed", "「トークンを使って獲得」の受け取り", "各段階の報酬が受け取られた回数"),
+):
+    _add(_key, _label, "回", "flow", "usage", "features", total="sum", dims=("step",), hourly=True, since="初回の開催から", desc=_desc,
+         values={"step": _SPEND_STEPS})
 _add("push.send", "プッシュ送信", "回", "flow", "usage", "features", total="sum", dims=("kind", "platform", "result"), since=LIVE_1206, hourly=True)
 _add("media.uploads", "画像アップロード", "件", "flow", "usage", "features", dims=("kind",), since="2026-10-30から（DB集計）")
 _add("push.announcements", "お知らせプッシュ配信", "回", "flow", "usage", "features", since="2026-10-31から（DB集計）")

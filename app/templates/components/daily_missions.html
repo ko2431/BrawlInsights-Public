@@ -76,3 +76,31 @@
     <div>{% for m in missions.yesterday %}{{ daily_row(m) }}{% endfor %}</div>
     {% endif %}
 </div>
+{# 期間限定の「トークンを使って獲得」（services/token_spend_service.py）。開催中と、終了後に受け取れるものが残っている間だけ #}
+{% set sp = missions.spend %}
+{% if sp %}
+<div class="account-info-box ms-box" data-spend data-event="{{ sp.id }}">
+    <div class="ms-box__head"><span class="ms-box__title">{{ '期間限定：トークンを使って獲得' if ja else 'Limited Time: Spend & Earn' }}</span><span class="ms-box__note"{% if sp.live %} data-spend-ends="{{ sp.ends_at }}"{% endif %}>{% if not sp.live %}{{ '終了' if ja else 'Ended' }}{% endif %}</span></div>
+    <div class="ms-spend__total">{% if ja %}期間中の消費：<b>{{ '{:,}'.format(sp.spent) }}</b>トークン{% else %}Spent so far: <b>{{ '{:,}'.format(sp.spent) }}</b> tokens{% endif %}</div>
+    <div class="ms-spend__bar" aria-hidden="true"><i style="width: {{ sp.percent }}%"></i></div>
+    <div class="ms-spend__steps">
+        {% for step in sp.steps %}
+        <div class="ms-step">
+            {% if ja %}{{ step.need }}トークン消費<b>+{{ sp.reward }}<small>トークン</small></b>{% else %}Spend {{ step.need }}<b>+{{ sp.reward }}<small> tokens</small></b>{% endif %}
+            {% if step.status == "claimed" %}<span class="ms-step__st is-ok">{{ ms_check() }}{{ '受取済み' if ja else 'Claimed' }}</span>
+            {% elif step.status == "blocked" %}<span class="ms-step__st">{{ '別アカウントで受取済み' if ja else 'Claimed elsewhere' }}</span>
+            {% elif step.status == "done" %}<button type="button" class="ms-claim" data-spend-claim data-event="{{ sp.id }}" data-step="{{ step.no }}">{{ '受け取る' if ja else 'Claim' }}</button>
+            {% elif sp.live %}<span class="ms-step__st">{% if ja %}あと{{ step.left }}トークン{% else %}{{ step.left }} to go{% endif %}</span>
+            {% else %}<span class="ms-step__st">{{ '未達成' if ja else 'Not reached' }}</span>{% endif %}
+        </div>
+        {% endfor %}
+    </div>
+    {% if sp.live %}
+    <div class="ms-links"><a href="#giveaway">{{ 'プレゼント企画へ' if ja else 'Go to Giveaways' }}</a><a href="{{ sp.search_href }}">{{ 'プレイヤー検索へ' if ja else 'Go to Player Search' }}</a></div>
+    {% endif %}
+    <p class="ms-spend__foot">{% if ja %}受け取り期限：{{ sp.until }}{% else %}Claim by {{ sp.until }}{% endif %}</p>
+    {% if sp.live %}
+    <p class="ms-spend__foot"><span class="ms-must">{{ '重要' if ja else 'Important' }}</span>{{ 'プレゼント企画・プレイヤー自動追跡・バトル履歴保存期間の延長・ブックマークや閲覧履歴表示枠の拡張に使ったトークンのみが対象です。掲示板・大会・広告スキップチケットの購入など、それ以外に使ったトークンはカウントされません。' if ja else 'Only tokens spent on giveaways, player auto-tracking, battle log retention, and extra bookmark or viewing history slots count. Tokens spent on anything else, such as the boards, tournaments, or Ad Skip Tickets, are not counted.' }}</p>
+    {% endif %}
+</div>
+{% endif %}

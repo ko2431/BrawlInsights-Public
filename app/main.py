@@ -39,7 +39,7 @@ from app.services import announcement_service
 from app.services import home_lists
 from app.services.special_reward_link_service import get_public_home_banners
 from app.services import main_account_reward_service
-from app.services import live_notify, login_streak, mission_service, reaction_rules, push_service
+from app.services import live_notify, login_streak, mission_service, reaction_rules, push_service, token_spend_service
 from app.services import stats_collector
 from app.services.brawl_service import get_player_name, get_player_icon_from_db, get_player_summaries_from_db, get_club_name, get_club_badge_id_from_db, get_released_brawler_ids
 from app.services.notification_service import empty_board_notification_context, get_board_notification_context
@@ -154,7 +154,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="Brawl Insights",
     description="ブロスタの戦績Webアプリ",
-    version="15.5.10",
+    version="15.5.11",
     lifespan=lifespan, # lifespan を指定
     docs_url=None,    # Swagger UI を無効化
     redoc_url=None    # ReDoc を無効化
@@ -855,6 +855,7 @@ class UserToStateMiddleware(BaseHTTPMiddleware):
         
         response = await call_next(request)
         mission_count = getattr(request.state, "mission_done", None)
+        # [この部分は公開用リポジトリでは非公開にされています]
         if mission_count is not None:
             # この操作でデイリーミッションを達成した。画面側（js/mission_watch.js）がお知らせとバッジに使う
             response.headers["X-BI-Mission"] = str(mission_count)

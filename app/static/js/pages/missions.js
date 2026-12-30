@@ -2,6 +2,7 @@
 // アカウントタブのデイリーミッション（components/daily_missions.html。docs/plans/mission_plan_2026-12-26.md 7章）。
 // - 連続ログインの丸の線を描き、今日をスマホは左から2番目、ほかは3番目に置く
 // - 「受け取る」・記録の復活（POST して、その場で書き換える）
+// - 期間限定の「トークンを使って獲得」の受け取り・残り時間。同じページで消費したときは、箱を取り直して累計を更新する
 // - 戻るで前の画面がそのまま出たとき・しばらく離れて戻ったときは、箱を取り直す
 // 所持数は bi-tokens-updated、バッジは bi-mission-count のイベントで知らせる（account_settings.html・base.html が受ける）
 (function () {
@@ -21,7 +22,12 @@
         try { localStorage.setItem(SEEN_KEY, (box() && box().dataset.marks) || ''); } catch (e) { /* 覚えられなければ、次も開くだけ */ }
     }
     const setCount = (claimable) => window.dispatchEvent(new CustomEvent('bi-mission-count', { detail: { claimable } }));
-    const setTokens = (tokens) => window.dispatchEvent(new CustomEvent('bi-tokens-updated', { detail: { tokens } }));
+    let isOwnUpdate = false; // 自分で知らせた所持数の変化では、箱を取り直さない
+    function setTokens(tokens) {
+        isOwnUpdate = true;
+        window.dispatchEvent(new CustomEvent('bi-tokens-updated', { detail: { tokens } }));
+        isOwnUpdate = false;
+    }
 
     // ---------------------------------------------------------------- 連続ログインの線
     function drawStreak() {
@@ -98,17 +104,19 @@
         if (busy) return;
         busy = true;
         button.disabled = true;
+        const spend = 'spendClaim' in button.dataset; // 「トークンを使って獲得」の段階
+        const { date, slot, event, step } = button.dataset;
         try {
-            const result = await post(root.dataset.claimUrl, { date: button.dataset.date, slot: Number(button.dataset.slot) });
+            const result = spend ? await post(root.dataset.spendClaimUrl, { event_id: Number(event), step: Number(step) })
+                : await post(root.dataset.claimUrl, { date, slot: Number(slot) });
             if (result.ok) {
-                const row = button.closest('[data-mission-row]');
-                row.classList.add('is-claimed', 'is-pop');
+                button.closest('[data-mission-row], .ms-step').classList.add('is-claimed', 'is-pop');
                 const done = document.createElement('span');
-                done.className = 'ms-row__ok';
+                done.className = spend ? 'ms-step__st is-ok' : 'ms-row__ok';
                 done.innerHTML = CHECK;
                 done.append(T('受取済み', 'Claimed'));
                 button.replaceWith(done);
-                const mark = `${button.dataset.date}:${button.dataset.slot}`;
+                const mark = spend ? `spend${event}:${step}` : `${date}:${slot}`;
                 box().dataset.marks = box().dataset.marks.split(',').filter((x) => x !== mark).join(',');
                 setTokens(result.data.tokens);
                 setCount(result.data.claimable);
@@ -150,14 +158,36 @@
     root.addEventListener('click', (e) => {
         const on = (selector) => e.target.closest(selector);
         let el;
-        if ((el = on('[data-mission-claim]'))) claim(el);
+        if ((el = on('[data-mission-claim], [data-spend-claim]'))) claim(el);
         else if ((el = on('[data-streak-move]'))) moveStreak(Number(el.dataset.streakMove));
         else if (on('[data-lost-open]')) showLostStep('confirm');
         else if (on('[data-lost-close]')) showLostStep('ask');
         else if ((el = on('[data-lost-ok]'))) restore(el);
     });
 
+    // ---------------------------------------------------------------- 「トークンを使って獲得」の残り時間（表記は player_tracking.js とそろえる）
+    function showSpendLeft() {
+        const el = root.querySelector('[data-spend-ends]');
+        if (!el) return;
+        const total = Math.ceil((new Date(el.dataset.spendEnds) - Date.now()) / 60000);
+        if (total <= 0) {
+            el.removeAttribute('data-spend-ends');
+            refresh();
+            return;
+        }
+        const d = Math.floor(total / 1440), h = Math.floor((total % 1440) / 60), m = total % 60;
+        el.textContent = d > 0 ? T(`あと${d}日${h}時間`, `${d}d ${h}h left`)
+            : h > 0 ? T(`あと${h}時間${m}分`, `${h}h ${m}m left`) : T(`あと${m}分`, `${m}m left`);
+    }
+    setInterval(showSpendLeft, 30000);
+
     // ---------------------------------------------------------------- 取り直し
+    let spendTimer = 0;
+    window.addEventListener('bi-tokens-updated', () => { // 同じページでの応募・ミニゲームの参加など
+        if (isOwnUpdate || !root.querySelector('[data-spend]')) return;
+        clearTimeout(spendTimer);
+        spendTimer = setTimeout(() => { if (!busy) refresh(); }, 600);
+    });
     let hiddenAt = 0;
     window.addEventListener('pageshow', (e) => { if (e.persisted) refresh(); });
     document.addEventListener('visibilitychange', () => {
@@ -181,6 +211,7 @@
 
     function start() {
         drawStreak();
+        showSpendLeft();
         setCount(Number(box().dataset.claimable) || 0);
         remember();
     }
