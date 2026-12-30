@@ -166,12 +166,20 @@
     });
 
     // ---------------------------------------------------------------- 「トークンを使って獲得」の残り時間（表記は player_tracking.js とそろえる）
+    // サーバーが渡した残りの秒数から数える（端末の時計がずれていても、終わる前に取り直しを繰り返さないように）
+    let spendEndsAt = 0;
+    function startSpendTimer() {
+        const el = root.querySelector('[data-spend-left]');
+        spendEndsAt = el ? Date.now() + Number(el.dataset.spendLeft) * 1000 : 0;
+        showSpendLeft();
+    }
     function showSpendLeft() {
-        const el = root.querySelector('[data-spend-ends]');
-        if (!el) return;
-        const total = Math.ceil((new Date(el.dataset.spendEnds) - Date.now()) / 60000);
+        const el = root.querySelector('[data-spend-left]');
+        if (!el || !spendEndsAt) return;
+        const total = Math.ceil((spendEndsAt - Date.now()) / 60000);
         if (total <= 0) {
-            el.removeAttribute('data-spend-ends');
+            if (document.visibilityState !== 'visible') return; // 見ていない画面では取り直さない（戻ったときに確かめる）
+            spendEndsAt = 0; // 取り直しは1回だけ。まだ開催中なら、新しい残り時間から数え直す
             refresh();
             return;
         }
@@ -211,7 +219,7 @@
 
     function start() {
         drawStreak();
-        showSpendLeft();
+        startSpendTimer();
         setCount(Number(box().dataset.claimable) || 0);
         remember();
     }

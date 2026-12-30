@@ -80,7 +80,7 @@
 {% set sp = missions.spend %}
 {% if sp %}
 <div class="account-info-box ms-box" data-spend data-event="{{ sp.id }}">
-    <div class="ms-box__head"><span class="ms-box__title">{{ '期間限定：トークンを使って獲得' if ja else 'Limited Time: Spend & Earn' }}</span><span class="ms-box__note"{% if sp.live %} data-spend-ends="{{ sp.ends_at }}"{% endif %}>{% if not sp.live %}{{ '終了' if ja else 'Ended' }}{% endif %}</span></div>
+    <div class="ms-box__head"><span class="ms-box__title">{{ '期間限定：トークンを使って獲得' if ja else 'Limited Time: Spend & Earn' }}</span><span class="ms-box__note"{% if sp.live %} data-spend-left="{{ sp.left }}"{% endif %}>{% if not sp.live %}{{ '終了' if ja else 'Ended' }}{% endif %}</span></div>
     <div class="ms-spend__total">{% if ja %}期間中の消費：<b>{{ '{:,}'.format(sp.spent) }}</b>トークン{% else %}Spent so far: <b>{{ '{:,}'.format(sp.spent) }}</b> tokens{% endif %}</div>
     <div class="ms-spend__bar" aria-hidden="true"><i style="width: {{ sp.percent }}%"></i></div>
     <div class="ms-spend__steps">
